@@ -7,7 +7,7 @@ using Shutters.Application.Implementations;
 using Shutters.Domain.Exceptions;
 using Shutters.Domain.Model;
 using Shutters.Infrastructure;
-using Shutters.Infrastructure.H2;
+using Shutters.Infrastructure.ZigbeeModule;
 using Shutters.Tests.TestDoubles;
 
 namespace Shutters.Tests.Infrastructure
@@ -27,7 +27,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Start_SaysHelloThenReadsEveryShutter()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
             RecordingStatusDisplay display = new();
 
             using (UartShutterBus bus = CreateBus(module, display))
@@ -47,7 +47,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Orders_AreWrittenAsTheProtocolSays()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -66,7 +66,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void ReadState_TranslatesThePositionAndTheMovement()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -87,7 +87,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Errors_BecomeCauses()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -112,7 +112,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void MuteModule_FailsAtOnceAndRecoversByItself()
         {
-            FakeH2 module = new() { IsMute = true };
+            FakeZigbeeModule module = new() { IsMute = true };
             RecordingStatusDisplay display = new();
 
             using (UartShutterBus bus = CreateBus(module, display))
@@ -137,7 +137,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void LostReply_FailsOneShutterAndTheGroupGoesOn()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -159,7 +159,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void ModuleLostDuringAGroup_WaitsOnlyOnce()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -181,7 +181,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Boot_StartsTheDialogueAgain()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -197,7 +197,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void BootDuringAnOrder_FailsItAtOnce()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -216,7 +216,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void AnotherVersion_ReceivesNoOrder()
         {
-            FakeH2 module = new() { Version = "2" };
+            FakeZigbeeModule module = new() { Version = "2" };
             RecordingStatusDisplay display = new();
 
             using (UartShutterBus bus = CreateBus(module, display))
@@ -235,7 +235,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Retries_KeepAPauseBetweenThem()
         {
-            FakeH2 module = new() { Version = "2" };
+            FakeZigbeeModule module = new() { Version = "2" };
 
             using (UartShutterBus bus = CreateBus(module, new RecordingStatusDisplay()))
             {
@@ -252,7 +252,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void HelloAfterALostReply_ReadsTheShuttersAgain()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -266,7 +266,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Network_IsAwaitedBeforeReadingTheShutters()
         {
-            FakeH2 module = new() { Network = "-" };
+            FakeZigbeeModule module = new() { Network = "-" };
             RecordingStatusDisplay display = new();
 
             using (UartShutterBus bus = CreateBus(module, display))
@@ -277,12 +277,12 @@ namespace Shutters.Tests.Infrastructure
                 Assert.AreEqual(0, module.ReadCount);
                 Assert.AreEqual("Module Zigbee connecté, aucun réseau.\n", display.AllMessages);
 
-                module.Send("NET " + FakeH2.DefaultNetwork);
+                module.Send("NET " + FakeZigbeeModule.DefaultNetwork);
                 WaitUntil(() => module.ReadCount == 3, "readings after joining");
                 Assert.AreEqual("Module Zigbee connecté, réseau 00124B00000000F0.", display.LastMessage);
 
                 // Another change of network: what was read before may be wrong.
-                module.Send("NET " + FakeH2.DefaultNetwork);
+                module.Send("NET " + FakeZigbeeModule.DefaultNetwork);
                 WaitUntil(() => module.ReadCount == 6, "readings after the change");
             }
         }
@@ -291,7 +291,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void State_IsSignalledWithoutAnyRequest()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -310,7 +310,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void MeaninglessFrames_AreIgnored()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
             RecordingStatusDisplay display = new();
             string[] frames =
             [
@@ -354,7 +354,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void LateReply_IsNotTakenForTheNextOne()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -370,7 +370,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void StateRightAfterAReading_Wins()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -391,7 +391,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void EveryShutterUnreachable_IsReportedAsACommonCause()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -415,7 +415,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void AnyWordFromAShutter_ProvesThatTheRadioWorks()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -445,7 +445,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void FirstReadings_DoNotCountAsUnreachable()
         {
-            FakeH2 module = new() { Error = "UNREACH" };
+            FakeZigbeeModule module = new() { Error = "UNREACH" };
 
             using (UartShutterBus bus = CreateBus(module, new RecordingStatusDisplay()))
             {
@@ -462,7 +462,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void TwoThreads_NeverSendTwoRequestsAtOnce()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -487,7 +487,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void RequestNumbers_StartAgainAfter255()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -506,7 +506,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void BrokenLink_FailsThenRecovers()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
             RecordingStatusDisplay display = new();
 
             using (UartShutterBus bus = StartBus(module, display))
@@ -535,13 +535,13 @@ namespace Shutters.Tests.Infrastructure
             ]);
         }
 
-        private static UartShutterBus CreateBus(FakeH2 module, RecordingStatusDisplay display)
+        private static UartShutterBus CreateBus(FakeZigbeeModule module, RecordingStatusDisplay display)
         {
-            return new UartShutterBus(module, CreateShutters(), display, new H2LinkOptions(ReplyTimeout, 100, 20));
+            return new UartShutterBus(module, CreateShutters(), display, new ZigbeeModuleLinkOptions(ReplyTimeout, 100, 20));
         }
 
         /// <summary>Returns once the first readings are done, so that a test only sees its own traffic.</summary>
-        private static UartShutterBus StartBus(FakeH2 module, RecordingStatusDisplay? display = null)
+        private static UartShutterBus StartBus(FakeZigbeeModule module, RecordingStatusDisplay? display = null)
         {
             UartShutterBus bus = CreateBus(module, display ?? new RecordingStatusDisplay());
             StateChangeRecorder recorder = new(bus);
@@ -551,7 +551,7 @@ namespace Shutters.Tests.Infrastructure
             return bus;
         }
 
-        private static void AssertRead(UartShutterBus bus, FakeH2 module, string value, int percent, ShutterMovement movement)
+        private static void AssertRead(UartShutterBus bus, FakeZigbeeModule module, string value, int percent, ShutterMovement movement)
         {
             module.Value = value;
             ShutterState state = bus.ReadState(Bedroom);
@@ -559,13 +559,13 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual((int)movement, (int)state.Movement, value);
         }
 
-        private static void AssertError(UartShutterBus bus, FakeH2 module, string error, ErrorCode code)
+        private static void AssertError(UartShutterBus bus, FakeZigbeeModule module, string error, ErrorCode code)
         {
             module.Error = error;
             AssertFails(bus, code);
         }
 
-        private static void FailTwoShutters(UartShutterBus bus, FakeH2 module)
+        private static void FailTwoShutters(UartShutterBus bus, FakeZigbeeModule module)
         {
             module.Error = "UNREACH";
             AssertFails(bus, Bedroom);

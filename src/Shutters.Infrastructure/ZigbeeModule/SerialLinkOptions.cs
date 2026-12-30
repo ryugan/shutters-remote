@@ -1,4 +1,4 @@
-namespace Shutters.Infrastructure.H2
+namespace Shutters.Infrastructure.ZigbeeModule
 {
     /// <summary>The speed is the one of the protocol, always with 8 data bits, no parity and 1 stop bit.</summary>
     public sealed class SerialLinkOptions

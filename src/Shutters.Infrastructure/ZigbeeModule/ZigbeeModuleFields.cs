@@ -1,9 +1,9 @@
 using Shutters.Domain.Model;
 
-namespace Shutters.Infrastructure.H2
+namespace Shutters.Infrastructure.ZigbeeModule
 {
     /// <summary>Reads the fields of a frame. Anything the protocol does not describe is refused.</summary>
-    internal static class H2Fields
+    internal static class ZigbeeModuleFields
     {
         public const string NoNetwork = "-";
 

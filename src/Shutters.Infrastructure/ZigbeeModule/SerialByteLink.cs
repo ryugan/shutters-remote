@@ -2,7 +2,7 @@ using System;
 using System.IO.Ports;
 using System.Threading;
 
-namespace Shutters.Infrastructure.H2
+namespace Shutters.Infrastructure.ZigbeeModule
 {
     /// <summary>
     /// The serial port of the Zigbee module, opened at the first call and again after a failure. Not tested on

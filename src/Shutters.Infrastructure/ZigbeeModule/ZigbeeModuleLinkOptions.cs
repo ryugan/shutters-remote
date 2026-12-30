@@ -1,9 +1,9 @@
-namespace Shutters.Infrastructure.H2
+namespace Shutters.Infrastructure.ZigbeeModule
 {
     /// <summary>Delays in milliseconds. The default ones are those of the protocol, to be measured on hardware.</summary>
-    public sealed class H2LinkOptions
+    public sealed class ZigbeeModuleLinkOptions
     {
-        public H2LinkOptions(int replyTimeout = 4000, int helloTimeout = 1000, int retryDelay = 1000)
+        public ZigbeeModuleLinkOptions(int replyTimeout = 4000, int helloTimeout = 1000, int retryDelay = 1000)
         {
             ReplyTimeout = replyTimeout;
             HelloTimeout = helloTimeout;

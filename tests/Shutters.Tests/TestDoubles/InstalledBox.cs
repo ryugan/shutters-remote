@@ -5,7 +5,7 @@ using nanoFramework.TestFramework;
 using Shutters.Application;
 using Shutters.Device;
 using Shutters.Domain;
-using Shutters.Infrastructure.H2;
+using Shutters.Infrastructure.ZigbeeModule;
 
 namespace Shutters.Tests.TestDoubles
 {
@@ -26,7 +26,7 @@ namespace Shutters.Tests.TestDoubles
         private readonly ServiceProvider _services;
 
         /// <summary>A null content means that the file does not exist.</summary>
-        public InstalledBox(FakeH2 module, string? shutters, string? groups, string? scenarios, string? settings)
+        public InstalledBox(FakeZigbeeModule module, string? shutters, string? groups, string? scenarios, string? settings)
         {
             string?[] contents = [shutters, groups, scenarios, settings];
 
@@ -48,7 +48,7 @@ namespace Shutters.Tests.TestDoubles
                     }
                 }
 
-                _services = CompositionRoot.CreateWithModule(module, new H2LinkOptions(300, 100, 20), Display);
+                _services = CompositionRoot.CreateWithModule(module, new ZigbeeModuleLinkOptions(300, 100, 20), Display);
             }
             finally
             {

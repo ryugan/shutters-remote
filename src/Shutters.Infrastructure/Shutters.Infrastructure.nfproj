@@ -34,15 +34,15 @@
     <Compile Include="ZigbeeStatus.cs" />
     <Compile Include="AlexaErrorType.cs" />
     <Compile Include="JsonSettingsRepository.cs" />
-    <Compile Include="H2\H2Frame.cs" />
-    <Compile Include="H2\H2FrameReader.cs" />
-    <Compile Include="H2\IByteLink.cs" />
-    <Compile Include="H2\H2LinkOptions.cs" />
-    <Compile Include="H2\H2Request.cs" />
-    <Compile Include="H2\H2Fields.cs" />
-    <Compile Include="H2\UartShutterBus.cs" />
-    <Compile Include="H2\SerialLinkOptions.cs" />
-    <Compile Include="H2\SerialByteLink.cs" />
+    <Compile Include="ZigbeeModule\ZigbeeModuleFrame.cs" />
+    <Compile Include="ZigbeeModule\ZigbeeModuleFrameReader.cs" />
+    <Compile Include="ZigbeeModule\IByteLink.cs" />
+    <Compile Include="ZigbeeModule\ZigbeeModuleLinkOptions.cs" />
+    <Compile Include="ZigbeeModule\ZigbeeModuleRequest.cs" />
+    <Compile Include="ZigbeeModule\ZigbeeModuleFields.cs" />
+    <Compile Include="ZigbeeModule\UartShutterBus.cs" />
+    <Compile Include="ZigbeeModule\SerialLinkOptions.cs" />
+    <Compile Include="ZigbeeModule\SerialByteLink.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="mscorlib">

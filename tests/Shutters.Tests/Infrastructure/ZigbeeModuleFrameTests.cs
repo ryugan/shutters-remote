@@ -1,29 +1,29 @@
 using System.Text;
 using nanoFramework.TestFramework;
-using Shutters.Infrastructure.H2;
+using Shutters.Infrastructure.ZigbeeModule;
 
 namespace Shutters.Tests.Infrastructure
 {
     [TestClass]
-    public class H2FrameTests
+    public class ZigbeeModuleFrameTests
     {
-        // The reference value of CRC-16/CCITT-FALSE, and frames computed outside this code. The C program of the H2
+        // The reference value of CRC-16/CCITT-FALSE, and frames computed outside this code. The C program of the module
         // has to find exactly the same ones.
         [TestMethod]
         public void Encode_GivesTheFramesOfTheProtocol()
         {
-            Assert.AreEqual("$123456789*29B1\n", H2Frame.Encode("123456789"));
-            Assert.AreEqual("$BOOT*312B\n", H2Frame.Encode("BOOT"));
-            Assert.AreEqual("$HELLO 1 1*AF90\n", H2Frame.Encode("HELLO 1 1"));
-            Assert.AreEqual("$GOTO 3 00124B0000000001 33*EBB7\n", H2Frame.Encode("GOTO 3 00124B0000000001 33"));
-            Assert.AreEqual("$ERR 4 UNREACH*041E\n", H2Frame.Encode("ERR 4 UNREACH"));
+            Assert.AreEqual("$123456789*29B1\n", ZigbeeModuleFrame.Encode("123456789"));
+            Assert.AreEqual("$BOOT*312B\n", ZigbeeModuleFrame.Encode("BOOT"));
+            Assert.AreEqual("$HELLO 1 1*AF90\n", ZigbeeModuleFrame.Encode("HELLO 1 1"));
+            Assert.AreEqual("$GOTO 3 00124B0000000001 33*EBB7\n", ZigbeeModuleFrame.Encode("GOTO 3 00124B0000000001 33"));
+            Assert.AreEqual("$ERR 4 UNREACH*041E\n", ZigbeeModuleFrame.Encode("ERR 4 UNREACH"));
         }
 
         // A correct frame gives its content, with or without a carriage return before the end of the line.
         [TestMethod]
         public void Reader_GivesTheContentOfACorrectFrame()
         {
-            H2FrameReader reader = new();
+            ZigbeeModuleFrameReader reader = new();
 
             Assert.AreEqual("BOOT|", Read(reader, "$BOOT*312B\n"));
             Assert.AreEqual("BOOT|", Read(reader, "$BOOT*312B\r\n"));
@@ -35,18 +35,18 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Reader_JoinsAFrameReceivedInPieces()
         {
-            H2FrameReader reader = new();
+            ZigbeeModuleFrameReader reader = new();
 
             Assert.AreEqual("", Read(reader, "$BO"));
             Assert.AreEqual("BOOT|", Read(reader, "OT*312B\n"));
         }
 
-        // The H2 writes text of its own when it starts, sometimes stuck to the first frame. Each "$" starts again, so
+        // The module writes text of its own when it starts, sometimes stuck to the first frame. Each "$" starts again, so
         // the frame survives, however long the noise is.
         [TestMethod]
         public void Reader_SkipsTheNoiseBeforeAFrame()
         {
-            H2FrameReader reader = new();
+            ZigbeeModuleFrameReader reader = new();
             string noise = "";
 
             for (int i = 0; i < 100; i++)
@@ -74,7 +74,7 @@ namespace Shutters.Tests.Infrastructure
                 "$BOOT*312B0\n",
                 "$BO\u0001T*312B\n",
             ];
-            H2FrameReader reader = new();
+            ZigbeeModuleFrameReader reader = new();
 
             for (int i = 0; i < damaged.Length; i++)
             {
@@ -87,16 +87,16 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Reader_AcceptsSixtyFourBytesAndNoMore()
         {
-            H2FrameReader reader = new();
+            ZigbeeModuleFrameReader reader = new();
             string longest = new('A', 57);
 
-            Assert.AreEqual(64, H2Frame.Encode(longest).Length);
-            Assert.AreEqual(longest + "|", Read(reader, H2Frame.Encode(longest)));
-            Assert.AreEqual("", Read(reader, H2Frame.Encode(longest + "A")));
+            Assert.AreEqual(64, ZigbeeModuleFrame.Encode(longest).Length);
+            Assert.AreEqual(longest + "|", Read(reader, ZigbeeModuleFrame.Encode(longest)));
+            Assert.AreEqual("", Read(reader, ZigbeeModuleFrame.Encode(longest + "A")));
             Assert.AreEqual(1, reader.IgnoredCount);
         }
 
-        private static string Read(H2FrameReader reader, string text)
+        private static string Read(ZigbeeModuleFrameReader reader, string text)
         {
             string contents = "";
 

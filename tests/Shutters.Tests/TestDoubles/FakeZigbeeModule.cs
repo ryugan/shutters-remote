@@ -2,16 +2,16 @@ using System;
 using System.Collections;
 using System.Text;
 using System.Threading;
-using Shutters.Infrastructure.H2;
+using Shutters.Infrastructure.ZigbeeModule;
 
 namespace Shutters.Tests.TestDoubles
 {
     /// <summary>The Zigbee module as described by the protocol, with the faults that a real one can have.</summary>
-    public class FakeH2 : IByteLink
+    public class FakeZigbeeModule : IByteLink
     {
         public const string DefaultNetwork = "00124B00000000F0";
 
-        private readonly H2FrameReader _reader = new();
+        private readonly ZigbeeModuleFrameReader _reader = new();
         private readonly Queue _toSend = new();
         private readonly AutoResetEvent _hasBytes = new(false);
 
@@ -102,7 +102,7 @@ namespace Shutters.Tests.TestDoubles
 
         public void Send(string content)
         {
-            SendRaw(H2Frame.Encode(content));
+            SendRaw(ZigbeeModuleFrame.Encode(content));
         }
 
         public void SendRaw(string text)

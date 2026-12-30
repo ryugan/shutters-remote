@@ -44,7 +44,7 @@ Whole chains: the wiring of the device, real files on the virtual disk, and a fa
 | `Infrastructure/JsonShutterGroupRepositoryTests.cs` | Reading `groups.json`, mistakes included |
 | `Infrastructure/JsonScenarioRepositoryTests.cs` | Reading `scenarios.json`, mistakes included |
 | `Infrastructure/JsonSettingsRepositoryTests.cs` | Reading `settings.json`, mistakes included |
-| `Infrastructure/H2FrameTests.cs` | Frames of the Zigbee module, damaged ones included |
+| `Infrastructure/ZigbeeModuleFrameTests.cs` | Frames of the Zigbee module, damaged ones included |
 | `Infrastructure/UartShutterBusTests.cs` | Dialogue with the Zigbee module: orders, silences, restarts, unplugged cable |
 | `Infrastructure/SerialByteLinkTests.cs` | Serial port that cannot open. The virtual device has none, so nothing else is tested |
 | `Infrastructure/ZigbeeStatusTests.cs` | Zigbee statuses turned into causes |
@@ -60,7 +60,7 @@ Whole chains: the wiring of the device, real files on the virtual disk, and a fa
 |---|---|
 | `ExampleHouse` | The example files connected to simulated shutters |
 | `InstalledBox` | The whole application as the device assembles it, with a fake module |
-| `FakeH2` | The Zigbee module as the protocol describes it, with its possible faults |
+| `FakeZigbeeModule` | The Zigbee module as the protocol describes it, with its possible faults |
 | `SpyShutterBus` | Notes the orders sent, and lets the simulator carry them out |
 | `RecordingShutterBus` | Notes the last order, with a state or a failure chosen by the test |
 | `FakeClock` | Moves time forward without waiting |

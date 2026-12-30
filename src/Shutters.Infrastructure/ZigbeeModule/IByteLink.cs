@@ -1,4 +1,4 @@
-namespace Shutters.Infrastructure.H2
+namespace Shutters.Infrastructure.ZigbeeModule
 {
     /// <summary>The wire to the Zigbee module. Read and Write are called by different threads.</summary>
     public interface IByteLink

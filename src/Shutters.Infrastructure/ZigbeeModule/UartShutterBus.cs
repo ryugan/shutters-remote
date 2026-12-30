@@ -5,7 +5,7 @@ using Shutters.Domain;
 using Shutters.Domain.Exceptions;
 using Shutters.Domain.Model;
 
-namespace Shutters.Infrastructure.H2
+namespace Shutters.Infrastructure.ZigbeeModule
 {
     /// <summary>
     /// Drives the shutters through the Zigbee module. One thread reads the link and never sends a request, since it
@@ -19,7 +19,7 @@ namespace Shutters.Infrastructure.H2
 
         private readonly IByteLink _link;
         private readonly IStatusDisplay _display;
-        private readonly H2LinkOptions _options;
+        private readonly ZigbeeModuleLinkOptions _options;
         private readonly ShutterId[] _ids;
         private readonly ShutterState?[] _lastStates;
 
@@ -33,7 +33,7 @@ namespace Shutters.Infrastructure.H2
 
         // Protects the fields below, shared by the threads. Never held while waiting.
         private readonly object _stateLock = new();
-        private H2Request? _pending;
+        private ZigbeeModuleRequest? _pending;
         private bool _isReady;
         private bool _hasNetwork;
         private bool _mustReadAll = true;
@@ -41,7 +41,7 @@ namespace Shutters.Infrastructure.H2
         private int _lastNumber;
         private string _lastReport = "";
 
-        public UartShutterBus(IByteLink link, IShutterRepository shutters, IStatusDisplay display, H2LinkOptions options)
+        public UartShutterBus(IByteLink link, IShutterRepository shutters, IStatusDisplay display, ZigbeeModuleLinkOptions options)
         {
             if (shutters == null)
             {
@@ -168,7 +168,7 @@ namespace Shutters.Infrastructure.H2
 
         private void Execute(string type, string replyType, ShutterId id, string argument = "")
         {
-            H2Request request;
+            ZigbeeModuleRequest request;
 
             lock (_requestLock)
             {
@@ -215,7 +215,7 @@ namespace Shutters.Infrastructure.H2
                 _isReady = false;
             }
 
-            H2Request request = Send("HELLO", "READY", ProtocolVersion, null, _options.HelloTimeout);
+            ZigbeeModuleRequest request = Send("HELLO", "READY", ProtocolVersion, null, _options.HelloTimeout);
 
             if (_isReady)
             {
@@ -240,10 +240,10 @@ namespace Shutters.Infrastructure.H2
         }
 
         /// <summary>Only with the request lock.</summary>
-        private H2Request Send(string type, string replyType, string arguments, ShutterId? id, int timeout)
+        private ZigbeeModuleRequest Send(string type, string replyType, string arguments, ShutterId? id, int timeout)
         {
             _lastNumber = _lastNumber == MaxRequestNumber ? 1 : _lastNumber + 1;
-            H2Request request = new(_lastNumber, replyType, id);
+            ZigbeeModuleRequest request = new(_lastNumber, replyType, id);
 
             lock (_stateLock)
             {
@@ -254,7 +254,7 @@ namespace Shutters.Infrastructure.H2
             try
             {
                 string content = type + " " + request.Number.ToString() + " " + arguments;
-                _link.Write(Encoding.UTF8.GetBytes(H2Frame.Encode(content)));
+                _link.Write(Encoding.UTF8.GetBytes(ZigbeeModuleFrame.Encode(content)));
                 _replied.WaitOne(timeout, false);
             }
             catch (Exception)
@@ -337,8 +337,8 @@ namespace Shutters.Infrastructure.H2
 
         private void ReadLink()
         {
-            H2FrameReader reader = new();
-            byte[] buffer = new byte[H2Frame.MaxLength];
+            ZigbeeModuleFrameReader reader = new();
+            byte[] buffer = new byte[ZigbeeModuleFrame.MaxLength];
             int meaninglessCount = 0;
             int reportedCount = 0;
             bool isErrorReported = false;
@@ -390,7 +390,7 @@ namespace Shutters.Infrastructure.H2
                 case "BOOT":
                     return fields.Length == 1 && HandleBoot();
                 case "NET":
-                    return fields.Length == 2 && H2Fields.IsNetwork(fields[1]) && HandleNetwork(fields[1]);
+                    return fields.Length == 2 && ZigbeeModuleFields.IsNetwork(fields[1]) && HandleNetwork(fields[1]);
                 case "STATE":
                     return fields.Length == 4 && TryHandleState(fields);
                 case "READY":
@@ -399,7 +399,7 @@ namespace Shutters.Infrastructure.H2
                     return fields.Length == 2 && TryHandleReply(fields, null);
                 case "VALUE":
                     return fields.Length == 4
-                        && H2Fields.TryReadState(fields[2], fields[3], out ShutterState? state)
+                        && ZigbeeModuleFields.TryReadState(fields[2], fields[3], out ShutterState? state)
                         && TryHandleReply(fields, state);
                 case "ERR":
                     return (fields.Length == 3 || fields.Length == 4) && TryHandleReply(fields, null);
@@ -433,7 +433,7 @@ namespace Shutters.Infrastructure.H2
         {
             lock (_stateLock)
             {
-                _hasNetwork = network != H2Fields.NoNetwork;
+                _hasNetwork = network != ZigbeeModuleFields.NoNetwork;
                 _mustReadAll = true;
             }
 
@@ -444,8 +444,8 @@ namespace Shutters.Infrastructure.H2
 
         private bool TryHandleState(string[] fields)
         {
-            if (!H2Fields.TryReadAddress(fields[1], out ShutterId? id)
-                || !H2Fields.TryReadState(fields[2], fields[3], out ShutterState? state))
+            if (!ZigbeeModuleFields.TryReadAddress(fields[1], out ShutterId? id)
+                || !ZigbeeModuleFields.TryReadState(fields[2], fields[3], out ShutterState? state))
             {
                 return false;
             }
@@ -457,7 +457,7 @@ namespace Shutters.Infrastructure.H2
 
         private bool TryHandleReady(string[] fields)
         {
-            if (!H2Fields.TryReadRequestNumber(fields[1], out int number) || !H2Fields.IsNetwork(fields[3]))
+            if (!ZigbeeModuleFields.TryReadRequestNumber(fields[1], out int number) || !ZigbeeModuleFields.IsNetwork(fields[3]))
             {
                 return false;
             }
@@ -471,7 +471,7 @@ namespace Shutters.Infrastructure.H2
                     return true;
                 }
 
-                _hasNetwork = fields[3] != H2Fields.NoNetwork;
+                _hasNetwork = fields[3] != ZigbeeModuleFields.NoNetwork;
                 _isReady = isSupported;
                 _pending.HasReply = true;
                 _pending = null;
@@ -486,7 +486,7 @@ namespace Shutters.Infrastructure.H2
 
         private bool TryHandleReply(string[] fields, ShutterState? state)
         {
-            if (!H2Fields.TryReadRequestNumber(fields[1], out int number))
+            if (!ZigbeeModuleFields.TryReadRequestNumber(fields[1], out int number))
             {
                 return false;
             }
@@ -522,7 +522,7 @@ namespace Shutters.Infrastructure.H2
                 }
 
                 _pending.IsRefused = isRefused;
-                _pending.Error = isRefused ? H2Fields.ReadError(fields) : ErrorCode.Unexpected;
+                _pending.Error = isRefused ? ZigbeeModuleFields.ReadError(fields) : ErrorCode.Unexpected;
                 _pending.HasReply = true;
                 _pending = null;
                 _replied.Set();

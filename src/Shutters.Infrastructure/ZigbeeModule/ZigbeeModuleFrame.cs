@@ -1,9 +1,9 @@
 using System.Text;
 
-namespace Shutters.Infrastructure.H2
+namespace Shutters.Infrastructure.ZigbeeModule
 {
     /// <summary>One line of the dialogue with the Zigbee module: "$content*CRC", then a line feed.</summary>
-    public static class H2Frame
+    public static class ZigbeeModuleFrame
     {
         public const char Start = '$';
         public const char CrcSeparator = '*';

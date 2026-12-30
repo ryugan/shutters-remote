@@ -63,8 +63,8 @@
     <Compile Include="Application\ErrorMessageServiceTests.cs" />
     <Compile Include="TestDoubles\StubErrorTexts.cs" />
     <Compile Include="Application\ErrorTextsTests.cs" />
-    <Compile Include="Infrastructure\H2FrameTests.cs" />
-    <Compile Include="TestDoubles\FakeH2.cs" />
+    <Compile Include="Infrastructure\ZigbeeModuleFrameTests.cs" />
+    <Compile Include="TestDoubles\FakeZigbeeModule.cs" />
     <Compile Include="Infrastructure\UartShutterBusTests.cs" />
     <Compile Include="Infrastructure\SerialByteLinkTests.cs" />
     <Compile Include="TestDoubles\InstalledBox.cs" />

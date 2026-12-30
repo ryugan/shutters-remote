@@ -4,7 +4,7 @@ using Shutters.Application.Implementations;
 using Shutters.Domain;
 using Shutters.Domain.Model;
 using Shutters.Infrastructure;
-using Shutters.Infrastructure.H2;
+using Shutters.Infrastructure.ZigbeeModule;
 using Shutters.Simulation;
 
 namespace Shutters.Device
@@ -40,7 +40,7 @@ namespace Shutters.Device
         /// Real shutters behind the Zigbee module. Only the tests use it for now.
         /// Not tested on hardware.
         /// </summary>
-        public static ServiceProvider CreateWithModule(IByteLink link, H2LinkOptions options, IStatusDisplay display)
+        public static ServiceProvider CreateWithModule(IByteLink link, ZigbeeModuleLinkOptions options, IStatusDisplay display)
         {
             IShutterRepository repository = ReadShutters(display);
             UartShutterBus bus = new(link, repository, display, options);

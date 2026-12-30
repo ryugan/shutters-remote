@@ -23,7 +23,7 @@ namespace Shutters.Tests.Integration
         [TestMethod]
         public void Scenario_GoesFromTheFileToTheModuleAndBack()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
 
             using (InstalledBox box = Install(module, null))
             {
@@ -43,7 +43,7 @@ namespace Shutters.Tests.Integration
         [TestMethod]
         public void RelativeMove_ReadsThePositionThenSendsTheNewOne()
         {
-            FakeH2 module = new() { Value = "50 S" };
+            FakeZigbeeModule module = new() { Value = "50 S" };
 
             using (InstalledBox box = Install(module, null))
             {
@@ -57,7 +57,7 @@ namespace Shutters.Tests.Integration
         [TestMethod]
         public void StuckRadio_IsExplainedInTheLanguageOfTheSettings()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
 
             using (InstalledBox box = Install(module, FrenchSettings))
             {
@@ -75,7 +75,7 @@ namespace Shutters.Tests.Integration
         [TestMethod]
         public void ModuleLostThenBack_IsExplainedThenWorksAgain()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
 
             using (InstalledBox box = Install(module, FrenchSettings))
             {
@@ -95,7 +95,7 @@ namespace Shutters.Tests.Integration
         [TestMethod]
         public void WithoutAnyFile_StartsAndExplainsInEnglish()
         {
-            FakeH2 module = new();
+            FakeZigbeeModule module = new();
 
             using (InstalledBox box = new(module, null, null, null, null))
             {
@@ -117,7 +117,7 @@ namespace Shutters.Tests.Integration
         }
 
         /// <summary>The delivered example files, once the module has answered the first readings.</summary>
-        private static InstalledBox Install(FakeH2 module, string? settings)
+        private static InstalledBox Install(FakeZigbeeModule module, string? settings)
         {
             InstalledBox box = new(
                 module,

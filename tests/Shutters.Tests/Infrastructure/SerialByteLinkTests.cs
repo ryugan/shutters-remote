@@ -1,6 +1,6 @@
 using System;
 using nanoFramework.TestFramework;
-using Shutters.Infrastructure.H2;
+using Shutters.Infrastructure.ZigbeeModule;
 
 namespace Shutters.Tests.Infrastructure
 {
