@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- The runtime of the tests cannot read the disk of the PC: the example file is compiled as a constant. -->
+  <Target Name="GenerateExampleConfiguration" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <ExampleConfigurationFile>$(IntermediateOutputPath)ExampleConfiguration.g.cs</ExampleConfigurationFile>
+      <ExampleConfigurationJson>$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\..\..\config\shutters.example.json').Replace('"', '""'))))</ExampleConfigurationJson>
+      <ExampleConfigurationCode>namespace Shutters.Tests { internal static class ExampleConfiguration { public const string Text = @"$(ExampleConfigurationJson)"%3B } }</ExampleConfigurationCode>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(ExampleConfigurationFile)" Lines="$(ExampleConfigurationCode)" Overwrite="true" Encoding="UTF-8" />
+    <ItemGroup>
+      <Compile Include="$(ExampleConfigurationFile)" />
+    </ItemGroup>
+  </Target>
+</Project>

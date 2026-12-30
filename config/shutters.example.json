@@ -1,0 +1,17 @@
+{
+  "$schema": "./shutters.schema.json",
+  "schemaVersion": 1,
+  "shutters": [
+    {
+      "address": "0x00124B0000000001",
+      "name": "Volet chambre 1",
+      "description": "Fenêtre côté jardin"
+    },
+    {
+      "address": "0x00124B0000000002",
+      "name": "Volet salon",
+      "description": "Baie vitrée",
+      "favoritePosition": 30
+    }
+  ]
+}

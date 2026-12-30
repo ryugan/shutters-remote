@@ -1,0 +1,24 @@
+# Visual Studio and build output
+.vs/
+[Bb]in/
+[Oo]bj/
+[Pp]ackages/
+[Tt]est[Rr]esults/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.VisualState.xml
+*.trx
+*.coverage
+_ReSharper*/
+
+# Local configuration: never commit the real shutters
+config/shutters.json
+config/*.local.json
+
+# Logs
+*.log
+
+# Local working documents
+docs/

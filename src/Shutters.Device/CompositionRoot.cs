@@ -1,0 +1,49 @@
+using Microsoft.Extensions.DependencyInjection;
+using Shutters.Application;
+using Shutters.Application.Implementations;
+using Shutters.Domain;
+using Shutters.Domain.Model;
+using Shutters.Infrastructure;
+using Shutters.Simulation;
+
+namespace Shutters.Device
+{
+    /// <summary>The only place that knows the concrete classes, and so the only one that chooses the simulation.</summary>
+    internal static class CompositionRoot
+    {
+        public static ServiceProvider CreateSimulation()
+        {
+            DebugStatusDisplay display = new DebugStatusDisplay();
+            display.ShowMessage("MODE SIMULATION : aucun vrai volet n'est piloté.");
+            IShutterRepository repository = new JsonShutterRepository(new FileConfigurationSource(), display);
+
+            if (repository.GetAll().Length == 0)
+            {
+                display.ShowMessage("Volets simulés utilisés à la place de la configuration.");
+                repository = new InMemoryShutterRepository(DemoShutters.Create());
+            }
+
+            return new ServiceCollection()
+                .AddSingleton(typeof(IStatusDisplay), display)
+                .AddSingleton(typeof(IClock), typeof(SystemClock))
+                .AddSingleton(typeof(IShutterRepository), repository)
+                .AddSingleton(typeof(SimulationOptions), CreateSimulationOptions(repository.GetAll()))
+                .AddSingleton(typeof(IShutterBus), typeof(SimulatedShutterBus))
+                .AddSingleton(typeof(IShutterService), typeof(ShutterService))
+                .AddSingleton(typeof(IStatusService), typeof(StatusService))
+                .BuildServiceProvider();
+        }
+
+        private static SimulationOptions CreateSimulationOptions(Shutter[] shutters)
+        {
+            ShutterId[] ids = new ShutterId[shutters.Length];
+
+            for (int i = 0; i < ids.Length; i++)
+            {
+                ids[i] = shutters[i].Id;
+            }
+
+            return new SimulationOptions(ids, Position.Open, SimulationOptions.DefaultFullTravelTime);
+        }
+    }
+}

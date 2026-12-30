@@ -1,0 +1,215 @@
+using nanoFramework.TestFramework;
+using Shutters.Domain.Model;
+using Shutters.Infrastructure;
+using Shutters.Tests.TestDoubles;
+
+namespace Shutters.Tests.Infrastructure
+{
+    [TestClass]
+    public class JsonShutterRepositoryTests
+    {
+        private const string Address1 = "0x00124B0000000001";
+        private const string Address2 = "0x00124B0000000002";
+
+        [TestMethod]
+        public void ValidFile_LoadsEveryShutter()
+        {
+            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            JsonShutterRepository repository = Load(
+                Entry(Address1, "Volet chambre 1", ",\"description\":\"Fenêtre côté jardin\"") + "," + Entry(Address2, "Volet salon"),
+                display);
+
+            Shutter[] shutters = repository.GetAll();
+            Assert.AreEqual(2, shutters.Length);
+            Assert.AreEqual(Address1, shutters[0].Id.ToString());
+            Assert.AreEqual("Volet chambre 1", shutters[0].Name);
+            Assert.AreEqual("Fenêtre côté jardin", shutters[0].Description);
+            Assert.AreEqual("", shutters[1].Description);
+            Assert.AreEqual("Volet salon", repository.FindById(shutters[1].Id)!.Name);
+            Assert.AreEqual(Address2, repository.FindByName("Volet salon")!.Id.ToString());
+            Assert.AreEqual("", display.AllMessages);
+        }
+
+        [TestMethod]
+        public void FavoritePosition_AbsentIsNotZero()
+        {
+            JsonShutterRepository repository = Load(
+                Entry(Address1, "Sans") + "," + Entry(Address2, "Fermé", ",\"favoritePosition\":0"),
+                new RecordingStatusDisplay());
+
+            Assert.IsNull(repository.FindByName("Sans")!.FavoritePosition);
+            Assert.AreEqual(0, repository.FindByName("Fermé")!.FavoritePosition!.Percent);
+        }
+
+        [TestMethod]
+        public void InvalidEntry_IsRefusedWithItsPositionAndReason_AndTheOthersAreLoaded()
+        {
+            AssertSecondEntryIsRefused(Entry("0x1234", "Volet"), "adresse invalide");
+            AssertSecondEntryIsRefused(Entry("0x0000000000000000", "Volet"), "adresse invalide");
+            AssertSecondEntryIsRefused("{\"address\":12,\"name\":\"Volet\"}", "adresse invalide");
+            AssertSecondEntryIsRefused("{\"name\":\"Volet\"}", "adresse invalide");
+            AssertSecondEntryIsRefused(Entry(Address2, ""), "nom absent ou vide");
+            AssertSecondEntryIsRefused(Entry(Address2, "  "), "nom absent ou vide");
+            AssertSecondEntryIsRefused("{\"address\":\"" + Address2 + "\"}", "nom absent ou vide");
+            AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"description\":5"), "description invalide");
+            AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"favoritePosition\":101"), "favoritePosition invalide");
+            AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"favoritePosition\":-1"), "favoritePosition invalide");
+            AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"favoritePosition\":30.5"), "favoritePosition invalide");
+            AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"favoritePosition\":\"30\""), "favoritePosition invalide");
+            AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"favoritePosition\":null"), "favoritePosition invalide");
+            AssertSecondEntryIsRefused("5", "ce n'est pas un objet JSON");
+            AssertSecondEntryIsRefused("null", "ce n'est pas un objet JSON");
+        }
+
+        [TestMethod]
+        public void Name_IsLimitedTo32Utf8Bytes()
+        {
+            const string ThirtyLetters = "abcdefghijklmnopqrstuvwxyzabcd";
+
+            AssertIsLoaded(Entry(Address1, ThirtyLetters + "ab"));
+            AssertIsLoaded(Entry(Address1, ThirtyLetters + "é"));
+            AssertSecondEntryIsRefused(Entry(Address2, ThirtyLetters + "abc"), "nom trop long : 33 octets");
+            AssertSecondEntryIsRefused(Entry(Address2, ThirtyLetters + "aé"), "nom trop long : 33 octets");
+        }
+
+        [TestMethod]
+        public void Duplicates_AreAllRefusedAndNamed()
+        {
+            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            Shutter[] shutters = Load(
+                Entry(Address1, "Chambre") + "," + Entry(Address1, "Salon") + "," + Entry(Address2, "Cuisine"),
+                display).GetAll();
+
+            Assert.AreEqual(1, shutters.Length);
+            Assert.AreEqual("Cuisine", shutters[0].Name);
+            Assert.AreEqual(
+                "Volet n° 1 « Chambre » refusé : adresse en double.\nVolet n° 2 « Salon » refusé : adresse en double.\n",
+                display.AllMessages);
+
+            display = new RecordingStatusDisplay();
+            shutters = Load(
+                Entry(Address1, "Salon") + "," + Entry(Address2, "salon ") + "," + Entry("0x00124B000000000A", "Cuisine"),
+                display).GetAll();
+
+            Assert.AreEqual(1, shutters.Length);
+            Assert.AreEqual(
+                "Volet n° 1 « Salon » refusé : nom en double.\nVolet n° 2 « salon  » refusé : nom en double.\n",
+                display.AllMessages);
+        }
+
+        [TestMethod]
+        public void Duplicates_IgnoreTheCaseOfTheAddress()
+        {
+            RecordingStatusDisplay display = new RecordingStatusDisplay();
+
+            Shutter[] shutters = Load(
+                Entry("0x00124B000000000A", "Chambre") + "," + Entry("0x00124b000000000a", "Salon"),
+                display).GetAll();
+
+            Assert.AreEqual(0, shutters.Length);
+            Assert.AreEqual(2, display.Count);
+        }
+
+        [TestMethod]
+        public void MissingFile_LoadsNothingAndSaysIt()
+        {
+            RecordingStatusDisplay display = new RecordingStatusDisplay();
+
+            Assert.AreEqual(0, LoadText(null, display).GetAll().Length);
+            Assert.AreEqual("Configuration absente : aucun volet chargé.\n", display.AllMessages);
+        }
+
+        [TestMethod]
+        public void UnreadableText_LoadsNothingAndSaysIt()
+        {
+            AssertNothingIsLoaded("", "JSON invalide");
+            AssertNothingIsLoaded("abc", "JSON invalide");
+            AssertNothingIsLoaded("[]", "JSON invalide");
+            AssertNothingIsLoaded("{\"schemaVersion\":1,\"shutters\":[}", "JSON invalide");
+            AssertNothingIsLoaded("{}", "schemaVersion");
+            AssertNothingIsLoaded("{\"schemaVersion\":2,\"shutters\":[]}", "schemaVersion");
+            AssertNothingIsLoaded("{\"schemaVersion\":1}", "la liste « shutters » est absente");
+            AssertNothingIsLoaded("{\"schemaVersion\":1,\"shutters\":{}}", "la liste « shutters » est absente");
+        }
+
+        [TestMethod]
+        public void TruncatedText_NeverCrashes()
+        {
+            string text = "{\"schemaVersion\":1,\"shutters\":[" + Entry(Address1, "Salon", ",\"favoritePosition\":30") + "]}";
+
+            for (int length = 0; length < text.Length; length++)
+            {
+                AssertNothingIsLoaded(text.Substring(0, length), "JSON invalide");
+            }
+        }
+
+        [TestMethod]
+        public void ByteOrderMark_IsAccepted()
+        {
+            RecordingStatusDisplay display = new RecordingStatusDisplay();
+
+            LoadText("\uFEFF{\"schemaVersion\":1,\"shutters\":[" + Entry(Address1, "Salon") + "]}", display);
+
+            Assert.AreEqual("", display.AllMessages);
+        }
+
+        [TestMethod]
+        public void ExampleFile_IsValid()
+        {
+            RecordingStatusDisplay display = new RecordingStatusDisplay();
+
+            Shutter[] shutters = LoadText(ExampleConfiguration.Text, display).GetAll();
+
+            Assert.AreEqual("", display.AllMessages);
+            Assert.AreEqual(2, shutters.Length);
+        }
+
+        private static void AssertNothingIsLoaded(string text, string reason)
+        {
+            RecordingStatusDisplay display = new RecordingStatusDisplay();
+
+            Assert.AreEqual(0, LoadText(text, display).GetAll().Length, text);
+            Assert.AreEqual(1, display.Count, text);
+            Assert.IsTrue(display.LastMessage.StartsWith("Configuration illisible, aucun volet chargé : " + reason), display.LastMessage);
+        }
+
+        private static void AssertIsLoaded(string entry)
+        {
+            RecordingStatusDisplay display = new RecordingStatusDisplay();
+
+            Assert.AreEqual(1, Load(entry, display).GetAll().Length);
+            Assert.AreEqual("", display.AllMessages);
+        }
+
+        private static void AssertSecondEntryIsRefused(string entry, string reason)
+        {
+            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            Shutter[] shutters = Load(
+                Entry(Address1, "Premier") + "," + entry + "," + Entry("0x00124B0000000003", "Dernier"),
+                display).GetAll();
+
+            Assert.AreEqual(2, shutters.Length, entry);
+            Assert.AreEqual("Premier", shutters[0].Name);
+            Assert.AreEqual("Dernier", shutters[1].Name);
+            Assert.AreEqual(1, display.Count, entry);
+            Assert.IsTrue(display.LastMessage.StartsWith("Volet n° 2 refusé : " + reason), display.LastMessage);
+        }
+
+        private static JsonShutterRepository Load(string entries, RecordingStatusDisplay display)
+        {
+            return LoadText(
+                "{\"$schema\":\"./shutters.schema.json\",\"schemaVersion\":1,\"shutters\":[" + entries + "]}",
+                display);
+        }
+
+        private static JsonShutterRepository LoadText(string? text, RecordingStatusDisplay display)
+        {
+            return new JsonShutterRepository(new StubConfigurationSource(text), display);
+        }
+
+        private static string Entry(string address, string name, string otherFields = "")
+        {
+            return "{\"address\":\"" + address + "\",\"name\":\"" + name + "\"" + otherFields + "}";
+        }
+    }
+}

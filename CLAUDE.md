@@ -1,0 +1,36 @@
+# Project rules for the agent
+
+Requirements, decisions and their reasons live in `docs/`, which is local and never committed.
+
+## Architecture
+
+- Dependencies point to `Shutters.Domain`. `Domain` and `Application` reference no hardware package.
+- `Shutters.Device` is the only place that picks implementations. Replacing the simulator must not touch anything else.
+- Every service and repository has an interface and is registered through it.
+- In `Application`, interfaces sit at the root and classes in `Implementations/`.
+- 0 is closed and 100 is open everywhere in C#. The Zigbee inversion belongs to the real bus.
+- The motor owns the position. The repository stores configuration, never state.
+
+## nanoFramework v1
+
+- Stable v1 packages only, with exact versions. Some versions without a preview suffix still depend on v2: read the dependencies before adding or updating one.
+- No generics, `Nullable<T>`, LINQ, `async` or `record`. The compiler may accept them; the device will not.
+- Dependency injection silently fills `int`, `string` and `TimeSpan` constructor parameters with defaults. Wrap them in an options class.
+- Test classes have no instance fields: test methods run without an instance.
+- The test assembly must be named `NFUnitTest`. Build tests in Debug, and check the number of tests run, not only the exit code.
+
+## Working rules
+
+- Before each commit, `scripts/build-and-test.ps1` passes without any warning.
+- TDD: a failing test, the minimum code, then cleanup. Hand-written test doubles only.
+- Explicit types, never `var`. Braces always. Check nulls that can really happen.
+- Code, commits and repository documentation in English. Device text and error messages in French.
+- One short branch per topic, one behaviour per commit, Conventional Commits.
+- Anything not run on the device is labelled "not tested on hardware".
+
+## Never
+
+- Commit `config/shutters.json`, a real shutter address, a secret, or a personal e-mail address.
+- Rewrite history, create a remote or push without explicit approval.
+- Reset a shutter or a wall remote, or write code or instructions that do.
+- Add a layer, a pattern or a document the project does not need.

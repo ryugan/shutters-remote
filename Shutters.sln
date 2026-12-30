@@ -1,0 +1,61 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 18
+VisualStudioVersion = 18.0.0.0
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{11A8DD76-328B-46DF-9F39-F559912D0360}") = "Shutters.Domain", "src\Shutters.Domain\Shutters.Domain.nfproj", "{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A01}"
+EndProject
+Project("{11A8DD76-328B-46DF-9F39-F559912D0360}") = "Shutters.Tests", "tests\Shutters.Tests\Shutters.Tests.nfproj", "{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A02}"
+EndProject
+Project("{11A8DD76-328B-46DF-9F39-F559912D0360}") = "Shutters.Simulation", "src\Shutters.Simulation\Shutters.Simulation.nfproj", "{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A03}"
+EndProject
+Project("{11A8DD76-328B-46DF-9F39-F559912D0360}") = "Shutters.Infrastructure", "src\Shutters.Infrastructure\Shutters.Infrastructure.nfproj", "{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A04}"
+EndProject
+Project("{11A8DD76-328B-46DF-9F39-F559912D0360}") = "Shutters.Application", "src\Shutters.Application\Shutters.Application.nfproj", "{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A05}"
+EndProject
+Project("{11A8DD76-328B-46DF-9F39-F559912D0360}") = "Shutters.Device", "src\Shutters.Device\Shutters.Device.nfproj", "{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A06}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A01}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A01}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A01}.Debug|Any CPU.Deploy.0 = Debug|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A01}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A01}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A01}.Release|Any CPU.Deploy.0 = Release|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A02}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A02}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A02}.Debug|Any CPU.Deploy.0 = Debug|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A02}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A02}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A02}.Release|Any CPU.Deploy.0 = Release|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A03}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A03}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A03}.Debug|Any CPU.Deploy.0 = Debug|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A03}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A03}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A03}.Release|Any CPU.Deploy.0 = Release|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A04}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A04}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A04}.Debug|Any CPU.Deploy.0 = Debug|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A04}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A04}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A04}.Release|Any CPU.Deploy.0 = Release|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A05}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A05}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A05}.Debug|Any CPU.Deploy.0 = Debug|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A05}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A05}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A05}.Release|Any CPU.Deploy.0 = Release|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A06}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A06}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A06}.Debug|Any CPU.Deploy.0 = Debug|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A06}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A06}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A06}.Release|Any CPU.Deploy.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

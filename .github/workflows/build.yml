@@ -1,0 +1,26 @@
+name: build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Nerdbank.GitVersioning reads the whole history.
+      - name: Check the example configuration
+        shell: pwsh
+        run: ./scripts/deploy-config.ps1 -ValidateOnly -ConfigPath config/shutters.example.json
+      - uses: nanoframework/nanobuild@95dbeae84834b6def5c8f1581d9666b24382d57b # v1.9
+        with:
+          gitHubAuth: ${{ github.token }}
+      - name: Build and test
+        shell: pwsh
+        run: ./scripts/build-and-test.ps1

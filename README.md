@@ -1,0 +1,83 @@
+# Shutter remote
+
+[![build](https://github.com/ryugan/shutters-remote/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/ryugan/shutters-remote/actions/workflows/build.yml)
+
+A small box that drives about ten Profalux Zigbee 3.0 roller shutters, without replacing the wall remotes already in the house.
+
+> **Status: simulation only.** The code runs on a PC, against simulated shutters. Nothing has been tested on hardware, and no real shutter has been driven.
+
+## The problem
+
+The shutters already work with their wall remotes, and those must keep working. The box joins the existing Zigbee network as one more remote, so a shutter can move without the box having asked for it.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Remote[Wall remotes] -->|Zigbee| Shutters[Roller shutters]
+    S3["Atom VoiceS3R (ESP32-S3)<br/>C#, .NET nanoFramework"] <-->|UART| H2["Unit Gateway H2 (ESP32-H2)<br/>C firmware"]
+    H2 <-->|Zigbee| Shutters
+```
+
+The C# code talks to an interface and knows nothing about Zigbee. This first milestone runs entirely on a PC. The H2 firmware, the UART link and Alexa come later.
+
+| Project | Role |
+|---|---|
+| `Shutters.Domain` | Shutters, positions, calibration, and the interfaces the rest implements |
+| `Shutters.Application` | Orders to one or all shutters, last known state |
+| `Shutters.Infrastructure` | JSON configuration, clock, console |
+| `Shutters.Simulation` | Simulated shutters, wall remote and unreachable shutters included |
+| `Shutters.Device` | Startup, and the only place that picks implementations |
+
+## Building and testing
+
+Requires Windows, PowerShell 7, an Internet connection, and Visual Studio 2026 with the .NET desktop workload and the .NET nanoFramework extension. Clone into a short path: with a very long one, the test runner finds no test.
+
+```powershell
+./scripts/build-and-test.ps1
+```
+
+The tests run on the nanoFramework virtual device. Its test adapter installs the `nanoclr` global tool on the first run.
+
+To start the application on the virtual device, after a build:
+
+```powershell
+nanoclr run --assemblies (Get-ChildItem src/Shutters.Device/bin/Debug/*.pe).FullName
+```
+
+It prints `Hello World`, then waits. Press Ctrl+C to stop it.
+
+## Configuring your shutters
+
+Requires PowerShell 7 and the .NET SDK. Sending is not tested on hardware. No `.cs` file changes when you add or rename a shutter.
+
+1. Copy `config/shutters.example.json` to `config/shutters.json`. Git ignores the copy.
+2. Fill in the address and the name of each shutter.
+3. Check the file: `./scripts/deploy-config.ps1 -ValidateOnly`
+4. Send it: `./scripts/deploy-config.ps1 -Port COM5`
+5. Restart the device.
+
+The device refuses an invalid or duplicated entry, says why in the debug console, and loads the others. This version always runs in simulation, says so at startup, and falls back to ten simulated shutters when no shutter is loaded.
+
+## Flashing the device
+
+**Not tested on hardware.** The target is an M5Stack Atom VoiceS3R. The firmware image is expected to be `ESP32_S3_OCTAL`, to be confirmed at the first flash.
+
+```powershell
+dotnet tool restore
+dotnet nanoff --target ESP32_S3_OCTAL --serialport COM5 --update
+```
+
+Then deploy `Shutters.Device` from Visual Studio, with the device selected in the Device Explorer.
+
+## How this project is built
+
+The code is written by Claude Code, from briefings written by another AI agent.
+
+## Disclaimer
+
+This project is neither affiliated with nor endorsed by Profalux.
+
+## License
+
+[MIT](LICENSE)
