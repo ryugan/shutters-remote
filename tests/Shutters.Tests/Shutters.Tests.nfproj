@@ -32,6 +32,7 @@
     <Compile Include="Domain\PositionTests.cs" />
     <Compile Include="Domain\ShutterIdTests.cs" />
     <Compile Include="Domain\ShutterStateTests.cs" />
+    <Compile Include="Domain\ShutterMoveTests.cs" />
     <Compile Include="Domain\CalibrationTests.cs" />
     <Compile Include="Domain\ShutterTests.cs" />
     <Compile Include="TestDoubles\FakeClock.cs" />
@@ -40,6 +41,7 @@
     <Compile Include="Infrastructure\InMemoryShutterRepositoryTests.cs" />
     <Compile Include="TestDoubles\RecordingShutterBus.cs" />
     <Compile Include="Application\ShutterServiceTests.cs" />
+    <Compile Include="Application\BlockedShutterTests.cs" />
     <Compile Include="TestDoubles\RecordingStatusDisplay.cs" />
     <Compile Include="Application\StatusServiceTests.cs" />
     <Compile Include="Application\ContainerTests.cs" />
@@ -71,6 +73,7 @@
     <Compile Include="Integration\ApplicationChainTests.cs" />
     <Compile Include="Infrastructure\FileErrorLogTests.cs" />
     <Compile Include="TestDoubles\RecordingErrorLog.cs" />
+    <Compile Include="TestDoubles\BlockedShutterRecorder.cs" />
     <Compile Include="TestDoubles\SlowStatusDisplay.cs" />
     <Compile Include="..\..\src\Shutters.Device\CompositionRoot.cs">
       <Link>Integration\CompositionRoot.cs</Link>

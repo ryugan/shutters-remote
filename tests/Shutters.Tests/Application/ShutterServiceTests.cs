@@ -301,7 +301,7 @@ namespace Shutters.Tests.Application
             }
 
             SimulatedShutterBus bus = CreateSimulatedBus(clock, ids);
-            IShutterService service = new ShutterService(new InMemoryShutterRepository(shutters), bus);
+            IShutterService service = new ShutterService(new InMemoryShutterRepository(shutters), bus, new FakeClock());
             service.OpenAll();
             clock.AdvanceSeconds(20);
             bus.SetReachable(ids[4], false);
@@ -384,7 +384,7 @@ namespace Shutters.Tests.Application
             ]);
             Shutter shutter = new(Id, "Salon", "", favoritePosition, calibration);
 
-            return new ShutterService(new InMemoryShutterRepository([shutter]), bus);
+            return new ShutterService(new InMemoryShutterRepository([shutter]), bus, new FakeClock());
         }
     }
 }

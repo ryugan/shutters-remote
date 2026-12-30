@@ -10,5 +10,7 @@ namespace Shutters.Application
 
         /// <summary>Empty when every shutter took the order.</summary>
         string DescribeResult(GroupCommandResultDto result);
+
+        string DescribeBlocked(ShutterBlockedEventArgs blocked);
     }
 }

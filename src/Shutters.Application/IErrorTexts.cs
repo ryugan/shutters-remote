@@ -7,5 +7,8 @@ namespace Shutters.Application
     {
         /// <summary>Returns null when this language has no sentence for this cause.</summary>
         string? Find(Language language, ErrorCode code, string name);
+
+        /// <summary>Returns null when this language has no sentence for a blocked shutter.</summary>
+        string? FindBlocked(Language language, ShutterBlockedEventArgs blocked);
     }
 }

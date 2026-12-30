@@ -55,6 +55,13 @@ namespace Shutters.Application.Implementations
             return text;
         }
 
+        public string DescribeBlocked(ShutterBlockedEventArgs blocked)
+        {
+            return _texts.FindBlocked(_settings.Get().Language, blocked)
+                ?? _texts.FindBlocked(Language.English, blocked)
+                ?? "";
+        }
+
         private static bool Contains(ShutterFailureDto[] failures, ErrorCode code)
         {
             foreach (ShutterFailureDto failure in failures)

@@ -105,7 +105,7 @@ namespace Shutters.Tests.Application
                 [bedroom, office, new(Kitchen, "Kitchen")]);
             ShutterGroup group = new("Upstairs", [bedroom, office]);
 
-            return new ShutterGroupService(new StubShutterGroupRepository(group), new ShutterService(shutters, bus));
+            return new ShutterGroupService(new StubShutterGroupRepository(group), new ShutterService(shutters, bus, new FakeClock()));
         }
 
         private static SimulatedShutterBus CreateBus(FakeClock clock)

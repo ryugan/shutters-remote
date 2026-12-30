@@ -57,6 +57,29 @@ namespace Shutters.Tests.Integration
         }
 
         /// <summary>
+        /// During "Good night", a toy stops the bedroom at 40 % and another shutter never starts. The module only sends
+        /// positions, and the box itself shows what is wrong with each, in the language of the settings file.
+        /// </summary>
+        [TestMethod]
+        public void BlockedShutter_IsExplainedByTheBox()
+        {
+            FakeZigbeeModule module = new();
+
+            using (InstalledBox box = Install(module, FrenchSettings))
+            {
+                Assert.IsTrue(box.Scenarios.Run("Good night").IsComplete);
+                module.Send("STATE 00124B0000000001 70 C");
+                module.Send("STATE 00124B0000000001 40 S");
+
+                WaitUntil(() => box.Display.LastMessage ==
+                    "Bedroom est à 40 % au lieu de 0 %. Si personne n'a arrêté ce volet, cherchez un obstacle sur son passage.");
+
+                module.Send("STATE 00124B0000000002 100 S");
+                WaitUntil(() => box.Display.LastMessage.IndexOf("n'a pas bougé et reste à 100 % au lieu de 0 %") > 0);
+            }
+        }
+
+        /// <summary>
         /// The radio is stuck: the module answers but reaches nobody. The user hears one sentence, in the language of
         /// the settings file, that says to unplug the box.
         /// </summary>

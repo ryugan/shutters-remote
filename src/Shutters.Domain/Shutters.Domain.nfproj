@@ -24,6 +24,8 @@
     <Compile Include="Model\Position.cs" />
     <Compile Include="Model\ShutterId.cs" />
     <Compile Include="Model\ShutterMovement.cs" />
+    <Compile Include="Model\ShutterMove.cs" />
+    <Compile Include="Model\ShutterMoveResult.cs" />
     <Compile Include="Model\ShutterState.cs" />
     <Compile Include="Model\CalibrationPoint.cs" />
     <Compile Include="Model\Calibration.cs" />

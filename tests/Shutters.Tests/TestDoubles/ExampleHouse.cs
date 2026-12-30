@@ -41,7 +41,7 @@ namespace Shutters.Tests.TestDoubles
                 _clock,
                 new SimulationOptions(ids, new Position(50), TimeSpan.FromSeconds(20)));
             Bus = new SpyShutterBus(_simulator);
-            IShutterService shutterService = new ShutterService(shutters, Bus);
+            IShutterService shutterService = new ShutterService(shutters, Bus, _clock);
             Groups = new ShutterGroupService(groups, shutterService);
             Scenarios = new ScenarioService(ScenarioRepository, shutters, shutterService);
         }

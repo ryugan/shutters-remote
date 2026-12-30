@@ -6,6 +6,12 @@ namespace Shutters.Application
     /// <summary>Acts on the configured shutters. Every position is a real opening, calibration included.</summary>
     public interface IShutterService
     {
+        /// <summary>
+        /// A shutter stopped before the position it was asked for, once per order. Raised while a state is being
+        /// received: a subscriber must not send an order.
+        /// </summary>
+        event ShutterBlockedHandler? ShutterBlocked;
+
         void Open(ShutterId id);
 
         void Close(ShutterId id);

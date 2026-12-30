@@ -153,7 +153,7 @@ namespace Shutters.Tests.Infrastructure
 
             using (UartShutterBus bus = StartBus(module))
             {
-                IShutterService service = new ShutterService(CreateShutters(), bus);
+                IShutterService service = new ShutterService(CreateShutters(), bus, new FakeClock());
                 module.LostReplies = 1;
 
                 GroupCommandResultDto result = service.CloseAll();
@@ -177,7 +177,7 @@ namespace Shutters.Tests.Infrastructure
 
             using (UartShutterBus bus = StartBus(module))
             {
-                IShutterService service = new ShutterService(CreateShutters(), bus);
+                IShutterService service = new ShutterService(CreateShutters(), bus, new FakeClock());
                 module.IsMute = true;
 
                 DateTime start = DateTime.UtcNow;
@@ -321,13 +321,63 @@ namespace Shutters.Tests.Infrastructure
 
             using (UartShutterBus bus = StartBus(module))
             {
-                IShutterService service = new ShutterService(CreateShutters(), bus);
+                IShutterService service = new ShutterService(CreateShutters(), bus, new FakeClock());
 
                 module.Send("STATE " + Address1 + " 71 C");
                 WaitUntil(() => service.GetKnownState(Bedroom).HasKnownPosition, "the state");
 
                 Assert.AreEqual(71, service.GetKnownState(Bedroom).Position.Percent);
                 Assert.IsTrue(service.GetKnownState(Bedroom).Movement == ShutterMovement.Closing);
+            }
+        }
+
+        /// <summary>
+        /// The order is accepted, then nothing comes. Asking the shutter settles it: stopped elsewhere is reported,
+        /// still moving or not known yet is not, and neither is a shutter that has arrived.
+        /// </summary>
+        [TestMethod]
+        public void NothingAfterAnOrder_IsSettledByAReading()
+        {
+            Assert.AreEqual("Bedroom 40/0, ", CloseThenRead("40 S"));
+            Assert.AreEqual("Bedroom 100/0 never moved, ", CloseThenRead("100 S"));
+            Assert.AreEqual("", CloseThenRead("0 S"));
+            Assert.AreEqual("", CloseThenRead("40 C"));
+            Assert.AreEqual("", CloseThenRead("40 ?"));
+        }
+
+        /// <summary>
+        /// The shutter does not even answer the reading: it is unreachable, which is not the same as blocked. The
+        /// order is not forgotten: when the shutter answers again, stopped too early, it is reported.
+        /// </summary>
+        [TestMethod]
+        public void NoAnswerToTheReading_IsUnreachableAndNotBlocked()
+        {
+            FakeZigbeeModule module = new();
+
+            using (UartShutterBus bus = StartBus(module))
+            {
+                IShutterService service = new ShutterService(CreateShutters(), bus, new FakeClock());
+                BlockedShutterRecorder recorder = new(service);
+                service.Close(Bedroom);
+                module.Error = "UNREACH";
+
+                try
+                {
+                    service.ReadState(Bedroom);
+                    Assert.IsTrue(false, "La lecture aurait dû échouer.");
+                }
+                catch (ShutterCommandException error)
+                {
+                    Assert.IsTrue(error.Code == ErrorCode.ShutterUnreachable);
+                }
+
+                Assert.AreEqual("", recorder.Alerts);
+
+                module.Error = "";
+                module.Value = "40 S";
+                service.ReadState(Bedroom);
+                WaitUntil(() => recorder.Alerts.Length > 0, "the alert");
+                Assert.AreEqual("Bedroom 40/0, ", recorder.Alerts);
             }
         }
 
@@ -408,7 +458,7 @@ namespace Shutters.Tests.Infrastructure
                 module.FrameAfterValue = "STATE " + Address1 + " 90 C";
 
                 bus.ReadState(Bedroom);
-                IShutterService service = new ShutterService(CreateShutters(), bus);
+                IShutterService service = new ShutterService(CreateShutters(), bus, new FakeClock());
                 service.ReadState(Bedroom);
                 Thread.Sleep(50);
 
@@ -619,6 +669,26 @@ namespace Shutters.Tests.Infrastructure
 
                 module.IsMute = false;
                 WaitUntil(() => module.ReadCount == 3, "readings after the bug");
+            }
+        }
+
+        /// <summary>Returns the alerts given when the shutter, open at first, answers this to the reading.</summary>
+        private static string CloseThenRead(string value)
+        {
+            FakeZigbeeModule module = new();
+
+            using (UartShutterBus bus = StartBus(module))
+            {
+                IShutterService service = new ShutterService(CreateShutters(), bus, new FakeClock());
+                BlockedShutterRecorder recorder = new(service);
+                service.ReadState(Bedroom);
+                Thread.Sleep(20);
+                service.Close(Bedroom);
+                module.Value = value;
+
+                service.ReadState(Bedroom);
+                Thread.Sleep(50);
+                return recorder.Alerts;
             }
         }
 

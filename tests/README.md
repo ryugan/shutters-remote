@@ -12,6 +12,7 @@ Run everything with `./scripts/build-and-test.ps1`.
 | `Domain/CalibrationTests.cs` | Conversion between the real opening and the motor position |
 | `Domain/ShutterIdTests.cs` | Reading, writing and comparing Zigbee addresses |
 | `Domain/ShutterStateTests.cs` | Known and unknown states |
+| `Domain/ShutterMoveTests.cs` | Deciding whether a shutter arrived, never moved, stopped early or was moved by someone else |
 | `Domain/ShutterTests.cs` | Defaults and name of a shutter |
 | `Domain/ScenarioTests.cs` | Scenarios and actions that make no sense |
 
@@ -20,6 +21,7 @@ Run everything with `./scripts/build-and-test.ps1`.
 | File | Covers |
 |---|---|
 | `Application/ShutterServiceTests.cs` | Orders to one or all shutters, raising and lowering, calibration, last known state, wall remote |
+| `Application/BlockedShutterTests.cs` | Which orders are followed until the shutter stops, and when no alert is given |
 | `Application/ShutterGroupServiceTests.cs` | Orders to a group |
 | `Application/ScenarioServiceTests.cs` | Running a scenario |
 | `Application/ExampleConfigurationTests.cs` | The delivered example files, up to the orders sent and the final positions |
@@ -68,5 +70,6 @@ Whole chains: the wiring of the device, real files on the virtual disk, and a fa
 | `StateChangeRecorder` | Counts the signalled state changes |
 | `RecordingStatusDisplay` | Keeps the messages shown, or throws like a bug |
 | `SlowStatusDisplay` | Makes threads meet, and notes when two are inside at once |
+| `BlockedShutterRecorder` | Notes the shutters reported as blocked |
 | `RecordingErrorLog` | Keeps the errors recorded |
 | `StubConfigurationSource`, `StubScenarioRepository`, `StubShutterGroupRepository`, `StubSettingsRepository`, `StubErrorTexts` | Give a chosen content |

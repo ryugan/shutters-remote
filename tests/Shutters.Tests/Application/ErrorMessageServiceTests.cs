@@ -144,6 +144,49 @@ namespace Shutters.Tests.Application
                 text);
         }
 
+        /// <summary>
+        /// A shutter stopped on the way is explained with both positions and what to check. It does not say for sure that
+        /// something is in the way: a person who pressed stop on the wall remote looks the same from here.
+        /// </summary>
+        [TestMethod]
+        public void DescribeBlocked_GivesBothPositionsInTheLanguageOfTheSettings()
+        {
+            ShutterBlockedEventArgs blocked = new(Bedroom, Position.Closed, new Position(40), true);
+
+            Assert.AreEqual(
+                "Bedroom est à 40 % au lieu de 0 %. Si personne n'a arrêté ce volet, cherchez un obstacle sur son passage.",
+                CreateService(Language.French).DescribeBlocked(blocked));
+            Assert.AreEqual(
+                "Bedroom is at 40% instead of 0%. If nobody stopped this shutter, look for something in its way.",
+                CreateService(Language.English).DescribeBlocked(blocked));
+        }
+
+        /// <summary>A shutter that never moved is not told like an obstacle: the motor may be the cause.</summary>
+        [TestMethod]
+        public void DescribeBlocked_NeverMoved_AlsoSuspectsTheMotor()
+        {
+            ShutterBlockedEventArgs blocked = new(Bedroom, Position.Closed, Position.Open, false);
+
+            Assert.AreEqual(
+                "Bedroom n'a pas bougé et reste à 100 % au lieu de 0 %. "
+                + "Vérifiez que rien ne retient ce volet, sinon son moteur est peut-être en panne.",
+                CreateService(Language.French).DescribeBlocked(blocked));
+            Assert.AreEqual(
+                "Bedroom did not move and is still at 100% instead of 0%. "
+                + "Check that nothing is holding this shutter, otherwise its motor may be faulty.",
+                CreateService(Language.English).DescribeBlocked(blocked));
+        }
+
+        /// <summary>Missing in French or in an unknown language: English is said, never an empty answer.</summary>
+        [TestMethod]
+        public void DescribeBlocked_SentenceMissing_IsSaidInEnglish()
+        {
+            ShutterBlockedEventArgs blocked = new(Bedroom, Position.Closed, new Position(40), true);
+
+            Assert.AreEqual("Bedroom blocked", CreateService(Language.French, new StubErrorTexts()).DescribeBlocked(blocked));
+            Assert.AreNotEqual("", CreateService((Language)99).DescribeBlocked(blocked));
+        }
+
         private static IErrorMessageService CreateService(Language language, IErrorTexts? texts = null)
         {
             return new ErrorMessageService(

@@ -20,5 +20,11 @@ namespace Shutters.Tests.TestDoubles
 
             return code == ErrorCode.ShutterFault && language == Language.English ? name + " fault" : null;
         }
+
+        /// <summary>Only English has this sentence.</summary>
+        public string? FindBlocked(Language language, ShutterBlockedEventArgs blocked)
+        {
+            return language == Language.English ? blocked.Shutter.Name + " blocked" : null;
+        }
     }
 }

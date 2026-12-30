@@ -22,6 +22,8 @@
   <ItemGroup>
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="IShutterService.cs" />
+    <Compile Include="ShutterBlockedEventArgs.cs" />
+    <Compile Include="ShutterBlockedHandler.cs" />
     <Compile Include="Implementations\ShutterService.cs" />
     <Compile Include="Dto\GroupCommandResultDto.cs" />
     <Compile Include="IStatusService.cs" />

@@ -9,12 +9,20 @@ namespace Shutters.Application.Implementations
     public class ShutterService : IShutterService
     {
         private readonly IShutterBus _bus;
+        private readonly IClock _clock;
         private readonly object _knownStatesLock = new();
         private readonly Shutter[] _shutters;
         private readonly ShutterState[] _knownStates;
         private readonly int[] _signalCounts;
 
-        public ShutterService(IShutterRepository repository, IShutterBus bus)
+        // What the last orders should lead to, under the lock of the known states. Null when nothing is expected.
+        private readonly ShutterMove?[] _moves;
+
+        // Held while an order is sent, so that the move kept is the one of the last order sent. Never taken while a
+        // state is received.
+        private readonly object _orderLock = new();
+
+        public ShutterService(IShutterRepository repository, IShutterBus bus, IClock clock)
         {
             if (repository == null)
             {
@@ -22,9 +30,11 @@ namespace Shutters.Application.Implementations
             }
 
             _bus = bus ?? throw new ArgumentNullException(nameof(bus));
+            _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             _shutters = repository.GetAll();
             _knownStates = new ShutterState[_shutters.Length];
             _signalCounts = new int[_shutters.Length];
+            _moves = new ShutterMove?[_shutters.Length];
 
             for (int i = 0; i < _knownStates.Length; i++)
             {
@@ -34,19 +44,21 @@ namespace Shutters.Application.Implementations
             _bus.StateChanged += OnStateChanged;
         }
 
+        public event ShutterBlockedHandler? ShutterBlocked;
+
         public void Open(ShutterId id)
         {
-            _bus.Open(GetShutter(id).Id);
+            Open(GetShutter(id));
         }
 
         public void Close(ShutterId id)
         {
-            _bus.Close(GetShutter(id).Id);
+            Close(GetShutter(id));
         }
 
         public void Stop(ShutterId id)
         {
-            _bus.Stop(GetShutter(id).Id);
+            Stop(GetShutter(id));
         }
 
         public void GoTo(ShutterId id, Position position)
@@ -78,17 +90,17 @@ namespace Shutters.Application.Implementations
 
         public GroupCommandResultDto OpenAll()
         {
-            return GroupCommand.Send(_shutters, shutter => _bus.Open(shutter.Id));
+            return GroupCommand.Send(_shutters, Open);
         }
 
         public GroupCommandResultDto CloseAll()
         {
-            return GroupCommand.Send(_shutters, shutter => _bus.Close(shutter.Id));
+            return GroupCommand.Send(_shutters, Close);
         }
 
         public GroupCommandResultDto StopAll()
         {
-            return GroupCommand.Send(_shutters, shutter => _bus.Stop(shutter.Id));
+            return GroupCommand.Send(_shutters, Stop);
         }
 
         public GroupCommandResultDto GoToAll(Position position)
@@ -133,6 +145,52 @@ namespace Shutters.Application.Implementations
             return state.HasKnownPosition ? state.Position : throw new ShutterPositionUnknownException(shutter);
         }
 
+        private void Open(Shutter shutter)
+        {
+            Send(shutter, Position.Open, () => _bus.Open(shutter.Id));
+        }
+
+        private void Close(Shutter shutter)
+        {
+            Send(shutter, Position.Closed, () => _bus.Close(shutter.Id));
+        }
+
+        private void Stop(Shutter shutter)
+        {
+            Send(shutter, null, () => _bus.Stop(shutter.Id));
+        }
+
+        /// <summary>
+        /// Follows the move once the order is accepted. An order that fails is not followed, and ends the previous one
+        /// too: it may have been carried out.
+        /// </summary>
+        /// <param name="target">Null when the shutter has to stop where it is.</param>
+        private void Send(Shutter shutter, Position? target, BusOrder order)
+        {
+            int index = GetIndex(shutter.Id);
+
+            lock (_orderLock)
+            {
+                Position? start;
+
+                lock (_knownStatesLock)
+                {
+                    _moves[index] = null;
+                    start = _knownStates[index].HasKnownPosition ? _knownStates[index].Position : null;
+                }
+
+                order();
+
+                if (target != null)
+                {
+                    lock (_knownStatesLock)
+                    {
+                        _moves[index] = new ShutterMove(start, target, _clock.UtcNow);
+                    }
+                }
+            }
+        }
+
         private void Raise(Shutter shutter, MoveStep step)
         {
             ShutterState state = ReadState(shutter);
@@ -158,7 +216,7 @@ namespace Shutters.Application.Implementations
                 return;
             }
 
-            _bus.GoTo(shutter.Id, shutter.Calibration.ToMotor(position));
+            Send(shutter, position, () => _bus.GoTo(shutter.Id, shutter.Calibration.ToMotor(position)));
         }
 
         private ShutterState ReadState(Shutter shutter)
@@ -192,13 +250,44 @@ namespace Shutters.Application.Implementations
             if (index >= 0)
             {
                 ShutterState state = ToActualState(_shutters[index], e.MotorState);
+                ShutterBlockedEventArgs? blocked;
 
                 lock (_knownStatesLock)
                 {
                     _knownStates[index] = state;
                     _signalCounts[index]++;
+                    blocked = FollowMove(index, state);
+                }
+
+                if (blocked != null)
+                {
+                    ShutterBlocked?.Invoke(this, blocked);
                 }
             }
+        }
+
+        /// <summary>Returns null when there is nothing to report. Only with the lock of the known states.</summary>
+        private ShutterBlockedEventArgs? FollowMove(int index, ShutterState state)
+        {
+            ShutterMove? move = _moves[index];
+
+            if (move == null)
+            {
+                return null;
+            }
+
+            ShutterMoveResult result = move.Check(state, _clock.UtcNow);
+
+            if (result == ShutterMoveResult.InProgress)
+            {
+                return null;
+            }
+
+            _moves[index] = null;
+
+            return result == ShutterMoveResult.NeverMoved || result == ShutterMoveResult.StoppedEarly
+                ? new ShutterBlockedEventArgs(_shutters[index], move.Target, state.Position, result == ShutterMoveResult.StoppedEarly)
+                : null;
         }
 
         private Shutter GetShutter(ShutterId id)
@@ -230,5 +319,7 @@ namespace Shutters.Application.Implementations
 
             return -1;
         }
+
+        private delegate void BusOrder();
     }
 }

@@ -161,7 +161,7 @@ namespace Shutters.Tests.Application
             return new ScenarioService(
                 new StubScenarioRepository(new Scenario("Test", actions)),
                 shutters,
-                new ShutterService(shutters, bus));
+                new ShutterService(shutters, bus, new FakeClock()));
         }
 
         private static SimulatedShutterBus CreateBus(FakeClock clock)

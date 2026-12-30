@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The project stays in
 - Drive the shutters through the Zigbee module, against a fake one. Not tested on hardware.
 - Talk to the Zigbee module through a serial port, opened again after a failure. The application does not use it yet. Not tested on hardware.
 - Tell one silent shutter from a radio that reaches none, and then say to unplug the box.
+- Tell a shutter that never moved from one that stopped before the requested position, and explain each case. Not tested on hardware.
 - Keep unexpected errors, starts and stops in a log of 16 KB at most on the device. Not tested on hardware.
 - Simulate shutters, the wall remote and an unreachable shutter.
 - Load `shutters.json`, `groups.json` and `scenarios.json`, one file per subject, and refuse invalid or duplicated entries without stopping.

@@ -1,3 +1,4 @@
+using System.Threading;
 using Shutters.Domain;
 using Shutters.Domain.Exceptions;
 using Shutters.Domain.Model;
@@ -12,6 +13,9 @@ namespace Shutters.Tests.TestDoubles
         public bool IsFailing { get; set; }
 
         public ErrorCode FailureCode { get; set; }
+
+        /// <summary>The next order leaves at once, but its answer takes this time, in milliseconds.</summary>
+        public int NextAnswerDelay { get; set; }
 
         public int OrderCount { get; private set; }
 
@@ -67,6 +71,10 @@ namespace Shutters.Tests.TestDoubles
 
             OrderCount++;
             LastOrder = order + " " + id.IeeeAddress.ToString();
+
+            int delay = NextAnswerDelay;
+            NextAnswerDelay = 0;
+            Thread.Sleep(delay);
         }
     }
 }

@@ -17,6 +17,31 @@ namespace Shutters.Application.Implementations
             }
         }
 
+        public string? FindBlocked(Language language, ShutterBlockedEventArgs blocked)
+        {
+            string name = blocked.Shutter.Name;
+            string stoppedAt = blocked.StoppedAt.Percent.ToString();
+            string target = blocked.Target.Percent.ToString();
+
+            switch (language)
+            {
+                case Language.French:
+                    return blocked.HasMoved
+                        ? name + " est à " + stoppedAt + " % au lieu de " + target + " %. "
+                            + "Si personne n'a arrêté ce volet, cherchez un obstacle sur son passage."
+                        : name + " n'a pas bougé et reste à " + stoppedAt + " % au lieu de " + target + " %. "
+                            + "Vérifiez que rien ne retient ce volet, sinon son moteur est peut-être en panne.";
+                case Language.English:
+                    return blocked.HasMoved
+                        ? name + " is at " + stoppedAt + "% instead of " + target + "%. "
+                            + "If nobody stopped this shutter, look for something in its way."
+                        : name + " did not move and is still at " + stoppedAt + "% instead of " + target + "%. "
+                            + "Check that nothing is holding this shutter, otherwise its motor may be faulty.";
+                default:
+                    return null;
+            }
+        }
+
         private static string? GetFrench(ErrorCode code, string name)
         {
             switch (code)

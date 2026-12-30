@@ -37,11 +37,13 @@ namespace Shutters.Device
                 repository = new InMemoryShutterRepository(DemoShutters.Create());
             }
 
-            return CreateApplication(repository, display)
-                .AddSingleton(typeof(IClock), typeof(SystemClock))
+            ServiceProvider services = CreateApplication(repository, display)
                 .AddSingleton(typeof(SimulationOptions), CreateSimulationOptions(repository.GetAll()))
                 .AddSingleton(typeof(IShutterBus), typeof(SimulatedShutterBus))
                 .BuildServiceProvider();
+            ShowBlockedShutters(services);
+
+            return services;
         }
 
         /// <summary>
@@ -60,11 +62,21 @@ namespace Shutters.Device
                 .AddSingleton(typeof(IShutterBus), bus)
                 .BuildServiceProvider();
 
-            // Resolved before the start, so that it receives the first states.
-            services.GetRequiredService(typeof(IShutterService));
+            // Before the start, so that the first states are received.
+            ShowBlockedShutters(services);
             bus.Start();
 
             return services;
+        }
+
+        /// <summary>The console is the only way to tell the user for now.</summary>
+        private static void ShowBlockedShutters(ServiceProvider services)
+        {
+            IShutterService shutters = (IShutterService)services.GetRequiredService(typeof(IShutterService));
+            IErrorMessageService messages = (IErrorMessageService)services.GetRequiredService(typeof(IErrorMessageService));
+            IStatusDisplay display = (IStatusDisplay)services.GetRequiredService(typeof(IStatusDisplay));
+
+            shutters.ShutterBlocked += (sender, e) => display.ShowMessage(messages.DescribeBlocked(e));
         }
 
         private static IShutterRepository ReadShutters(IStatusDisplay display)
@@ -87,6 +99,7 @@ namespace Shutters.Device
                 display);
 
             return new ServiceCollection()
+                .AddSingleton(typeof(IClock), typeof(SystemClock))
                 .AddSingleton(typeof(IStatusDisplay), display)
                 .AddSingleton(typeof(IShutterRepository), repository)
                 .AddSingleton(typeof(ISettingsRepository), settings)
