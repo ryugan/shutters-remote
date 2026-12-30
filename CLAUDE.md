@@ -30,6 +30,7 @@ The index of the tests is in `tests/README.md`. Read it before looking for a tes
 - Before each commit, `scripts/build-and-test.ps1` passes without any warning.
 - TDD: a failing test, the minimum code, then cleanup. Hand-written test doubles only.
 - Unit tests cover the details. A few integration tests, in `tests/Shutters.Tests/Integration`, run whole chains with the real wiring and replace only the wire.
+- No tuple, neither `Tuple<>` nor `(a, b)`: write a small named class. A `record` would do too, but nanoFramework v1 has none. The v1 compiler refuses both; with another version, add a check to the build script.
 - Every test has a short comment above it that says what it checks and why.
 - Explicit types, never `var`. Braces always. `new()` when the type is already written on the left, `[a, b]` for arrays, `is not` instead of `!(x is y)`. The build script refuses the rest (IDE0008, IDE0011, IDE0090, IDE0300, IDE0083, set in `.editorconfig`). Check nulls that can really happen.
 - Code, commits and repository documentation in English. Console and script messages in French.
