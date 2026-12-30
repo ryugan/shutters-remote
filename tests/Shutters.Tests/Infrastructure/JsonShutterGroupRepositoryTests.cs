@@ -31,6 +31,16 @@ namespace Shutters.Tests.Infrastructure
             AssertIsRefused("5", "ce n'est pas un objet JSON");
             AssertIsRefused("{\"shutters\":[\"Bedroom\"]}", "nom absent ou vide");
             AssertIsRefused("{\"name\":\"abcdefghijklmnopqrstuvwxyzabcdefg\",\"shutters\":[\"Bedroom\"]}", "nom trop long");
+            AssertIsRefused("null", "ce n'est pas un objet JSON");
+            AssertIsRefused("{}", "nom absent ou vide");
+            AssertIsRefused("{\"name\":null,\"shutters\":[\"Bedroom\"]}", "nom absent ou vide");
+            AssertIsRefused("{\"name\":\"\",\"shutters\":[\"Bedroom\"]}", "nom absent ou vide");
+            AssertIsRefused("{\"name\":5,\"shutters\":[\"Bedroom\"]}", "nom absent ou vide");
+            AssertIsRefused("{\"name\":\"A\",\"shutters\":null}", "la liste « shutters » est absente ou vide");
+            AssertIsRefused("{\"name\":\"A\",\"shutters\":\"Bedroom\"}", "la liste « shutters » est absente ou vide");
+            AssertIsRefused("{\"name\":\"A\",\"shutters\":[null]}", "volet inconnu «  »");
+            AssertIsRefused("{\"name\":\"A\",\"shutters\":[\"\"]}", "volet inconnu «  »");
+            AssertIsRefused("{\"name\":\"A\",\"shutters\":[\"bedroom\"]}", "volet inconnu « bedroom »");
             AssertIsRefused("{\"name\":\"A\"}", "la liste « shutters » est absente ou vide");
             AssertIsRefused("{\"name\":\"A\",\"shutters\":[]}", "la liste « shutters » est absente ou vide");
             AssertIsRefused("{\"name\":\"A\",\"shutters\":[\"Garage\"]}", "volet inconnu « Garage »");
@@ -69,10 +79,27 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void UnreadableText_LoadsNothingAndSaysIt()
         {
+            AssertNothingIsLoaded("", "JSON invalide");
+            AssertNothingIsLoaded("   ", "JSON invalide");
+            AssertNothingIsLoaded("null", "JSON invalide");
             AssertNothingIsLoaded("abc", "JSON invalide");
+            AssertNothingIsLoaded("{\"schemaVersion\":1,\"groups\":null}", "la liste « groups » est absente");
             AssertNothingIsLoaded("{\"groups\":[]}", "schemaVersion");
             AssertNothingIsLoaded("{\"schemaVersion\":1}", "la liste « groups » est absente");
             AssertNothingIsLoaded("{\"schemaVersion\":1,\"groups\":5}", "la liste « groups » est absente");
+        }
+
+        // Cuts a valid file at every possible length, as an interrupted copy would. The empty file is the
+        // first case. Each time, the device reports it and carries on.
+        [TestMethod]
+        public void TruncatedText_NeverCrashes()
+        {
+            string text = "{\"schemaVersion\":1,\"groups\":[{\"name\":\"Up\",\"shutters\":[\"Office\"]}]}";
+
+            for (int length = 0; length < text.Length; length++)
+            {
+                AssertNothingIsLoaded(text.Substring(0, length), "JSON invalide");
+            }
         }
 
         private static void AssertNothingIsLoaded(string text, string reason)

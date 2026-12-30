@@ -61,6 +61,16 @@ namespace Shutters.Tests.Infrastructure
             AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"favoritePosition\":30.5"), "favoritePosition invalide");
             AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"favoritePosition\":\"30\""), "favoritePosition invalide");
             AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"favoritePosition\":null"), "favoritePosition invalide");
+            AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"favoritePosition\":-2147483649"), "favoritePosition invalide");
+            AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"favoritePosition\":2147483648"), "favoritePosition invalide");
+            AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"favoritePosition\":\"\""), "favoritePosition invalide");
+            AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"favoritePosition\":true"), "favoritePosition invalide");
+            AssertSecondEntryIsRefused("{\"address\":null,\"name\":\"Volet\"}", "adresse invalide");
+            AssertSecondEntryIsRefused(Entry("", "Volet"), "adresse invalide");
+            AssertSecondEntryIsRefused("{\"address\":\"" + Address2 + "\",\"name\":null}", "nom absent ou vide");
+            AssertSecondEntryIsRefused("{\"address\":\"" + Address2 + "\",\"name\":5}", "nom absent ou vide");
+            AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"description\":null"), "description invalide");
+            AssertSecondEntryIsRefused("{}", "adresse invalide");
             AssertSecondEntryIsRefused("5", "ce n'est pas un objet JSON");
             AssertSecondEntryIsRefused("null", "ce n'est pas un objet JSON");
         }
@@ -134,7 +144,11 @@ namespace Shutters.Tests.Infrastructure
         public void UnreadableText_LoadsNothingAndSaysIt()
         {
             AssertNothingIsLoaded("", "JSON invalide");
+            AssertNothingIsLoaded("   ", "JSON invalide");
+            AssertNothingIsLoaded("null", "JSON invalide");
             AssertNothingIsLoaded("abc", "JSON invalide");
+            AssertNothingIsLoaded("{\"schemaVersion\":null,\"shutters\":[]}", "schemaVersion");
+            AssertNothingIsLoaded("{\"schemaVersion\":1,\"shutters\":null}", "la liste « shutters » est absente");
             AssertNothingIsLoaded("[]", "JSON invalide");
             AssertNothingIsLoaded("{\"schemaVersion\":1,\"shutters\":[}", "JSON invalide");
             AssertNothingIsLoaded("{}", "schemaVersion");
@@ -178,6 +192,16 @@ namespace Shutters.Tests.Infrastructure
 
             Assert.AreEqual("", display.AllMessages);
             Assert.AreEqual(3, shutters.Length);
+        }
+
+        // The JSON library cannot read a number beyond 64 bits, so the whole file is refused and not only the
+        // wrong entry. No order leaves and nothing crashes. The script on the PC names the entry before sending.
+        [TestMethod]
+        public void NumberTooBigForTheLibrary_RefusesTheWholeFile()
+        {
+            AssertNothingIsLoaded(
+                "{\"schemaVersion\":1,\"shutters\":[" + Entry(Address1, "Volet", ",\"favoritePosition\":99999999999999999999") + "]}",
+                "JSON invalide");
         }
 
         private static void AssertNothingIsLoaded(string text, string reason)

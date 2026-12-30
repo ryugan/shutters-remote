@@ -68,6 +68,8 @@ namespace Shutters.Tests.Application
             IShutterGroupService service = CreateService(CreateBus(new FakeClock()));
 
             Assert.ThrowsException(typeof(ShutterGroupNotFoundException), () => service.Close("Garage"));
+            Assert.ThrowsException(typeof(ShutterGroupNotFoundException), () => service.Close(""));
+            Assert.ThrowsException(typeof(ShutterGroupNotFoundException), () => service.Close(null!));
         }
 
         private static IShutterGroupService CreateService(IShutterBus bus)

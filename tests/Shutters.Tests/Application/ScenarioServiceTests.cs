@@ -110,6 +110,8 @@ namespace Shutters.Tests.Application
                 new ScenarioAction[] { new ScenarioAction(ScenarioActionType.Close) });
 
             Assert.ThrowsException(typeof(ScenarioNotFoundException), () => service.Run("Unknown"));
+            Assert.ThrowsException(typeof(ScenarioNotFoundException), () => service.Run(""));
+            Assert.ThrowsException(typeof(ScenarioNotFoundException), () => service.Run(null!));
         }
 
         private static Shutter[] Only(ShutterId id)

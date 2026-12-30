@@ -41,6 +41,9 @@ namespace Shutters.Tests.Infrastructure
         {
             AssertIsRefused("null", "ce n'est pas un objet JSON");
             AssertIsRefused("{\"actions\":[{\"target\":\"*\",\"do\":\"open\"}]}", "nom absent ou vide");
+            AssertIsRefused("{\"name\":null,\"actions\":[{\"target\":\"*\",\"do\":\"open\"}]}", "nom absent ou vide");
+            AssertIsRefused("{\"name\":\"  \",\"actions\":[{\"target\":\"*\",\"do\":\"open\"}]}", "nom absent ou vide");
+            AssertIsRefused("{\"name\":\"A\",\"actions\":null}", "la liste « actions » est absente ou vide");
             AssertIsRefused("{\"name\":\"A\"}", "la liste « actions » est absente ou vide");
             AssertIsRefused("{\"name\":\"A\",\"actions\":[]}", "la liste « actions » est absente ou vide");
             AssertActionIsRefused("5", "ce n'est pas un objet JSON");
@@ -50,6 +53,24 @@ namespace Shutters.Tests.Infrastructure
             AssertActionIsRefused("{\"target\":\"*\",\"do\":\"dance\"}", "action inconnue « dance »");
             AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\"}", "position absente ou invalide");
             AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":101}", "position absente ou invalide");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":-1}", "position absente ou invalide");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":-2147483649}", "position absente ou invalide");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":2147483648}", "position absente ou invalide");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":30.5}", "position absente ou invalide");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":1e2}", "position absente ou invalide");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":null}", "position absente ou invalide");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":\"\"}", "position absente ou invalide");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":\"30\"}", "position absente ou invalide");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":true}", "position absente ou invalide");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":[30]}", "position absente ou invalide");
+            AssertActionIsRefused("null", "ce n'est pas un objet JSON");
+            AssertActionIsRefused("{}", "cible inconnue «  »");
+            AssertActionIsRefused("{\"target\":null,\"do\":\"open\"}", "cible inconnue «  »");
+            AssertActionIsRefused("{\"target\":\"\",\"do\":\"open\"}", "cible inconnue «  »");
+            AssertActionIsRefused("{\"target\":5,\"do\":\"open\"}", "cible inconnue « 5 »");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":null}", "action inconnue «  »");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"\"}", "action inconnue «  »");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"Open\"}", "action inconnue « Open »");
             AssertActionIsRefused("{\"target\":\"*\",\"do\":\"open\",\"position\":10}", "position réservée à « goto »");
             AssertActionIsRefused("{\"target\":\"Kitchen\",\"do\":\"favorite\"}", "« Kitchen » n'a pas de position favorite");
         }
@@ -82,10 +103,37 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void UnreadableText_LoadsNothingAndSaysIt()
         {
+            AssertNothingIsLoaded("", "JSON invalide");
+            AssertNothingIsLoaded("   ", "JSON invalide");
+            AssertNothingIsLoaded("null", "JSON invalide");
             AssertNothingIsLoaded("abc", "JSON invalide");
+            AssertNothingIsLoaded("{\"schemaVersion\":1,\"scenarios\":null}", "la liste « scenarios » est absente");
             AssertNothingIsLoaded("{\"scenarios\":[]}", "schemaVersion");
             AssertNothingIsLoaded("{\"schemaVersion\":1}", "la liste « scenarios » est absente");
             AssertNothingIsLoaded("{\"schemaVersion\":1,\"scenarios\":5}", "la liste « scenarios » est absente");
+        }
+
+        // Cuts a valid file at every possible length, as an interrupted copy would. The empty file is the
+        // first case. Each time, the device reports it and carries on.
+        [TestMethod]
+        public void TruncatedText_NeverCrashes()
+        {
+            string text = "{\"schemaVersion\":1,\"scenarios\":[{\"name\":\"Up\",\"actions\":[{\"target\":\"*\",\"do\":\"goto\",\"position\":30}]}]}";
+
+            for (int length = 0; length < text.Length; length++)
+            {
+                AssertNothingIsLoaded(text.Substring(0, length), "JSON invalide");
+            }
+        }
+
+        // The JSON library cannot read a number beyond 64 bits, so the whole file is refused and not only the
+        // wrong entry. No order leaves and nothing crashes. The script on the PC names the entry before sending.
+        [TestMethod]
+        public void NumberTooBigForTheLibrary_RefusesTheWholeFile()
+        {
+            AssertNothingIsLoaded(
+                "{\"schemaVersion\":1,\"scenarios\":[{\"name\":\"A\",\"actions\":[{\"target\":\"*\",\"do\":\"goto\",\"position\":99999999999999999999}]}]}",
+                "JSON invalide");
         }
 
         private static void AssertNothingIsLoaded(string text, string reason)

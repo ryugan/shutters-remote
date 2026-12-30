@@ -21,6 +21,8 @@ namespace Shutters.Tests.Domain
         {
             Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => new Position(-1));
             Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => new Position(101));
+            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => new Position(int.MinValue));
+            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => new Position(int.MaxValue));
         }
 
         // Two positions are equal when their percentages are, even if they are different objects.

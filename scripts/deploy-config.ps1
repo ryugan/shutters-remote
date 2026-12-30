@@ -96,13 +96,16 @@ function Get-GroupError([object] $Group, [object[]] $Shutters) {
         return 'la liste « shutters » est absente ou vide'
     }
 
-    foreach ($member in $Group['shutters'] | Group-Object -CaseSensitive) {
-        if (@($Shutters | ForEach-Object { $_['name'] }) -cnotcontains $member.Name) {
-            "volet inconnu « $($member.Name) »"
+    $knownNames = @($Shutters | ForEach-Object { $_['name'] })
+    $seenNames = @()
+    foreach ($name in $Group['shutters']) {
+        if ($name -isnot [string] -or $knownNames -cnotcontains $name) {
+            "volet inconnu « $name »"
         }
-        elseif ($member.Count -gt 1) {
-            "volet cité deux fois « $($member.Name) »"
+        elseif ($seenNames -ccontains $name) {
+            "volet cité deux fois « $name »"
         }
+        $seenNames += $name
     }
 }
 
