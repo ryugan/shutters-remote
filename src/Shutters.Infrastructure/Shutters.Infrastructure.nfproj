@@ -32,6 +32,8 @@
     <Compile Include="JsonShutterGroupRepository.cs" />
     <Compile Include="JsonScenarioRepository.cs" />
     <Compile Include="ZigbeeStatus.cs" />
+    <Compile Include="AlexaErrorType.cs" />
+    <Compile Include="JsonSettingsRepository.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="mscorlib">

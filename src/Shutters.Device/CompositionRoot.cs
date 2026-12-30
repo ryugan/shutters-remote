@@ -11,6 +11,7 @@ namespace Shutters.Device
     /// <summary>The only place that knows the concrete classes, and so the only one that chooses the simulation.</summary>
     internal static class CompositionRoot
     {
+        private const string SettingsPath = @"I:\settings.json";
         private const string ShuttersPath = @"I:\shutters.json";
         private const string GroupsPath = @"I:\groups.json";
         private const string ScenariosPath = @"I:\scenarios.json";
@@ -19,6 +20,7 @@ namespace Shutters.Device
         {
             DebugStatusDisplay display = new DebugStatusDisplay();
             display.ShowMessage("MODE SIMULATION : aucun vrai volet n'est piloté.");
+            ISettingsRepository settings = new JsonSettingsRepository(new FileConfigurationSource(SettingsPath), display);
             IShutterRepository repository = new JsonShutterRepository(new FileConfigurationSource(ShuttersPath), display);
 
             if (repository.GetAll().Length == 0)
@@ -41,6 +43,7 @@ namespace Shutters.Device
                 .AddSingleton(typeof(IStatusDisplay), display)
                 .AddSingleton(typeof(IClock), typeof(SystemClock))
                 .AddSingleton(typeof(IShutterRepository), repository)
+                .AddSingleton(typeof(ISettingsRepository), settings)
                 .AddSingleton(typeof(IShutterGroupRepository), groups)
                 .AddSingleton(typeof(IScenarioRepository), scenarios)
                 .AddSingleton(typeof(SimulationOptions), CreateSimulationOptions(repository.GetAll()))
@@ -48,6 +51,8 @@ namespace Shutters.Device
                 .AddSingleton(typeof(IShutterService), typeof(ShutterService))
                 .AddSingleton(typeof(IShutterGroupService), typeof(ShutterGroupService))
                 .AddSingleton(typeof(IScenarioService), typeof(ScenarioService))
+                .AddSingleton(typeof(IErrorTexts), typeof(ErrorTexts))
+                .AddSingleton(typeof(IErrorMessageService), typeof(ErrorMessageService))
                 .AddSingleton(typeof(IStatusService), typeof(StatusService))
                 .BuildServiceProvider();
         }

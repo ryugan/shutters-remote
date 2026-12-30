@@ -1,0 +1,86 @@
+using Shutters.Domain.Model;
+
+namespace Shutters.Application.Implementations
+{
+    public class ErrorTexts : IErrorTexts
+    {
+        public string? Find(Language language, ErrorCode code, string name)
+        {
+            switch (language)
+            {
+                case Language.French:
+                    return GetFrench(code, name);
+                case Language.English:
+                    return GetEnglish(code, name);
+                default:
+                    return null;
+            }
+        }
+
+        private static string? GetFrench(ErrorCode code, string name)
+        {
+            switch (code)
+            {
+                case ErrorCode.ShutterUnreachable:
+                    return name + " ne répond pas. Vérifiez son alimentation, puis réessayez.";
+                case ErrorCode.ShutterRefused:
+                    return name + " a refusé l'ordre.";
+                case ErrorCode.ShutterNotSupported:
+                    return name + " ne sait pas exécuter cet ordre.";
+                case ErrorCode.ShutterFault:
+                    return name + " signale une panne.";
+                case ErrorCode.NetworkUnavailable:
+                    return "Le boîtier n'est pas connecté au réseau des volets.";
+                case ErrorCode.ModuleUnreachable:
+                    return "Le module Zigbee du boîtier ne répond pas. Redémarrez le boîtier.";
+                case ErrorCode.PositionUnknown:
+                    return "La position de " + name + " est inconnue. Ouvrez ou fermez ce volet entièrement, puis réessayez.";
+                case ErrorCode.NoFavoritePosition:
+                    return name + " n'a pas de position favorite.";
+                case ErrorCode.ShutterNotFound:
+                    return "Ce volet n'est pas configuré.";
+                case ErrorCode.GroupNotFound:
+                    return "Le groupe " + name + " n'existe pas.";
+                case ErrorCode.ScenarioNotFound:
+                    return "Le scénario " + name + " n'existe pas.";
+                case ErrorCode.Unexpected:
+                    return "Une erreur inattendue s'est produite.";
+                default:
+                    return null;
+            }
+        }
+
+        private static string? GetEnglish(ErrorCode code, string name)
+        {
+            switch (code)
+            {
+                case ErrorCode.ShutterUnreachable:
+                    return name + " is not responding. Check its power, then try again.";
+                case ErrorCode.ShutterRefused:
+                    return name + " refused the order.";
+                case ErrorCode.ShutterNotSupported:
+                    return name + " cannot carry out this order.";
+                case ErrorCode.ShutterFault:
+                    return name + " reports a fault.";
+                case ErrorCode.NetworkUnavailable:
+                    return "The box is not connected to the shutter network.";
+                case ErrorCode.ModuleUnreachable:
+                    return "The Zigbee module of the box is not responding. Restart the box.";
+                case ErrorCode.PositionUnknown:
+                    return "The position of " + name + " is unknown. Fully open or close this shutter, then try again.";
+                case ErrorCode.NoFavoritePosition:
+                    return name + " has no favorite position.";
+                case ErrorCode.ShutterNotFound:
+                    return "This shutter is not configured.";
+                case ErrorCode.GroupNotFound:
+                    return "The group " + name + " does not exist.";
+                case ErrorCode.ScenarioNotFound:
+                    return "The scenario " + name + " does not exist.";
+                case ErrorCode.Unexpected:
+                    return "Something unexpected went wrong.";
+                default:
+                    return null;
+            }
+        }
+    }
+}

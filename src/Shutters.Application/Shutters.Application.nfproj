@@ -32,6 +32,10 @@
     <Compile Include="Implementations\GroupCommand.cs" />
     <Compile Include="Implementations\ShutterGroupService.cs" />
     <Compile Include="Dto\ShutterFailureDto.cs" />
+    <Compile Include="IErrorMessageService.cs" />
+    <Compile Include="Implementations\ErrorMessageService.cs" />
+    <Compile Include="IErrorTexts.cs" />
+    <Compile Include="Implementations\ErrorTexts.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="mscorlib">

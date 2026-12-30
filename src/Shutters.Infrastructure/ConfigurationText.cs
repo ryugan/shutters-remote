@@ -16,7 +16,21 @@ namespace Shutters.Infrastructure
         /// <summary>Returns the reason of the failure, or null when the list was read.</summary>
         public static string? TryReadList(string text, string listName, out ArrayList? entries)
         {
-            entries = null;
+            string? error = TryParse(text, out Hashtable? root);
+            entries = root?[listName] as ArrayList;
+
+            if (error != null)
+            {
+                return error;
+            }
+
+            return entries == null ? "la liste « " + listName + " » est absente" : null;
+        }
+
+        /// <summary>Returns the reason of the failure, or null when the text was read.</summary>
+        public static string? TryParse(string text, out Hashtable? root)
+        {
+            root = null;
             Hashtable parsed;
 
             try
@@ -35,9 +49,8 @@ namespace Shutters.Infrastructure
                 return "schemaVersion absent ou non pris en charge, attendu " + SupportedSchemaVersion.ToString();
             }
 
-            entries = parsed[listName] as ArrayList;
-
-            return entries == null ? "la liste « " + listName + " » est absente" : null;
+            root = parsed;
+            return null;
         }
 
         /// <summary>A number that does not fit in an int becomes the nearest one: the limits are applied afterwards.</summary>

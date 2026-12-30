@@ -7,7 +7,8 @@
       <ExampleShuttersJson>$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\..\..\config\shutters.example.json').Replace('"', '""'))))</ExampleShuttersJson>
       <ExampleGroupsJson>$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\..\..\config\groups.example.json').Replace('"', '""'))))</ExampleGroupsJson>
       <ExampleScenariosJson>$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\..\..\config\scenarios.example.json').Replace('"', '""'))))</ExampleScenariosJson>
-      <ExampleConfigurationCode>namespace Shutters.Tests { internal static class ExampleConfiguration { public const string Shutters = @"$(ExampleShuttersJson)"%3B public const string Groups = @"$(ExampleGroupsJson)"%3B public const string Scenarios = @"$(ExampleScenariosJson)"%3B } }</ExampleConfigurationCode>
+      <ExampleSettingsJson>$([MSBuild]::Escape($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)\..\..\config\settings.example.json').Replace('"', '""'))))</ExampleSettingsJson>
+      <ExampleConfigurationCode>namespace Shutters.Tests { internal static class ExampleConfiguration { public const string Shutters = @"$(ExampleShuttersJson)"%3B public const string Groups = @"$(ExampleGroupsJson)"%3B public const string Scenarios = @"$(ExampleScenariosJson)"%3B public const string Settings = @"$(ExampleSettingsJson)"%3B } }</ExampleConfigurationCode>
     </PropertyGroup>
     <WriteLinesToFile File="$(ExampleConfigurationFile)" Lines="$(ExampleConfigurationCode)" Overwrite="true" Encoding="UTF-8" />
     <ItemGroup>
