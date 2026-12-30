@@ -70,6 +70,7 @@
     <Compile Include="TestDoubles\InstalledBox.cs" />
     <Compile Include="Integration\ApplicationChainTests.cs" />
     <Compile Include="Infrastructure\FileErrorLogTests.cs" />
+    <Compile Include="TestDoubles\RecordingErrorLog.cs" />
     <Compile Include="..\..\src\Shutters.Device\CompositionRoot.cs">
       <Link>Integration\CompositionRoot.cs</Link>
     </Compile>

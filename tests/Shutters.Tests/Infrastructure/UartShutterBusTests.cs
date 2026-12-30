@@ -567,6 +567,61 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
+        /// <summary>
+        /// A bug while a state is handled is recorded as a bug, not reported as a cable problem, and the following
+        /// states still arrive.
+        /// </summary>
+        [TestMethod]
+        public void BugWhileHandlingAState_IsRecordedAndTheLinkGoesOn()
+        {
+            FakeZigbeeModule module = new();
+            RecordingStatusDisplay display = new();
+            RecordingErrorLog errors = new();
+
+            using (UartShutterBus bus = CreateBus(module, display, errors))
+            {
+                bool isFirst = true;
+                int count = 0;
+                bus.StateChanged += (sender, e) =>
+                {
+                    if (isFirst)
+                    {
+                        isFirst = false;
+                        throw new InvalidOperationException("bogue");
+                    }
+
+                    count++;
+                };
+                bus.Start();
+                WaitUntil(() => count == 2, "the states after the bug");
+
+                Assert.AreEqual("Lecture du module Zigbee : bogue, ", errors.Errors);
+                Assert.AreEqual("Module Zigbee connecté, réseau 00124B00000000F0.\n", display.AllMessages);
+            }
+        }
+
+        /// <summary>
+        /// A bug in the thread that keeps the dialogue open would leave the box without its shutters until someone
+        /// unplugs it. It is recorded, and the thread goes on: the module is found when it comes back.
+        /// </summary>
+        [TestMethod]
+        public void BugWhileKeepingTheDialogue_IsRecordedAndTheModuleIsFoundAgain()
+        {
+            FakeZigbeeModule module = new() { IsMute = true };
+            RecordingStatusDisplay display = new() { ThrowsOnNextMessage = true };
+            RecordingErrorLog errors = new();
+
+            using (UartShutterBus bus = CreateBus(module, display, errors))
+            {
+                bus.Start();
+                WaitUntil(() => errors.Errors.Length > 0, "the recorded bug");
+                Assert.AreEqual("Dialogue avec le module Zigbee : bogue, ", errors.Errors);
+
+                module.IsMute = false;
+                WaitUntil(() => module.ReadCount == 3, "readings after the bug");
+            }
+        }
+
         private static InMemoryShutterRepository CreateShutters()
         {
             return new InMemoryShutterRepository(
@@ -577,9 +632,9 @@ namespace Shutters.Tests.Infrastructure
             ]);
         }
 
-        private static UartShutterBus CreateBus(FakeZigbeeModule module, RecordingStatusDisplay display)
+        private static UartShutterBus CreateBus(FakeZigbeeModule module, RecordingStatusDisplay display, RecordingErrorLog? errors = null)
         {
-            return new UartShutterBus(module, CreateShutters(), display, new ZigbeeModuleLinkOptions(ReplyTimeout, 100, 20));
+            return new UartShutterBus(module, CreateShutters(), display, errors ?? new RecordingErrorLog(), new ZigbeeModuleLinkOptions(ReplyTimeout, 100, 20));
         }
 
         /// <summary>Returns once the first readings are done, so that a test only sees its own traffic.</summary>

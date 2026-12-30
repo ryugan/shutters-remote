@@ -16,6 +16,14 @@ namespace Shutters.Device
         private const string ShuttersPath = @"I:\shutters.json";
         private const string GroupsPath = @"I:\groups.json";
         private const string ScenariosPath = @"I:\scenarios.json";
+        private const string ErrorsPath = @"I:\errors.log";
+        private const string PreviousErrorsPath = @"I:\errors.old.log";
+
+        /// <summary>Created before anything else, to record a failure of the start itself.</summary>
+        public static IErrorLog CreateErrorLog()
+        {
+            return new FileErrorLog(ErrorsPath, PreviousErrorsPath, new SystemClock(), new DebugStatusDisplay());
+        }
 
         public static ServiceProvider CreateSimulation()
         {
@@ -40,10 +48,14 @@ namespace Shutters.Device
         /// Real shutters behind the Zigbee module. Only the tests use it for now.
         /// Not tested on hardware.
         /// </summary>
-        public static ServiceProvider CreateWithModule(IByteLink link, ZigbeeModuleLinkOptions options, IStatusDisplay display)
+        public static ServiceProvider CreateWithModule(
+            IByteLink link,
+            ZigbeeModuleLinkOptions options,
+            IStatusDisplay display,
+            IErrorLog errors)
         {
             IShutterRepository repository = ReadShutters(display);
-            UartShutterBus bus = new(link, repository, display, options);
+            UartShutterBus bus = new(link, repository, display, errors, options);
             ServiceProvider services = CreateApplication(repository, display)
                 .AddSingleton(typeof(IShutterBus), bus)
                 .BuildServiceProvider();

@@ -19,6 +19,7 @@ namespace Shutters.Infrastructure.ZigbeeModule
 
         private readonly IByteLink _link;
         private readonly IStatusDisplay _display;
+        private readonly IErrorLog _errors;
         private readonly ZigbeeModuleLinkOptions _options;
         private readonly ShutterId[] _ids;
         private readonly ShutterState?[] _lastStates;
@@ -41,7 +42,7 @@ namespace Shutters.Infrastructure.ZigbeeModule
         private int _lastNumber;
         private string _lastReport = "";
 
-        public UartShutterBus(IByteLink link, IShutterRepository shutters, IStatusDisplay display, ZigbeeModuleLinkOptions options)
+        public UartShutterBus(IByteLink link, IShutterRepository shutters, IStatusDisplay display, IErrorLog errors, ZigbeeModuleLinkOptions options)
         {
             if (shutters == null)
             {
@@ -50,6 +51,7 @@ namespace Shutters.Infrastructure.ZigbeeModule
 
             _link = link ?? throw new ArgumentNullException(nameof(link));
             _display = display ?? throw new ArgumentNullException(nameof(display));
+            _errors = errors ?? throw new ArgumentNullException(nameof(errors));
             _options = options ?? throw new ArgumentNullException(nameof(options));
 
             Shutter[] configured = shutters.GetAll();
@@ -251,10 +253,12 @@ namespace Shutters.Infrastructure.ZigbeeModule
                 _pending = request;
             }
 
+            string content = type + " " + request.Number.ToString() + " " + arguments;
+            byte[] frame = Encoding.UTF8.GetBytes(ZigbeeModuleFrame.Encode(content));
+
             try
             {
-                string content = type + " " + request.Number.ToString() + " " + arguments;
-                _link.Write(Encoding.UTF8.GetBytes(ZigbeeModuleFrame.Encode(content)));
+                _link.Write(frame);
                 _replied.WaitOne(timeout, false);
             }
             catch (Exception)
@@ -274,29 +278,43 @@ namespace Shutters.Infrastructure.ZigbeeModule
         {
             while (!_isDisposed)
             {
-                if (!_isReady)
+                try
                 {
-                    lock (_requestLock)
-                    {
-                        if (!_isReady)
-                        {
-                            TryHello();
-                        }
-                    }
+                    KeepDialogueOpenOnce();
                 }
-
-                if (!_isReady)
+                catch (Exception error)
                 {
+                    // Without this thread, the module would never be found again.
+                    _errors.Record("Dialogue avec le module Zigbee", error);
                     _wake.WaitOne(_options.RetryDelay, false);
                 }
-                else if (TakeMustReadAll())
+            }
+        }
+
+        private void KeepDialogueOpenOnce()
+        {
+            if (!_isReady)
+            {
+                lock (_requestLock)
                 {
-                    ReadAll();
+                    if (!_isReady)
+                    {
+                        TryHello();
+                    }
                 }
-                else
-                {
-                    _wake.WaitOne();
-                }
+            }
+
+            if (!_isReady)
+            {
+                _wake.WaitOne(_options.RetryDelay, false);
+            }
+            else if (TakeMustReadAll())
+            {
+                ReadAll();
+            }
+            else
+            {
+                _wake.WaitOne();
             }
         }
 
@@ -354,7 +372,7 @@ namespace Shutters.Infrastructure.ZigbeeModule
                     {
                         string? content = reader.Add(buffer[i]);
 
-                        if (content != null && !TryHandle(content.Split(' ')))
+                        if (content != null && !TryHandleOrRecord(content.Split(' ')))
                         {
                             meaninglessCount++;
                         }
@@ -379,6 +397,20 @@ namespace Shutters.Infrastructure.ZigbeeModule
 
                     Thread.Sleep(_options.RetryDelay);
                 }
+            }
+        }
+
+        /// <summary>A bug is recorded here, so that it is not taken for a problem of the wire.</summary>
+        private bool TryHandleOrRecord(string[] fields)
+        {
+            try
+            {
+                return TryHandle(fields);
+            }
+            catch (Exception error)
+            {
+                _errors.Record("Lecture du module Zigbee", error);
+                return true;
             }
         }
 

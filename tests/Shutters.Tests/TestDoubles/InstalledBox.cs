@@ -48,7 +48,11 @@ namespace Shutters.Tests.TestDoubles
                     }
                 }
 
-                _services = CompositionRoot.CreateWithModule(module, new ZigbeeModuleLinkOptions(300, 100, 20), Display);
+                _services = CompositionRoot.CreateWithModule(
+                    module,
+                    new ZigbeeModuleLinkOptions(300, 100, 20),
+                    Display,
+                    new RecordingErrorLog());
             }
             finally
             {
