@@ -53,6 +53,9 @@
     <Compile Include="TestDoubles\StubShutterGroupRepository.cs" />
     <Compile Include="Infrastructure\JsonShutterGroupRepositoryTests.cs" />
     <Compile Include="Infrastructure\JsonScenarioRepositoryTests.cs" />
+    <Compile Include="TestDoubles\SpyShutterBus.cs" />
+    <Compile Include="TestDoubles\ExampleHouse.cs" />
+    <Compile Include="Application\ExampleConfigurationTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="mscorlib">

@@ -161,7 +161,7 @@ namespace Shutters.Tests.Infrastructure
             Shutter[] shutters = LoadText(ExampleConfiguration.Text, display).GetAll();
 
             Assert.AreEqual("", display.AllMessages);
-            Assert.AreEqual(2, shutters.Length);
+            Assert.AreEqual(3, shutters.Length);
         }
 
         private static void AssertNothingIsLoaded(string text, string reason)

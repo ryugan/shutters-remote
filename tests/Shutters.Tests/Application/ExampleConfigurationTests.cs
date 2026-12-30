@@ -1,0 +1,94 @@
+using nanoFramework.TestFramework;
+using Shutters.Application.Dto;
+using Shutters.Domain.Model;
+using Shutters.Tests.TestDoubles;
+
+namespace Shutters.Tests.Application
+{
+    /// <summary>From the delivered example file to the orders sent and the final positions.</summary>
+    [TestClass]
+    public class ExampleConfigurationTests
+    {
+        [TestMethod]
+        public void ExampleFile_LoadsWithoutAnyMessage()
+        {
+            ExampleHouse house = new ExampleHouse();
+
+            Assert.AreEqual("", house.Display.AllMessages);
+            Assert.AreEqual(5, house.ScenarioRepository.GetAll().Length);
+        }
+
+        [TestMethod]
+        public void Scenarios_SendTheirOrdersAndMoveTheShutters()
+        {
+            AssertScenario("Good morning", "Open 1, Open 2, Open 3, ", "100 100 100");
+            AssertScenario("Good night", "Close 1, Close 2, Close 3, ", "0 0 0");
+            AssertScenario("Heat wave", "GoTo 20 1, GoTo 20 2, GoTo 20 3, ", "20 20 20");
+            AssertScenario("Favorite positions", "GoTo 30 3, ", "50 50 30");
+            AssertScenario("Nap upstairs", "Close 1, Close 2, ", "0 0 50");
+        }
+
+        [TestMethod]
+        public void Scenario_WithAnUnreachableShutter_MovesTheOthersAndReportsIt()
+        {
+            ExampleHouse house = new ExampleHouse();
+            house.SetReachable(1, false);
+
+            GroupCommandResultDto result = house.Scenarios.Run("Good night");
+            string orders = house.Bus.Orders;
+            house.SetReachable(1, true);
+
+            Assert.AreEqual("Close 1, Close 2, Close 3, ", orders);
+            Assert.AreEqual("0 50 0", house.GetPositionsAfter(20));
+            Assert.AreEqual(1, result.UnreachableShutters.Length);
+            Assert.AreEqual("Office", result.UnreachableShutters[0].Name);
+        }
+
+        [TestMethod]
+        public void Group_SendsItsOrdersAndMovesOnlyItsShutters()
+        {
+            ExampleHouse house = new ExampleHouse();
+
+            house.Groups.Close("Upstairs");
+            Assert.AreEqual("Close 1, Close 2, ", house.Bus.Orders);
+            Assert.AreEqual("0 0 50", house.GetPositionsAfter(20));
+
+            house.Bus.Forget();
+            house.Groups.GoTo("Upstairs", new Position(70));
+            Assert.AreEqual("GoTo 70 1, GoTo 70 2, ", house.Bus.Orders);
+            Assert.AreEqual("70 70 50", house.GetPositionsAfter(20));
+
+            house.Bus.Forget();
+            house.Groups.Open("Upstairs");
+            Assert.AreEqual("80 80 50", house.GetPositionsAfter(2));
+            house.Groups.Stop("Upstairs");
+            Assert.AreEqual("Open 1, Open 2, Stop 1, Stop 2, ", house.Bus.Orders);
+            Assert.AreEqual("80 80 50", house.GetPositionsAfter(20));
+        }
+
+        [TestMethod]
+        public void Group_WithAnUnreachableShutter_MovesTheOthersAndReportsIt()
+        {
+            ExampleHouse house = new ExampleHouse();
+            house.SetReachable(0, false);
+
+            GroupCommandResultDto result = house.Groups.Close("Upstairs");
+            house.SetReachable(0, true);
+
+            Assert.AreEqual("50 0 50", house.GetPositionsAfter(20));
+            Assert.AreEqual(1, result.UnreachableShutters.Length);
+            Assert.AreEqual("Bedroom", result.UnreachableShutters[0].Name);
+        }
+
+        private static void AssertScenario(string name, string orders, string positions)
+        {
+            ExampleHouse house = new ExampleHouse();
+
+            GroupCommandResultDto result = house.Scenarios.Run(name);
+
+            Assert.IsTrue(result.IsComplete, name);
+            Assert.AreEqual(orders, house.Bus.Orders, name);
+            Assert.AreEqual(positions, house.GetPositionsAfter(20), name);
+        }
+    }
+}
