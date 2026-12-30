@@ -8,7 +8,7 @@ Run everything with `./scripts/build-and-test.ps1`.
 
 | File | Covers |
 |---|---|
-| `Domain/PositionTests.cs` | Bounds and equality of a position |
+| `Domain/PositionTests.cs` | Bounds of a position and of a step, raising and lowering |
 | `Domain/CalibrationTests.cs` | Conversion between the real opening and the motor position |
 | `Domain/ShutterIdTests.cs` | Reading, writing and comparing Zigbee addresses |
 | `Domain/ShutterStateTests.cs` | Known and unknown states |
@@ -19,7 +19,7 @@ Run everything with `./scripts/build-and-test.ps1`.
 
 | File | Covers |
 |---|---|
-| `Application/ShutterServiceTests.cs` | Orders to one or all shutters, calibration, last known state, wall remote |
+| `Application/ShutterServiceTests.cs` | Orders to one or all shutters, raising and lowering, calibration, last known state, wall remote |
 | `Application/ShutterGroupServiceTests.cs` | Orders to a group |
 | `Application/ScenarioServiceTests.cs` | Running a scenario |
 | `Application/ExampleConfigurationTests.cs` | The delivered example files, up to the orders sent and the final positions |

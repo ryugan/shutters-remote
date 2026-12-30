@@ -58,10 +58,6 @@ namespace Shutters.Tests.Infrastructure
             AssertActionIsRefused("{\"target\":\"*\"}", "action inconnue");
             AssertActionIsRefused("{\"target\":\"*\",\"do\":\"dance\"}", "action inconnue « dance »");
             AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\"}", "position absente ou invalide");
-            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":101}", "position absente ou invalide");
-            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":-1}", "position absente ou invalide");
-            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":-2147483649}", "position absente ou invalide");
-            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":2147483648}", "position absente ou invalide");
             AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":30.5}", "position absente ou invalide");
             AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":1e2}", "position absente ou invalide");
             AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":null}", "position absente ou invalide");
@@ -72,10 +68,7 @@ namespace Shutters.Tests.Infrastructure
             AssertActionIsRefused("{\"target\":\"*\",\"do\":\"raise\"}", "« by » absent ou invalide");
             AssertActionIsRefused("{\"target\":\"*\",\"do\":\"lower\",\"by\":0}", "« by » absent ou invalide");
             AssertActionIsRefused("{\"target\":\"*\",\"do\":\"raise\",\"by\":-10}", "« by » absent ou invalide");
-            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"lower\",\"by\":101}", "« by » absent ou invalide");
-            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"raise\",\"by\":200}", "« by » absent ou invalide");
             AssertActionIsRefused("{\"target\":\"*\",\"do\":\"lower\",\"by\":10.5}", "« by » absent ou invalide");
-            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"raise\",\"by\":99999999999}", "« by » absent ou invalide");
             AssertActionIsRefused("{\"target\":\"*\",\"do\":\"lower\",\"by\":null}", "« by » absent ou invalide");
             AssertActionIsRefused("{\"target\":\"*\",\"do\":\"raise\",\"by\":\"10\"}", "« by » absent ou invalide");
             AssertActionIsRefused("{\"target\":\"*\",\"do\":\"raise\",\"by\":10,\"position\":10}", "position réservée à « goto »");
@@ -90,6 +83,32 @@ namespace Shutters.Tests.Infrastructure
             AssertActionIsRefused("{\"target\":\"*\",\"do\":\"Open\"}", "action inconnue « Open »");
             AssertActionIsRefused("{\"target\":\"*\",\"do\":\"open\",\"position\":10}", "position réservée à « goto »");
             AssertActionIsRefused("{\"target\":\"Kitchen\",\"do\":\"favorite\"}", "« Kitchen » n'a pas de position favorite");
+        }
+
+        // A number beyond the limits stops at the limit, even when it does not fit in 32 bits. Going below 0 closes,
+        // going above 100 opens, and a step above 100 is a full travel.
+        [TestMethod]
+        public void NumberBeyondTheLimits_StopsAtTheLimit()
+        {
+            RecordingStatusDisplay display = new RecordingStatusDisplay();
+
+            ScenarioAction[] actions = Load(
+                "{\"name\":\"Test\",\"actions\":["
+                + "{\"target\":\"*\",\"do\":\"goto\",\"position\":-10},"
+                + "{\"target\":\"*\",\"do\":\"goto\",\"position\":200},"
+                + "{\"target\":\"*\",\"do\":\"goto\",\"position\":-2147483649},"
+                + "{\"target\":\"*\",\"do\":\"goto\",\"position\":2147483648},"
+                + "{\"target\":\"*\",\"do\":\"raise\",\"by\":200},"
+                + "{\"target\":\"*\",\"do\":\"lower\",\"by\":99999999999}]}",
+                display).FindByName("Test")!.Actions;
+
+            Assert.AreEqual("", display.AllMessages);
+            Assert.AreEqual(0, actions[0].Position!.Percent);
+            Assert.AreEqual(100, actions[1].Position!.Percent);
+            Assert.AreEqual(0, actions[2].Position!.Percent);
+            Assert.AreEqual(100, actions[3].Position!.Percent);
+            Assert.AreEqual(100, actions[4].Step!.Percent);
+            Assert.AreEqual(100, actions[5].Step!.Percent);
         }
 
         // Two scenarios with the same name, whatever the case: nobody can tell which one was meant, so both

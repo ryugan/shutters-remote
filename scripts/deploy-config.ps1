@@ -67,8 +67,8 @@ function Get-EntryError([object] $Entry) {
 
     if ($Entry.Contains('favoritePosition')) {
         $favorite = $Entry['favoritePosition']
-        if (-not (Test-WholeNumber $favorite) -or $favorite -lt 0 -or $favorite -gt 100) {
-            $errors += 'favoritePosition invalide, nombre entier de 0 à 100 attendu'
+        if (-not (Test-WholeNumber $favorite)) {
+            $errors += 'favoritePosition invalide, nombre entier attendu'
         }
     }
 
@@ -131,8 +131,8 @@ function Get-ActionError([object] $Action, [object[]] $Shutters, [object[]] $Gro
 
     if ($Action['do'] -ceq 'goto') {
         $position = $Action['position']
-        if (-not (Test-WholeNumber $position) -or $position -lt 0 -or $position -gt 100) {
-            'position absente ou invalide, nombre entier de 0 à 100 attendu'
+        if (-not (Test-WholeNumber $position)) {
+            'position absente ou invalide, nombre entier attendu'
         }
     }
     elseif ($Action.Contains('position')) {
@@ -141,8 +141,8 @@ function Get-ActionError([object] $Action, [object[]] $Shutters, [object[]] $Gro
 
     if (@('raise', 'lower') -ccontains $Action['do']) {
         $step = $Action['by']
-        if (-not (Test-WholeNumber $step) -or $step -lt 1 -or $step -gt 100) {
-            '« by » absent ou invalide, nombre entier de 1 à 100 attendu'
+        if (-not (Test-WholeNumber $step) -or $step -lt 1) {
+            '« by » absent ou invalide, nombre entier supérieur à 0 attendu'
         }
     }
     elseif ($Action.Contains('by')) {

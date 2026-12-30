@@ -93,7 +93,8 @@ In `scenarios.json`:
 ```
 
 - `target` is `*` for every shutter, or the exact name of a shutter or a group.
-- `do` is `open`, `close`, `goto` with a `position` from 0 (closed) to 100 (open), `favorite`, or `raise` and `lower` with `by` from 1 to 100.
+- `do` is `open`, `close`, `goto` with a `position` from 0 (closed) to 100 (open), `favorite`, or `raise` and `lower` with `by`, above 0.
+- A position below 0 closes the shutter, and one above 100 opens it.
 - `raise` and `lower` start from the current position and stop at fully open or fully closed. A shutter whose position is unknown does not move and is reported.
 - When several actions concern the same shutter, the last one wins and it receives a single order. "Close, then raise by 20" only raises by 20.
 

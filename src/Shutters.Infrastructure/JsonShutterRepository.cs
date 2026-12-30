@@ -156,12 +156,12 @@ namespace Shutters.Infrastructure
 
             if (entry.HasFavoritePosition)
             {
-                if (!(entry.FavoritePosition is int percent) || percent < Position.MinPercent || percent > Position.MaxPercent)
+                if (!ConfigurationText.TryReadWholeNumber(entry.FavoritePosition, out int percent))
                 {
-                    return "favoritePosition invalide, nombre entier de 0 à 100 attendu";
+                    return "favoritePosition invalide, nombre entier attendu";
                 }
 
-                favoritePosition = new Position(percent);
+                favoritePosition = Position.FromRequest(percent);
             }
 
             shutter = new Shutter(id!, entry.Name!, entry.Description as string ?? "", favoritePosition);

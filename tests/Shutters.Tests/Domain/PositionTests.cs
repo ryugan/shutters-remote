@@ -25,6 +25,20 @@ namespace Shutters.Tests.Domain
             Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => new Position(int.MaxValue));
         }
 
+        // Someone who asks for -10 % wants it closed, and someone who asks for 200 % wants it open. The constructor
+        // stays strict, because a motor that answers 255 means "unknown", not "open".
+        [TestMethod]
+        public void FromRequest_StopsAtTheBounds()
+        {
+            Assert.AreEqual(0, Position.FromRequest(-10).Percent);
+            Assert.AreEqual(0, Position.FromRequest(int.MinValue).Percent);
+            Assert.AreEqual(0, Position.FromRequest(0).Percent);
+            Assert.AreEqual(42, Position.FromRequest(42).Percent);
+            Assert.AreEqual(100, Position.FromRequest(100).Percent);
+            Assert.AreEqual(100, Position.FromRequest(200).Percent);
+            Assert.AreEqual(100, Position.FromRequest(int.MaxValue).Percent);
+        }
+
         // "Raise by 20" from 30 gives 50, and "lower by 20" gives 10. Past the end, the shutter simply stops
         // there: raising by 30 from 80 opens fully, it does not ask for 110.
         [TestMethod]
@@ -37,17 +51,17 @@ namespace Shutters.Tests.Domain
             Assert.AreEqual(100, Position.Closed.Raise(new MoveStep(100)).Percent);
         }
 
-        // A step goes from 1 to 100. Zero would do nothing, and "raise by -10" would secretly lower.
+        // Zero would do nothing, and "raise by -10" would secretly lower: both are refused. More than 100 is a
+        // full travel, so it counts as 100.
         [TestMethod]
-        public void MoveStep_RefusesValuesOutOfBounds()
+        public void MoveStep_IsAtLeastOneAndAtMostAFullTravel()
         {
             Assert.AreEqual(1, new MoveStep(1).Percent);
             Assert.AreEqual(100, new MoveStep(100).Percent);
+            Assert.AreEqual(100, new MoveStep(200).Percent);
+            Assert.AreEqual(100, new MoveStep(int.MaxValue).Percent);
             Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => new MoveStep(0));
             Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => new MoveStep(-10));
-            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => new MoveStep(101));
-            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => new MoveStep(200));
-            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => new MoveStep(int.MaxValue));
         }
 
         // Two positions are equal when their percentages are, even if they are different objects.

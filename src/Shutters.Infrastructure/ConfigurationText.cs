@@ -40,6 +40,19 @@ namespace Shutters.Infrastructure
             return entries == null ? "la liste « " + listName + " » est absente" : null;
         }
 
+        /// <summary>A number that does not fit in an int becomes the nearest one: the limits are applied afterwards.</summary>
+        public static bool TryReadWholeNumber(object? value, out int number)
+        {
+            if (value is long big)
+            {
+                number = big > int.MaxValue ? int.MaxValue : big < int.MinValue ? int.MinValue : (int)big;
+                return true;
+            }
+
+            number = value is int small ? small : 0;
+            return value is int;
+        }
+
         public static string? FindNameError(string? name)
         {
             if (name == null || name.Trim().Length == 0)

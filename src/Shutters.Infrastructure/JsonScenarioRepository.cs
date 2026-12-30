@@ -158,12 +158,12 @@ namespace Shutters.Infrastructure
 
             if (type == ScenarioActionType.GoTo)
             {
-                if (!(fields["position"] is int percent) || percent < Position.MinPercent || percent > Position.MaxPercent)
+                if (!ConfigurationText.TryReadWholeNumber(fields["position"], out int percent))
                 {
-                    return "position absente ou invalide, nombre entier de 0 à 100 attendu";
+                    return "position absente ou invalide, nombre entier attendu";
                 }
 
-                position = new Position(percent);
+                position = Position.FromRequest(percent);
             }
             else if (fields.Contains("position"))
             {
@@ -172,9 +172,9 @@ namespace Shutters.Infrastructure
 
             if (type == ScenarioActionType.Raise || type == ScenarioActionType.Lower)
             {
-                if (!(fields["by"] is int percent) || percent < MoveStep.MinPercent || percent > MoveStep.MaxPercent)
+                if (!ConfigurationText.TryReadWholeNumber(fields["by"], out int percent) || percent < MoveStep.MinPercent)
                 {
-                    return "« by » absent ou invalide, nombre entier de 1 à 100 attendu";
+                    return "« by » absent ou invalide, nombre entier supérieur à 0 attendu";
                 }
 
                 step = new MoveStep(percent);

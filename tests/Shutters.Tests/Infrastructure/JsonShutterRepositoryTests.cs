@@ -43,6 +43,22 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual(0, repository.FindByName("Fermé")!.FavoritePosition!.Percent);
         }
 
+        // A favorite below 0 means closed, and above 100 means open, even when it does not fit in 32 bits.
+        [TestMethod]
+        public void FavoritePosition_BeyondTheLimits_StopsAtTheLimit()
+        {
+            RecordingStatusDisplay display = new RecordingStatusDisplay();
+
+            Shutter[] shutters = Load(
+                Entry(Address1, "Bas", ",\"favoritePosition\":-10") + ","
+                + Entry(Address2, "Haut", ",\"favoritePosition\":2147483648"),
+                display).GetAll();
+
+            Assert.AreEqual("", display.AllMessages);
+            Assert.AreEqual(0, shutters[0].FavoritePosition!.Percent);
+            Assert.AreEqual(100, shutters[1].FavoritePosition!.Percent);
+        }
+
         // Puts each possible mistake between two valid shutters. Only the wrong one is refused, and the
         // message gives its place in the list and the reason.
         [TestMethod]
@@ -56,13 +72,9 @@ namespace Shutters.Tests.Infrastructure
             AssertSecondEntryIsRefused(Entry(Address2, "  "), "nom absent ou vide");
             AssertSecondEntryIsRefused("{\"address\":\"" + Address2 + "\"}", "nom absent ou vide");
             AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"description\":5"), "description invalide");
-            AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"favoritePosition\":101"), "favoritePosition invalide");
-            AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"favoritePosition\":-1"), "favoritePosition invalide");
             AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"favoritePosition\":30.5"), "favoritePosition invalide");
             AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"favoritePosition\":\"30\""), "favoritePosition invalide");
             AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"favoritePosition\":null"), "favoritePosition invalide");
-            AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"favoritePosition\":-2147483649"), "favoritePosition invalide");
-            AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"favoritePosition\":2147483648"), "favoritePosition invalide");
             AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"favoritePosition\":\"\""), "favoritePosition invalide");
             AssertSecondEntryIsRefused(Entry(Address2, "Volet", ",\"favoritePosition\":true"), "favoritePosition invalide");
             AssertSecondEntryIsRefused("{\"address\":null,\"name\":\"Volet\"}", "adresse invalide");
