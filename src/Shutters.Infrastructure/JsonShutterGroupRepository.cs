@@ -5,10 +5,7 @@ using Shutters.Domain.Model;
 
 namespace Shutters.Infrastructure
 {
-    /// <summary>
-    /// Loads the groups from the same text as the shutters, once, at construction.
-    /// An unreadable text is reported by <see cref="JsonShutterRepository"/>, not here.
-    /// </summary>
+    /// <summary>Loads the groups from a JSON text once, at construction.</summary>
     public class JsonShutterGroupRepository : IShutterGroupRepository
     {
         private readonly IShutterRepository _shutters;
@@ -47,14 +44,17 @@ namespace Shutters.Infrastructure
 
         private ShutterGroup[] Load(string? text)
         {
-            if (text == null || ConfigurationText.TryParse(text, out Hashtable? root) != null || !root!.Contains("groups"))
+            // These are optional: no file is not a mistake.
+            if (text == null)
             {
                 return new ShutterGroup[0];
             }
 
-            if (!(root["groups"] is ArrayList entries))
+            string? listError = ConfigurationText.TryReadList(text, "groups", out ArrayList? entries);
+
+            if (entries == null)
             {
-                _display.ShowMessage("Groupes ignorés : « groups » n'est pas une liste.");
+                _display.ShowMessage("Groupes illisibles, aucun groupe chargé : " + listError + ".");
                 return new ShutterGroup[0];
             }
 

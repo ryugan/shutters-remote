@@ -5,14 +5,14 @@ using Shutters.Tests.TestDoubles;
 
 namespace Shutters.Tests.Application
 {
-    /// <summary>From the delivered example file to the orders sent and the final positions.</summary>
+    /// <summary>From the delivered example files to the orders sent and the final positions.</summary>
     [TestClass]
     public class ExampleConfigurationTests
     {
-        // The file that people copy must be right: any refused shutter, group or scenario would show a
-        // message.
+        // The files that people copy must be right, and agree with each other: any refused shutter, group
+        // or scenario would show a message.
         [TestMethod]
-        public void ExampleFile_LoadsWithoutAnyMessage()
+        public void ExampleFiles_LoadWithoutAnyMessage()
         {
             ExampleHouse house = new ExampleHouse();
 

@@ -174,7 +174,7 @@ namespace Shutters.Tests.Infrastructure
         {
             RecordingStatusDisplay display = new RecordingStatusDisplay();
 
-            Shutter[] shutters = LoadText(ExampleConfiguration.Text, display).GetAll();
+            Shutter[] shutters = LoadText(ExampleConfiguration.Shutters, display).GetAll();
 
             Assert.AreEqual("", display.AllMessages);
             Assert.AreEqual(3, shutters.Length);

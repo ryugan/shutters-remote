@@ -5,10 +5,7 @@ using Shutters.Domain.Model;
 
 namespace Shutters.Infrastructure
 {
-    /// <summary>
-    /// Loads the scenarios from the same text as the shutters, once, at construction.
-    /// An unreadable text is reported by <see cref="JsonShutterRepository"/>, not here.
-    /// </summary>
+    /// <summary>Loads the scenarios from a JSON text once, at construction.</summary>
     public class JsonScenarioRepository : IScenarioRepository
     {
         private const string EveryShutter = "*";
@@ -55,14 +52,17 @@ namespace Shutters.Infrastructure
 
         private Scenario[] Load(string? text)
         {
-            if (text == null || ConfigurationText.TryParse(text, out Hashtable? root) != null || !root!.Contains("scenarios"))
+            // These are optional: no file is not a mistake.
+            if (text == null)
             {
                 return new Scenario[0];
             }
 
-            if (!(root["scenarios"] is ArrayList entries))
+            string? listError = ConfigurationText.TryReadList(text, "scenarios", out ArrayList? entries);
+
+            if (entries == null)
             {
-                _display.ShowMessage("Scénarios ignorés : « scenarios » n'est pas une liste.");
+                _display.ShowMessage("Scénarios illisibles, aucun scénario chargé : " + listError + ".");
                 return new Scenario[0];
             }
 

@@ -17,33 +17,5 @@
       "description": "Bay window",
       "favoritePosition": 30
     }
-  ],
-  "groups": [
-    {
-      "name": "Upstairs",
-      "shutters": ["Bedroom", "Office"]
-    }
-  ],
-  "scenarios": [
-    {
-      "name": "Good morning",
-      "actions": [{ "target": "*", "do": "open" }]
-    },
-    {
-      "name": "Good night",
-      "actions": [{ "target": "*", "do": "close" }]
-    },
-    {
-      "name": "Heat wave",
-      "actions": [{ "target": "*", "do": "goto", "position": 20 }]
-    },
-    {
-      "name": "Favorite positions",
-      "actions": [{ "target": "*", "do": "favorite" }]
-    },
-    {
-      "name": "Nap upstairs",
-      "actions": [{ "target": "Upstairs", "do": "close" }]
-    }
   ]
 }

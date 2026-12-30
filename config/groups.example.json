@@ -1,0 +1,10 @@
+{
+  "$schema": "./groups.schema.json",
+  "schemaVersion": 1,
+  "groups": [
+    {
+      "name": "Upstairs",
+      "shutters": ["Bedroom", "Office"]
+    }
+  ]
+}

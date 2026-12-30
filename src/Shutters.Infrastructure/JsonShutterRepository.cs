@@ -46,7 +46,7 @@ namespace Shutters.Infrastructure
                 return new Shutter[0];
             }
 
-            string? error = TryReadEntries(text, out ArrayList? entries);
+            string? error = ConfigurationText.TryReadList(text, "shutters", out ArrayList? entries);
 
             if (entries == null)
             {
@@ -55,22 +55,6 @@ namespace Shutters.Infrastructure
             }
 
             return LoadEntries(entries);
-        }
-
-        /// <summary>Returns the reason of the failure, or null when the list was read.</summary>
-        private static string? TryReadEntries(string text, out ArrayList? entries)
-        {
-            entries = null;
-            string? error = ConfigurationText.TryParse(text, out Hashtable? root);
-
-            if (root == null)
-            {
-                return error;
-            }
-
-            entries = root["shutters"] as ArrayList;
-
-            return entries == null ? "la liste « shutters » est absente" : null;
         }
 
         private Shutter[] LoadEntries(ArrayList entries)

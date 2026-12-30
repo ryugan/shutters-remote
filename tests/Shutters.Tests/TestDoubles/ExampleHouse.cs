@@ -8,7 +8,7 @@ using Shutters.Simulation;
 
 namespace Shutters.Tests.TestDoubles
 {
-    /// <summary>The delivered example file, connected to simulated shutters that all start at 50 %.</summary>
+    /// <summary>The three delivered example files, connected to simulated shutters that all start at 50 %.</summary>
     public class ExampleHouse
     {
         private readonly FakeClock _clock = new FakeClock();
@@ -17,10 +17,18 @@ namespace Shutters.Tests.TestDoubles
 
         public ExampleHouse()
         {
-            StubConfigurationSource source = new StubConfigurationSource(ExampleConfiguration.Text);
-            IShutterRepository shutters = new JsonShutterRepository(source, Display);
-            IShutterGroupRepository groups = new JsonShutterGroupRepository(source, shutters, Display);
-            ScenarioRepository = new JsonScenarioRepository(source, shutters, groups, Display);
+            IShutterRepository shutters = new JsonShutterRepository(
+                new StubConfigurationSource(ExampleConfiguration.Shutters),
+                Display);
+            IShutterGroupRepository groups = new JsonShutterGroupRepository(
+                new StubConfigurationSource(ExampleConfiguration.Groups),
+                shutters,
+                Display);
+            ScenarioRepository = new JsonScenarioRepository(
+                new StubConfigurationSource(ExampleConfiguration.Scenarios),
+                shutters,
+                groups,
+                Display);
             _shutters = shutters.GetAll();
             ShutterId[] ids = new ShutterId[_shutters.Length];
 

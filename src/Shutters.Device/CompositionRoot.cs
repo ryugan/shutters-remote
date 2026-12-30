@@ -11,12 +11,15 @@ namespace Shutters.Device
     /// <summary>The only place that knows the concrete classes, and so the only one that chooses the simulation.</summary>
     internal static class CompositionRoot
     {
+        private const string ShuttersPath = @"I:\shutters.json";
+        private const string GroupsPath = @"I:\groups.json";
+        private const string ScenariosPath = @"I:\scenarios.json";
+
         public static ServiceProvider CreateSimulation()
         {
             DebugStatusDisplay display = new DebugStatusDisplay();
             display.ShowMessage("MODE SIMULATION : aucun vrai volet n'est piloté.");
-            IConfigurationSource source = new FileConfigurationSource();
-            IShutterRepository repository = new JsonShutterRepository(source, display);
+            IShutterRepository repository = new JsonShutterRepository(new FileConfigurationSource(ShuttersPath), display);
 
             if (repository.GetAll().Length == 0)
             {
@@ -24,8 +27,15 @@ namespace Shutters.Device
                 repository = new InMemoryShutterRepository(DemoShutters.Create());
             }
 
-            IShutterGroupRepository groups = new JsonShutterGroupRepository(source, repository, display);
-            IScenarioRepository scenarios = new JsonScenarioRepository(source, repository, groups, display);
+            IShutterGroupRepository groups = new JsonShutterGroupRepository(
+                new FileConfigurationSource(GroupsPath),
+                repository,
+                display);
+            IScenarioRepository scenarios = new JsonScenarioRepository(
+                new FileConfigurationSource(ScenariosPath),
+                repository,
+                groups,
+                display);
 
             return new ServiceCollection()
                 .AddSingleton(typeof(IStatusDisplay), display)

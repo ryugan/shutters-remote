@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Scénarios",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "scenarios"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "scenarios": {
+      "description": "Suites d'actions lancées ensemble.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "actions"],
+        "properties": {
+          "name": {
+            "description": "Nom du scénario. Unique.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "pattern": "\\S"
+          },
+          "actions": {
+            "description": "Si plusieurs actions visent le même volet, la dernière l'emporte.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["target", "do"],
+              "properties": {
+                "target": {
+                  "description": "« * » pour tous les volets, ou le nom exact d'un volet ou d'un groupe.",
+                  "type": "string"
+                },
+                "do": {
+                  "description": "favorite : chaque volet va à sa position favorite.",
+                  "enum": ["open", "close", "goto", "favorite"]
+                },
+                "position": {
+                  "description": "Pour « goto » seulement : 0 = fermé, 100 = ouvert.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              },
+              "if": {
+                "properties": {
+                  "do": {
+                    "const": "goto"
+                  }
+                }
+              },
+              "then": {
+                "required": ["position"]
+              },
+              "else": {
+                "properties": {
+                  "position": false
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

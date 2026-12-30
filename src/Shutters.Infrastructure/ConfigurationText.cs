@@ -5,7 +5,7 @@ using nanoFramework.Json;
 
 namespace Shutters.Infrastructure
 {
-    /// <summary>Reading rules shared by the lists of the configuration file.</summary>
+    /// <summary>Reading rules shared by the configuration files.</summary>
     internal static class ConfigurationText
     {
         // Limit of a device name in Matter, for a later milestone.
@@ -13,10 +13,10 @@ namespace Shutters.Infrastructure
         private const int SupportedSchemaVersion = 1;
         private const char ByteOrderMark = '\uFEFF';
 
-        /// <summary>Returns the reason of the failure, or null when the text was read.</summary>
-        public static string? TryParse(string text, out Hashtable? root)
+        /// <summary>Returns the reason of the failure, or null when the list was read.</summary>
+        public static string? TryReadList(string text, string listName, out ArrayList? entries)
         {
-            root = null;
+            entries = null;
             Hashtable parsed;
 
             try
@@ -35,8 +35,9 @@ namespace Shutters.Infrastructure
                 return "schemaVersion absent ou non pris en charge, attendu " + SupportedSchemaVersion.ToString();
             }
 
-            root = parsed;
-            return null;
+            entries = parsed[listName] as ArrayList;
+
+            return entries == null ? "la liste « " + listName + " » est absente" : null;
         }
 
         public static string? FindNameError(string? name)

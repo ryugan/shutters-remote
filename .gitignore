@@ -13,8 +13,10 @@
 *.coverage
 _ReSharper*/
 
-# Local configuration: never commit the real shutters
+# Local configuration: never commit the real shutters, groups and scenarios
 config/shutters.json
+config/groups.json
+config/scenarios.json
 config/*.local.json
 
 # Logs
@@ -22,3 +24,4 @@ config/*.local.json
 
 # Local working documents
 docs/
+/ETAT.md

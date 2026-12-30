@@ -55,20 +55,35 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual("Groupe n° 1 refusé : nom en double.\nGroupe n° 2 refusé : nom en double.\n", display.AllMessages);
         }
 
-        // Groups are optional: a file without them is fine. An unreadable file is already reported by the
-        // shutters, so nothing is repeated here. A list of the wrong type is reported.
+        // Groups are optional: without the file, the device starts normally and says nothing.
         [TestMethod]
-        public void MissingList_MeansNoGroup()
+        public void MissingFile_MeansNoGroup()
         {
             RecordingStatusDisplay display = new RecordingStatusDisplay();
 
-            Assert.AreEqual(0, LoadText("{\"schemaVersion\":1}", display).GetAll().Length);
             Assert.AreEqual(0, LoadText(null, display).GetAll().Length);
-            Assert.AreEqual(0, LoadText("abc", display).GetAll().Length);
             Assert.AreEqual("", display.AllMessages);
+        }
 
-            Assert.AreEqual(0, LoadText("{\"schemaVersion\":1,\"groups\":{}}", display).GetAll().Length);
-            Assert.AreEqual("Groupes ignorés : « groups » n'est pas une liste.\n", display.AllMessages);
+        // A file that exists but cannot be used is a mistake: nothing is loaded and the reason is shown.
+        [TestMethod]
+        public void UnreadableText_LoadsNothingAndSaysIt()
+        {
+            AssertNothingIsLoaded("abc", "JSON invalide");
+            AssertNothingIsLoaded("{\"groups\":[]}", "schemaVersion");
+            AssertNothingIsLoaded("{\"schemaVersion\":1}", "la liste « groups » est absente");
+            AssertNothingIsLoaded("{\"schemaVersion\":1,\"groups\":5}", "la liste « groups » est absente");
+        }
+
+        private static void AssertNothingIsLoaded(string text, string reason)
+        {
+            RecordingStatusDisplay display = new RecordingStatusDisplay();
+
+            Assert.AreEqual(0, LoadText(text, display).GetAll().Length, text);
+            Assert.AreEqual(1, display.Count, text);
+            Assert.IsTrue(
+                display.LastMessage.StartsWith("Groupes illisibles, aucun groupe chargé : " + reason),
+                display.LastMessage);
         }
 
         private static void AssertIsRefused(string entry, string reason)

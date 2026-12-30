@@ -68,20 +68,35 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual("Scénario n° 1 refusé : nom en double.\nScénario n° 2 refusé : nom en double.\n", display.AllMessages);
         }
 
-        // Scenarios are optional: a file without them is fine. An unreadable file is already reported by the
-        // shutters, so nothing is repeated here. A list of the wrong type is reported.
+        // Scenarios are optional: without the file, the device starts normally and says nothing.
         [TestMethod]
-        public void MissingList_MeansNoScenario()
+        public void MissingFile_MeansNoScenario()
         {
             RecordingStatusDisplay display = new RecordingStatusDisplay();
 
-            Assert.AreEqual(0, LoadText("{\"schemaVersion\":1}", display).GetAll().Length);
             Assert.AreEqual(0, LoadText(null, display).GetAll().Length);
-            Assert.AreEqual(0, LoadText("abc", display).GetAll().Length);
             Assert.AreEqual("", display.AllMessages);
+        }
 
-            Assert.AreEqual(0, LoadText("{\"schemaVersion\":1,\"scenarios\":5}", display).GetAll().Length);
-            Assert.AreEqual("Scénarios ignorés : « scenarios » n'est pas une liste.\n", display.AllMessages);
+        // A file that exists but cannot be used is a mistake: nothing is loaded and the reason is shown.
+        [TestMethod]
+        public void UnreadableText_LoadsNothingAndSaysIt()
+        {
+            AssertNothingIsLoaded("abc", "JSON invalide");
+            AssertNothingIsLoaded("{\"scenarios\":[]}", "schemaVersion");
+            AssertNothingIsLoaded("{\"schemaVersion\":1}", "la liste « scenarios » est absente");
+            AssertNothingIsLoaded("{\"schemaVersion\":1,\"scenarios\":5}", "la liste « scenarios » est absente");
+        }
+
+        private static void AssertNothingIsLoaded(string text, string reason)
+        {
+            RecordingStatusDisplay display = new RecordingStatusDisplay();
+
+            Assert.AreEqual(0, LoadText(text, display).GetAll().Length, text);
+            Assert.AreEqual(1, display.Count, text);
+            Assert.IsTrue(
+                display.LastMessage.StartsWith("Scénarios illisibles, aucun scénario chargé : " + reason),
+                display.LastMessage);
         }
 
         private static void AssertActionIsRefused(string action, string reason)
