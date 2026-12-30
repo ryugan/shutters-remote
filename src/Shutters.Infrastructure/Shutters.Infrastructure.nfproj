@@ -43,6 +43,7 @@
     <Compile Include="ZigbeeModule\UartShutterBus.cs" />
     <Compile Include="ZigbeeModule\SerialLinkOptions.cs" />
     <Compile Include="ZigbeeModule\SerialByteLink.cs" />
+    <Compile Include="FileErrorLog.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="mscorlib">

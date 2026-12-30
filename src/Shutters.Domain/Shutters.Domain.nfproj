@@ -52,6 +52,7 @@
     <Compile Include="Model\Language.cs" />
     <Compile Include="Model\Settings.cs" />
     <Compile Include="ISettingsRepository.cs" />
+    <Compile Include="IErrorLog.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="mscorlib">
