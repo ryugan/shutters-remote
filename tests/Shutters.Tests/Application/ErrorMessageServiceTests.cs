@@ -16,8 +16,10 @@ namespace Shutters.Tests.Application
         private static readonly Shutter Bedroom = new(new ShutterId(1), "Bedroom");
         private static readonly Shutter Office = new(new ShutterId(2), "Office");
 
-        // The same failure is explained in the language of the settings, with the name of the shutter and not its
-        // address, which nobody wants to hear.
+        /// <summary>
+        /// The same failure is explained in the language of the settings, with the name of the shutter and not its
+        /// address, which nobody wants to hear.
+        /// </summary>
         [TestMethod]
         public void Describe_SpeaksTheLanguageOfTheSettings()
         {
@@ -31,8 +33,10 @@ namespace Shutters.Tests.Application
                 CreateService(Language.English).Describe(error));
         }
 
-        // French has no sentence for a fault here: the English one is said instead of nothing. A sentence that exists
-        // in French stays in French.
+        /// <summary>
+        /// French has no sentence for a fault here: the English one is said instead of nothing. A sentence that exists
+        /// in French stays in French.
+        /// </summary>
         [TestMethod]
         public void Describe_SentenceMissingInTheLanguage_IsSaidInEnglish()
         {
@@ -42,7 +46,7 @@ namespace Shutters.Tests.Application
             Assert.AreEqual("Bedroom fault", service.Describe(new ShutterCommandException(ErrorCode.ShutterFault, Bedroom.Id)));
         }
 
-        // Missing in both languages: the general English sentence, never an empty answer.
+        /// <summary>Missing in both languages: the general English sentence, never an empty answer.</summary>
         [TestMethod]
         public void Describe_SentenceMissingEverywhere_GivesTheGeneralEnglishSentence()
         {
@@ -51,7 +55,7 @@ namespace Shutters.Tests.Application
             Assert.AreEqual("Unexpected", service.Describe(new ShutterCommandException(ErrorCode.ShutterRefused, Bedroom.Id)));
         }
 
-        // A language number that has no sentence at all behaves like a missing sentence: English.
+        /// <summary>A language number that has no sentence at all behaves like a missing sentence: English.</summary>
         [TestMethod]
         public void Describe_LanguageWithoutAnySentence_IsSaidInEnglish()
         {
@@ -60,7 +64,7 @@ namespace Shutters.Tests.Application
                 CreateService((Language)99).Describe(new ShutterCommandException(ErrorCode.ShutterFault, Bedroom.Id)));
         }
 
-        // The errors of the application name what the person asked for.
+        /// <summary>The errors of the application name what the person asked for.</summary>
         [TestMethod]
         public void Describe_NamesTheGroupTheScenarioOrTheShutter()
         {
@@ -72,8 +76,10 @@ namespace Shutters.Tests.Application
             Assert.AreEqual("This shutter is not configured.", service.Describe(new ShutterNotFoundException(new ShutterId(99))));
         }
 
-        // A bug or a failure of the firmware is not explained to the person: one general sentence, without any
-        // technical text.
+        /// <summary>
+        /// A bug or a failure of the firmware is not explained to the person: one general sentence, without any
+        /// technical text.
+        /// </summary>
         [TestMethod]
         public void Describe_AnyOtherException_GivesAGeneralSentence()
         {
@@ -85,7 +91,9 @@ namespace Shutters.Tests.Application
                 CreateService(Language.English).Describe(new InvalidOperationException("internal detail")));
         }
 
-        // An order to several shutters explains each failure, and says nothing when everything worked.
+        /// <summary>
+        /// An order to several shutters explains each failure, and says nothing when everything worked.
+        /// </summary>
         [TestMethod]
         public void DescribeResult_ExplainsEachFailure()
         {
@@ -101,7 +109,9 @@ namespace Shutters.Tests.Application
                 ])));
         }
 
-        // When the Zigbee module is down, every shutter fails for the same reason: it is said once, not ten times.
+        /// <summary>
+        /// When the Zigbee module is down, every shutter fails for the same reason: it is said once, not ten times.
+        /// </summary>
         [TestMethod]
         public void DescribeResult_SaysACommonCauseOnlyOnce()
         {
@@ -114,8 +124,10 @@ namespace Shutters.Tests.Application
             Assert.AreEqual("The Zigbee module of the box is not responding. Restart the box.", text);
         }
 
-        // The radio stops during "close everything": the first shutters are reported one by one, the last one reveals
-        // that none can be reached. Only that is said, but a fault reported by a shutter is still worth hearing.
+        /// <summary>
+        /// The radio stops during "close everything": the first shutters are reported one by one, the last one reveals
+        /// that none can be reached. Only that is said, but a fault reported by a shutter is still worth hearing.
+        /// </summary>
         [TestMethod]
         public void DescribeResult_NoShutterReachable_ReplacesTheUnreachableOnes()
         {

@@ -7,8 +7,10 @@ namespace Shutters.Tests.Infrastructure
     [TestClass]
     public class ZigbeeModuleFrameTests
     {
-        // The reference value of CRC-16/CCITT-FALSE, and frames computed outside this code. The C program of the module
-        // has to find exactly the same ones.
+        /// <summary>
+        /// The reference value of CRC-16/CCITT-FALSE, and frames computed outside this code. The C program of the
+        /// module has to find exactly the same ones.
+        /// </summary>
         [TestMethod]
         public void Encode_GivesTheFramesOfTheProtocol()
         {
@@ -19,7 +21,9 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual("$ERR 4 UNREACH*041E\n", ZigbeeModuleFrame.Encode("ERR 4 UNREACH"));
         }
 
-        // A correct frame gives its content, with or without a carriage return before the end of the line.
+        /// <summary>
+        /// A correct frame gives its content, with or without a carriage return before the end of the line.
+        /// </summary>
         [TestMethod]
         public void Reader_GivesTheContentOfACorrectFrame()
         {
@@ -31,7 +35,9 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual(0, reader.IgnoredCount);
         }
 
-        // The serial port cuts the text anywhere: a frame received in two pieces is still one frame.
+        /// <summary>
+        /// The serial port cuts the text anywhere: a frame received in two pieces is still one frame.
+        /// </summary>
         [TestMethod]
         public void Reader_JoinsAFrameReceivedInPieces()
         {
@@ -41,8 +47,10 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual("BOOT|", Read(reader, "OT*312B\n"));
         }
 
-        // The module writes text of its own when it starts, sometimes stuck to the first frame. Each "$" starts again, so
-        // the frame survives, however long the noise is.
+        /// <summary>
+        /// The module writes text of its own when it starts, sometimes stuck to the first frame. Each "$" starts again,
+        /// so the frame survives, however long the noise is.
+        /// </summary>
         [TestMethod]
         public void Reader_SkipsTheNoiseBeforeAFrame()
         {
@@ -58,7 +66,7 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual("BOOT|", Read(reader, "$OK 3*D3$BOOT*312B\n"));
         }
 
-        // A damaged frame is dropped and counted, and the next one is read normally.
+        /// <summary>A damaged frame is dropped and counted, and the next one is read normally.</summary>
         [TestMethod]
         public void Reader_DropsDamagedFramesAndCountsThem()
         {
@@ -83,7 +91,9 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // 64 bytes from "$" to the end of the line pass, 65 do not: a line that never ends must not fill the memory.
+        /// <summary>
+        /// 64 bytes from "$" to the end of the line pass, 65 do not: a line that never ends must not fill the memory.
+        /// </summary>
         [TestMethod]
         public void Reader_AcceptsSixtyFourBytesAndNoMore()
         {

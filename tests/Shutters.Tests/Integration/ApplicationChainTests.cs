@@ -18,8 +18,10 @@ namespace Shutters.Tests.Integration
 
         private static readonly ShutterId Bedroom = new(0x00124B0000000001);
 
-        // "Good night": the scenario of the file reaches every shutter, then the module reports the end of the move
-        // and the application knows that the bedroom is closed.
+        /// <summary>
+        /// "Good night": the scenario of the file reaches every shutter, then the module reports the end of the move
+        /// and the application knows that the bedroom is closed.
+        /// </summary>
         [TestMethod]
         public void Scenario_GoesFromTheFileToTheModuleAndBack()
         {
@@ -38,8 +40,10 @@ namespace Shutters.Tests.Integration
             }
         }
 
-        // "Raise upstairs by 20 %": the position comes from the module, the sum is made here, and only the two
-        // shutters of the group receive an order.
+        /// <summary>
+        /// "Raise upstairs by 20 %": the position comes from the module, the sum is made here, and only the two
+        /// shutters of the group receive an order.
+        /// </summary>
         [TestMethod]
         public void RelativeMove_ReadsThePositionThenSendsTheNewOne()
         {
@@ -52,8 +56,10 @@ namespace Shutters.Tests.Integration
             }
         }
 
-        // The radio is stuck: the module answers but reaches nobody. The user hears one sentence, in the language of
-        // the settings file, that says to unplug the box.
+        /// <summary>
+        /// The radio is stuck: the module answers but reaches nobody. The user hears one sentence, in the language of
+        /// the settings file, that says to unplug the box.
+        /// </summary>
         [TestMethod]
         public void StuckRadio_IsExplainedInTheLanguageOfTheSettings()
         {
@@ -70,8 +76,10 @@ namespace Shutters.Tests.Integration
             }
         }
 
-        // The module stops, then comes back. The failure is explained, and the same scenario works again without
-        // restarting the application.
+        /// <summary>
+        /// The module stops, then comes back. The failure is explained, and the same scenario works again without
+        /// restarting the application.
+        /// </summary>
         [TestMethod]
         public void ModuleLostThenBack_IsExplainedThenWorksAgain()
         {
@@ -91,7 +99,9 @@ namespace Shutters.Tests.Integration
             }
         }
 
-        // A new box without any file starts, sends nothing, and explains in English what is missing.
+        /// <summary>
+        /// A new box without any file starts, sends nothing, and explains in English what is missing.
+        /// </summary>
         [TestMethod]
         public void WithoutAnyFile_StartsAndExplainsInEnglish()
         {

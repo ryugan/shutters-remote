@@ -7,7 +7,7 @@ namespace Shutters.Tests.Domain
     [TestClass]
     public class ScenarioTests
     {
-        // A scenario nobody can name, or that does nothing, is a mistake.
+        /// <summary>A scenario nobody can name, or that does nothing, is a mistake.</summary>
         [TestMethod]
         public void Scenario_RefusesAnEmptyNameOrNoAction()
         {
@@ -17,7 +17,7 @@ namespace Shutters.Tests.Domain
             Assert.ThrowsException(typeof(ArgumentException), () => new Scenario("Test", []));
         }
 
-        // "Raise" and "lower" need to know by how much, and the other actions have no use for it.
+        /// <summary>"Raise" and "lower" need to know by how much, and the other actions have no use for it.</summary>
         [TestMethod]
         public void Action_HasAStepOnlyWhenItRaisesOrLowers()
         {
@@ -28,8 +28,9 @@ namespace Shutters.Tests.Domain
             Assert.ThrowsException(typeof(ArgumentException), () => new ScenarioAction(ScenarioActionType.Open, null, null, step));
         }
 
-        // "Go to" without a position is incomplete, and "close" with a position is contradictory. Both are
-        // refused.
+        /// <summary>
+        /// "Go to" without a position is incomplete, and "close" with a position is contradictory. Both are refused.
+        /// </summary>
         [TestMethod]
         public void Action_HasAPositionOnlyWhenItGoesToOne()
         {

@@ -11,7 +11,9 @@ namespace Shutters.Tests.Infrastructure
         private const string Address1 = "0x00124B0000000001";
         private const string Address2 = "0x00124B0000000002";
 
-        // A correct file gives every shutter with its fields, accents included, and shows no message.
+        /// <summary>
+        /// A correct file gives every shutter with its fields, accents included, and shows no message.
+        /// </summary>
         [TestMethod]
         public void ValidFile_LoadsEveryShutter()
         {
@@ -31,7 +33,7 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual("", display.AllMessages);
         }
 
-        // No favorite position and a favorite position of 0 (closed) are two different things.
+        /// <summary>No favorite position and a favorite position of 0 (closed) are two different things.</summary>
         [TestMethod]
         public void FavoritePosition_AbsentIsNotZero()
         {
@@ -43,7 +45,9 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual(0, repository.FindByName("Fermé")!.FavoritePosition!.Percent);
         }
 
-        // A favorite below 0 means closed, and above 100 means open, even when it does not fit in 32 bits.
+        /// <summary>
+        /// A favorite below 0 means closed, and above 100 means open, even when it does not fit in 32 bits.
+        /// </summary>
         [TestMethod]
         public void FavoritePosition_BeyondTheLimits_StopsAtTheLimit()
         {
@@ -59,8 +63,10 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual(100, shutters[1].FavoritePosition!.Percent);
         }
 
-        // Puts each possible mistake between two valid shutters. Only the wrong one is refused, and the
-        // message gives its place in the list and the reason.
+        /// <summary>
+        /// Puts each possible mistake between two valid shutters. Only the wrong one is refused, and the message gives
+        /// its place in the list and the reason.
+        /// </summary>
         [TestMethod]
         public void InvalidEntry_IsRefusedWithItsPositionAndReason_AndTheOthersAreLoaded()
         {
@@ -87,7 +93,9 @@ namespace Shutters.Tests.Infrastructure
             AssertSecondEntryIsRefused("null", "ce n'est pas un objet JSON");
         }
 
-        // The limit is in bytes, not letters: an accent counts for two. 32 bytes pass, 33 are refused.
+        /// <summary>
+        /// The limit is in bytes, not letters: an accent counts for two. 32 bytes pass, 33 are refused.
+        /// </summary>
         [TestMethod]
         public void Name_IsLimitedTo32Utf8Bytes()
         {
@@ -99,8 +107,10 @@ namespace Shutters.Tests.Infrastructure
             AssertSecondEntryIsRefused(Entry(Address2, ThirtyLetters + "aé"), "nom trop long : 33 octets");
         }
 
-        // With the same address or the same name twice, nobody can tell which entry is right. Both are refused
-        // and named, and the others load.
+        /// <summary>
+        /// With the same address or the same name twice, nobody can tell which entry is right. Both are refused and
+        /// named, and the others load.
+        /// </summary>
         [TestMethod]
         public void Duplicates_AreAllRefusedAndNamed()
         {
@@ -126,7 +136,7 @@ namespace Shutters.Tests.Infrastructure
                 display.AllMessages);
         }
 
-        // The same address in upper and lower case is still the same shutter.
+        /// <summary>The same address in upper and lower case is still the same shutter.</summary>
         [TestMethod]
         public void Duplicates_IgnoreTheCaseOfTheAddress()
         {
@@ -140,7 +150,7 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual(2, display.Count);
         }
 
-        // Without a file, the device starts with no shutter and says why.
+        /// <summary>Without a file, the device starts with no shutter and says why.</summary>
         [TestMethod]
         public void MissingFile_LoadsNothingAndSaysIt()
         {
@@ -150,8 +160,10 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual("Configuration absente : aucun volet chargé.\n", display.AllMessages);
         }
 
-        // Broken JSON, an unknown version or a missing list: nothing is loaded, the reason is shown, and the
-        // device does not crash.
+        /// <summary>
+        /// Broken JSON, an unknown version or a missing list: nothing is loaded, the reason is shown, and the device
+        /// does not crash.
+        /// </summary>
         [TestMethod]
         public void UnreadableText_LoadsNothingAndSaysIt()
         {
@@ -169,8 +181,10 @@ namespace Shutters.Tests.Infrastructure
             AssertNothingIsLoaded("{\"schemaVersion\":1,\"shutters\":{}}", "la liste « shutters » est absente");
         }
 
-        // Cuts a valid file at every possible length, as an interrupted copy would. Each time, the device
-        // reports it and carries on.
+        /// <summary>
+        /// Cuts a valid file at every possible length, as an interrupted copy would. Each time, the device reports it
+        /// and carries on.
+        /// </summary>
         [TestMethod]
         public void TruncatedText_NeverCrashes()
         {
@@ -182,8 +196,9 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // Some Windows editors add an invisible mark at the start of the file. It must not make the file
-        // unreadable.
+        /// <summary>
+        /// Some Windows editors add an invisible mark at the start of the file. It must not make the file unreadable.
+        /// </summary>
         [TestMethod]
         public void ByteOrderMark_IsAccepted()
         {
@@ -194,7 +209,7 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual("", display.AllMessages);
         }
 
-        // The three shutters of the delivered example file load without any message.
+        /// <summary>The three shutters of the delivered example file load without any message.</summary>
         [TestMethod]
         public void ExampleFile_IsValid()
         {
@@ -206,8 +221,10 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual(3, shutters.Length);
         }
 
-        // The JSON library cannot read a number beyond 64 bits, so the whole file is refused and not only the
-        // wrong entry. No order leaves and nothing crashes. The script on the PC names the entry before sending.
+        /// <summary>
+        /// The JSON library cannot read a number beyond 64 bits, so the whole file is refused and not only the wrong
+        /// entry. No order leaves and nothing crashes. The script on the PC names the entry before sending.
+        /// </summary>
         [TestMethod]
         public void NumberTooBigForTheLibrary_RefusesTheWholeFile()
         {

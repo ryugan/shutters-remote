@@ -12,8 +12,10 @@ namespace Shutters.Tests.Simulation
     {
         private static readonly ShutterId Id = new(1);
 
-        // Going down: the simulated shutter moves at a steady speed (100 % in 20 s, so 25 % in 5 s), then
-        // stops exactly at the requested position.
+        /// <summary>
+        /// Going down: the simulated shutter moves at a steady speed (100 % in 20 s, so 25 % in 5 s), then stops
+        /// exactly at the requested position.
+        /// </summary>
         [TestMethod]
         public void GoTo_FromEightyToThirty_StopsAtThirty()
         {
@@ -28,7 +30,7 @@ namespace Shutters.Tests.Simulation
             AssertState(bus, 30, ShutterMovement.Stopped);
         }
 
-        // The same going up, where the direction must be reported as opening.
+        /// <summary>The same going up, where the direction must be reported as opening.</summary>
         [TestMethod]
         public void GoTo_FromThirtyToEighty_StopsAtEighty()
         {
@@ -42,8 +44,9 @@ namespace Shutters.Tests.Simulation
             AssertState(bus, 80, ShutterMovement.Stopped);
         }
 
-        // Open goes to 100 and close to 0, in the time the distance requires, then the shutter stops by
-        // itself.
+        /// <summary>
+        /// Open goes to 100 and close to 0, in the time the distance requires, then the shutter stops by itself.
+        /// </summary>
         [TestMethod]
         public void OpenAndClose_ReachTheBounds()
         {
@@ -58,14 +61,14 @@ namespace Shutters.Tests.Simulation
             AssertState(bus, 0, ShutterMovement.Stopped);
         }
 
-        // The other durations in these tests rely on a full travel of 20 s.
+        /// <summary>The other durations in these tests rely on a full travel of 20 s.</summary>
         [TestMethod]
         public void DefaultFullTravelTime_IsTwentySeconds()
         {
             Assert.IsTrue(SimulationOptions.DefaultFullTravelTime == TimeSpan.FromSeconds(20));
         }
 
-        // Stopped after 8 s of opening, the shutter stays at 40 %, even a minute later.
+        /// <summary>Stopped after 8 s of opening, the shutter stays at 40 %, even a minute later.</summary>
         [TestMethod]
         public void Stop_WhileMoving_KeepsTheIntermediatePosition()
         {
@@ -80,8 +83,9 @@ namespace Shutters.Tests.Simulation
             AssertState(bus, 40, ShutterMovement.Stopped);
         }
 
-        // A new order during a move replaces the first one, from the position reached so far. Orders are not
-        // queued.
+        /// <summary>
+        /// A new order during a move replaces the first one, from the position reached so far. Orders are not queued.
+        /// </summary>
         [TestMethod]
         public void NewOrder_WhileMoving_ReplacesThePreviousOne()
         {
@@ -97,8 +101,9 @@ namespace Shutters.Tests.Simulation
             AssertState(bus, 20, ShutterMovement.Stopped);
         }
 
-        // A move signals one start and one end, however many times the simulator is refreshed or read
-        // afterwards.
+        /// <summary>
+        /// A move signals one start and one end, however many times the simulator is refreshed or read afterwards.
+        /// </summary>
         [TestMethod]
         public void Move_SignalsTheStartAndTheEndOnlyOnce()
         {
@@ -119,7 +124,7 @@ namespace Shutters.Tests.Simulation
             Assert.AreEqual(30, recorder.Last!.Position.Percent);
         }
 
-        // Asking for the position the shutter is already at starts no move and signals nothing.
+        /// <summary>Asking for the position the shutter is already at starts no move and signals nothing.</summary>
         [TestMethod]
         public void GoTo_CurrentPosition_DoesNotMove()
         {
@@ -132,7 +137,9 @@ namespace Shutters.Tests.Simulation
             AssertState(bus, 30, ShutterMovement.Stopped);
         }
 
-        // Asked, while moving, for the exact position it is crossing, the shutter stops there at once.
+        /// <summary>
+        /// Asked, while moving, for the exact position it is crossing, the shutter stops there at once.
+        /// </summary>
         [TestMethod]
         public void GoTo_PositionCrossedWhileMoving_StopsThere()
         {
@@ -148,7 +155,7 @@ namespace Shutters.Tests.Simulation
             Assert.AreEqual(2, recorder.Count);
         }
 
-        // Stopping a shutter that does not move signals nothing. Stopping a moving one does.
+        /// <summary>Stopping a shutter that does not move signals nothing. Stopping a moving one does.</summary>
         [TestMethod]
         public void Stop_SignalsOnlyARealStop()
         {
@@ -164,8 +171,10 @@ namespace Shutters.Tests.Simulation
             Assert.AreEqual(2, recorder.Count);
         }
 
-        // The three buttons of the wall remote move the shutter without any order from the box, and each
-        // change is signalled to it.
+        /// <summary>
+        /// The three buttons of the wall remote move the shutter without any order from the box, and each change is
+        /// signalled to it.
+        /// </summary>
         [TestMethod]
         public void WallRemote_MovesTheShutterAndSignalsIt()
         {
@@ -185,7 +194,7 @@ namespace Shutters.Tests.Simulation
             Assert.AreEqual(4, recorder.Count);
         }
 
-        // Out of reach, a shutter fails every order and every reading with the same exception.
+        /// <summary>Out of reach, a shutter fails every order and every reading with the same exception.</summary>
         [TestMethod]
         public void UnreachableShutter_RefusesEveryCall()
         {
@@ -200,8 +209,10 @@ namespace Shutters.Tests.Simulation
             Assert.ThrowsException(typeof(ShutterCommandException), () => bus.ReadState(Id));
         }
 
-        // Out of reach for the box only: the wall remote still moves the shutter, the box hears nothing, and
-        // finds the new position when the link is back.
+        /// <summary>
+        /// Out of reach for the box only: the wall remote still moves the shutter, the box hears nothing, and finds the
+        /// new position when the link is back.
+        /// </summary>
         [TestMethod]
         public void UnreachableShutter_StillObeysTheWallRemoteSilently()
         {

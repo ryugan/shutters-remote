@@ -9,7 +9,7 @@ namespace Shutters.Tests.Infrastructure
     [TestClass]
     public class InMemoryShutterRepositoryTests
     {
-        // A shutter is found by its address or by its name, and an unknown one gives null.
+        /// <summary>A shutter is found by its address or by its name, and an unknown one gives null.</summary>
         [TestMethod]
         public void Find_ReturnsTheMatchingShutterOrNull()
         {
@@ -26,7 +26,9 @@ namespace Shutters.Tests.Infrastructure
             Assert.IsNull(repository.FindByName("Cuisine"));
         }
 
-        // Two shutters with the same address or the same name could not be told apart, so the list is refused.
+        /// <summary>
+        /// Two shutters with the same address or the same name could not be told apart, so the list is refused.
+        /// </summary>
         [TestMethod]
         public void Constructor_RefusesDuplicates()
         {

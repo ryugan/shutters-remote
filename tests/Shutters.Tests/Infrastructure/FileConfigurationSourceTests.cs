@@ -9,8 +9,10 @@ namespace Shutters.Tests.Infrastructure
     {
         private const string Path = @"I:\test.json";
 
-        // Without a file, the source answers null instead of failing. With one, it returns the text with its
-        // accents intact. The disk is the one of the virtual device, not of the PC.
+        /// <summary>
+        /// Without a file, the source answers null instead of failing. With one, it returns the text with its accents
+        /// intact. The disk is the one of the virtual device, not of the PC.
+        /// </summary>
         [TestMethod]
         public void ReadText_ReturnsNullWithoutAFile_ThenTheTextOfTheFile()
         {

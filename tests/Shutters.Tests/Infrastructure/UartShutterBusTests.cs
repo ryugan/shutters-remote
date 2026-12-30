@@ -23,7 +23,9 @@ namespace Shutters.Tests.Infrastructure
         private static readonly ShutterId Office = new(0x00124B0000000002);
         private static readonly ShutterId Kitchen = new(0x00124B0000000003);
 
-        // At startup the box says hello, then asks each configured shutter for its state, and signals the answers.
+        /// <summary>
+        /// At startup the box says hello, then asks each configured shutter for its state, and signals the answers.
+        /// </summary>
         [TestMethod]
         public void Start_SaysHelloThenReadsEveryShutter()
         {
@@ -43,7 +45,9 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // The four orders leave with the words, the address and the position that the protocol describes.
+        /// <summary>
+        /// The four orders leave with the words, the address and the position that the protocol describes.
+        /// </summary>
         [TestMethod]
         public void Orders_AreWrittenAsTheProtocolSays()
         {
@@ -62,7 +66,9 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // Each letter of the protocol gives its movement, and "?" stays unknown instead of becoming a position.
+        /// <summary>
+        /// Each letter of the protocol gives its movement, and "?" stays unknown instead of becoming a position.
+        /// </summary>
         [TestMethod]
         public void ReadState_TranslatesThePositionAndTheMovement()
         {
@@ -82,8 +88,10 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // Each error of the module becomes the cause that will be explained to the user. After "REFUSED" comes the
-        // Zigbee status, in hexadecimal, when the motor itself has refused.
+        /// <summary>
+        /// Each error of the module becomes the cause that will be explained to the user. After "REFUSED" comes the
+        /// Zigbee status, in hexadecimal, when the motor itself has refused.
+        /// </summary>
         [TestMethod]
         public void Errors_BecomeCauses()
         {
@@ -107,8 +115,10 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // The module does not answer at startup: an order fails at once instead of waiting, and is never sent. When
-        // the module comes back, even without restarting, the link recovers by itself.
+        /// <summary>
+        /// The module does not answer at startup: an order fails at once instead of waiting, and is never sent. When
+        /// the module comes back, even without restarting, the link recovers by itself.
+        /// </summary>
         [TestMethod]
         public void MuteModule_FailsAtOnceAndRecoversByItself()
         {
@@ -132,8 +142,10 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // One damaged answer in the middle of "close everything": this shutter is reported, its order is not sent
-        // again because it may have been carried out, and the others close.
+        /// <summary>
+        /// One damaged answer in the middle of "close everything": this shutter is reported, its order is not sent
+        /// again because it may have been carried out, and the others close.
+        /// </summary>
         [TestMethod]
         public void LostReply_FailsOneShutterAndTheGroupGoesOn()
         {
@@ -154,8 +166,10 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // The module dies in the middle of a group. Only the first shutter waits for the delay: the others fail at
-        // once, so that ten shutters do not take ten delays.
+        /// <summary>
+        /// The module dies in the middle of a group. Only the first shutter waits for the delay: the others fail at
+        /// once, so that ten shutters do not take ten delays.
+        /// </summary>
         [TestMethod]
         public void ModuleLostDuringAGroup_WaitsOnlyOnce()
         {
@@ -177,7 +191,9 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // The module restarts on its own: it has forgotten everything, so the box says hello and reads all again.
+        /// <summary>
+        /// The module restarts on its own: it has forgotten everything, so the box says hello and reads all again.
+        /// </summary>
         [TestMethod]
         public void Boot_StartsTheDialogueAgain()
         {
@@ -193,7 +209,9 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // The module restarts instead of answering: the order fails without waiting for the whole delay.
+        /// <summary>
+        /// The module restarts instead of answering: the order fails without waiting for the whole delay.
+        /// </summary>
         [TestMethod]
         public void BootDuringAnOrder_FailsItAtOnce()
         {
@@ -212,7 +230,9 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // A module with another version of the protocol could misunderstand an order: nothing is sent to it.
+        /// <summary>
+        /// A module with another version of the protocol could misunderstand an order: nothing is sent to it.
+        /// </summary>
         [TestMethod]
         public void AnotherVersion_ReceivesNoOrder()
         {
@@ -230,8 +250,10 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // While the module cannot be used, the box tries again at a steady pace. Without the pause it would flood the
-        // module and keep the processor busy for nothing.
+        /// <summary>
+        /// While the module cannot be used, the box tries again at a steady pace. Without the pause it would flood the
+        /// module and keep the processor busy for nothing.
+        /// </summary>
         [TestMethod]
         public void Retries_KeepAPauseBetweenThem()
         {
@@ -247,8 +269,10 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // An order gets no answer because the module has restarted and its BOOT was lost. Its READY shows that it is
-        // back: the shutters are read again, since anything may have moved meanwhile.
+        /// <summary>
+        /// An order gets no answer because the module has restarted and its BOOT was lost. Its READY shows that it is
+        /// back: the shutters are read again, since anything may have moved meanwhile.
+        /// </summary>
         [TestMethod]
         public void HelloAfterALostReply_ReadsTheShuttersAgain()
         {
@@ -262,7 +286,9 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // Without a Zigbee network there is nothing to read. Once the module has joined one, the box reads all.
+        /// <summary>
+        /// Without a Zigbee network there is nothing to read. Once the module has joined one, the box reads all.
+        /// </summary>
         [TestMethod]
         public void Network_IsAwaitedBeforeReadingTheShutters()
         {
@@ -287,7 +313,7 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // Someone uses the wall remote: the module says it by itself, and the box follows.
+        /// <summary>Someone uses the wall remote: the module says it by itself, and the box follows.</summary>
         [TestMethod]
         public void State_IsSignalledWithoutAnyRequest()
         {
@@ -305,8 +331,10 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // Frames that are correct lines but make no sense are ignored and counted: a wrong position must never
-        // become a known one. A type added by a later version is ignored without a word.
+        /// <summary>
+        /// Frames that are correct lines but make no sense are ignored and counted: a wrong position must never become
+        /// a known one. A type added by a later version is ignored without a word.
+        /// </summary>
         [TestMethod]
         public void MeaninglessFrames_AreIgnored()
         {
@@ -350,7 +378,7 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // An answer that comes after its delay must not be taken for the answer to the next order.
+        /// <summary>An answer that comes after its delay must not be taken for the answer to the next order.</summary>
         [TestMethod]
         public void LateReply_IsNotTakenForTheNextOne()
         {
@@ -366,7 +394,9 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // The shutter starts moving right after the module has read it. The newer state wins over the answer.
+        /// <summary>
+        /// The shutter starts moving right after the module has read it. The newer state wins over the answer.
+        /// </summary>
         [TestMethod]
         public void StateRightAfterAReading_Wins()
         {
@@ -386,8 +416,10 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // The module answers but reaches no shutter any more. Once each one has failed in a row, the cause is no longer
-        // one shutter: the radio is stuck, or the power of all of them is off.
+        /// <summary>
+        /// The module answers but reaches no shutter any more. Once each one has failed in a row, the cause is no
+        /// longer one shutter: the radio is stuck, or the power of all of them is off.
+        /// </summary>
         [TestMethod]
         public void EveryShutterUnreachable_IsReportedAsACommonCause()
         {
@@ -410,8 +442,10 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // Any word from a shutter proves that the radio works: a refusal by the motor, or a move made with the wall
-        // remote. A refusal by the module itself proves nothing.
+        /// <summary>
+        /// Any word from a shutter proves that the radio works: a refusal by the motor, or a move made with the wall
+        /// remote. A refusal by the module itself proves nothing.
+        /// </summary>
         [TestMethod]
         public void AnyWordFromAShutter_ProvesThatTheRadioWorks()
         {
@@ -440,8 +474,10 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // Just after a start the module does not know the motors yet, and answers UNREACH to the first readings. That
-        // must not look like a dead radio at the first order.
+        /// <summary>
+        /// Just after a start the module does not know the motors yet, and answers UNREACH to the first readings. That
+        /// must not look like a dead radio at the first order.
+        /// </summary>
         [TestMethod]
         public void FirstReadings_DoNotCountAsUnreachable()
         {
@@ -457,8 +493,10 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // Two threads give an order at the same time, for example Alexa and the button. The second one waits for the
-        // answer to the first: the module only handles one request at a time.
+        /// <summary>
+        /// Two threads give an order at the same time, for example Alexa and the button. The second one waits for the
+        /// answer to the first: the module only handles one request at a time.
+        /// </summary>
         [TestMethod]
         public void TwoThreads_NeverSendTwoRequestsAtOnce()
         {
@@ -483,7 +521,9 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // Request numbers go from 1 to 255, then start again: 0 and 256 do not exist in the protocol.
+        /// <summary>
+        /// Request numbers go from 1 to 255, then start again: 0 and 256 do not exist in the protocol.
+        /// </summary>
         [TestMethod]
         public void RequestNumbers_StartAgainAfter255()
         {
@@ -501,8 +541,10 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // The cable is pulled out, then plugged in again. The exceptions of the serial port must not kill the link:
-        // orders fail with a cause, then work again. The console says it once, not at every try.
+        /// <summary>
+        /// The cable is pulled out, then plugged in again. The exceptions of the serial port must not kill the link:
+        /// orders fail with a cause, then work again. The console says it once, not at every try.
+        /// </summary>
         [TestMethod]
         public void BrokenLink_FailsThenRecovers()
         {

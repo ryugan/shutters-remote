@@ -43,8 +43,28 @@ function Find-CodeStyleAnalyzers {
     throw 'The code style rules were not found in the .NET SDK.'
 }
 
+# No rule of the .NET SDK sees this one. A comment above a function is "///", also when attributes stand in between.
+# A declaration starts with a modifier, or at the indentation of a member for an interface.
+function Assert-DocumentationComments {
+    $pattern = '(?m)^ *//(?!/).*\n(?: *\[.*\] *\n)*(?: {8}(?=\w)| *(?:public|private|protected|internal|static) )[^=;/\n]*\('
+    $errors = foreach ($file in Get-ChildItem src, tests -Recurse -Filter *.cs | Where-Object FullName -NotMatch '\\(bin|obj)\\') {
+        $text = (Get-Content $file -Raw) -replace "`r"
+        foreach ($match in [regex]::Matches($text, $pattern)) {
+            $line = $text.Substring(0, $match.Index).Split("`n").Count
+            "$(Resolve-Path $file -Relative):$line : commentaire de fonction en « // », attendu « /// <summary> »."
+        }
+    }
+
+    if ($errors) {
+        $errors | Write-Host
+        throw "$(@($errors).Count) commentaire(s) de fonction au mauvais format."
+    }
+}
+
 Push-Location $Root
 try {
+    Assert-DocumentationComments
+
     $msbuild = Find-VisualStudioFile 'MSBuild\Current\Bin\amd64\MSBuild.exe'
     $vstest = Find-VisualStudioFile 'Common7\IDE\Extensions\TestPlatform\vstest.console.exe'
     $results = Join-Path $Root 'TestResults\tests.trx'

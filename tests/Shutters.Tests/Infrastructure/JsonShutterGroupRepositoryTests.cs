@@ -9,7 +9,7 @@ namespace Shutters.Tests.Infrastructure
     [TestClass]
     public class JsonShutterGroupRepositoryTests
     {
-        // A group written with shutter names gives the matching shutters, in the same order.
+        /// <summary>A group written with shutter names gives the matching shutters, in the same order.</summary>
         [TestMethod]
         public void ValidGroup_IsLoadedWithItsShutters()
         {
@@ -23,8 +23,10 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual("", display.AllMessages);
         }
 
-        // Each mistake refuses the group and says why, and the valid group next to it still loads. A group
-        // cannot take the name of a shutter or "*", because a scenario could not tell them apart.
+        /// <summary>
+        /// Each mistake refuses the group and says why, and the valid group next to it still loads. A group cannot take
+        /// the name of a shutter or "*", because a scenario could not tell them apart.
+        /// </summary>
         [TestMethod]
         public void InvalidGroup_IsRefusedWithItsReason_AndTheOthersAreLoaded()
         {
@@ -50,8 +52,9 @@ namespace Shutters.Tests.Infrastructure
             AssertIsRefused("{\"name\":\"*\",\"shutters\":[\"Office\"]}", "« * » est réservé");
         }
 
-        // Two groups with the same name, whatever the case: nobody can tell which one was meant, so both are
-        // refused.
+        /// <summary>
+        /// Two groups with the same name, whatever the case: nobody can tell which one was meant, so both are refused.
+        /// </summary>
         [TestMethod]
         public void DuplicatedNames_AreAllRefused()
         {
@@ -65,7 +68,7 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual("Groupe n° 1 refusé : nom en double.\nGroupe n° 2 refusé : nom en double.\n", display.AllMessages);
         }
 
-        // Groups are optional: without the file, the device starts normally and says nothing.
+        /// <summary>Groups are optional: without the file, the device starts normally and says nothing.</summary>
         [TestMethod]
         public void MissingFile_MeansNoGroup()
         {
@@ -75,7 +78,9 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual("", display.AllMessages);
         }
 
-        // A file that exists but cannot be used is a mistake: nothing is loaded and the reason is shown.
+        /// <summary>
+        /// A file that exists but cannot be used is a mistake: nothing is loaded and the reason is shown.
+        /// </summary>
         [TestMethod]
         public void UnreadableText_LoadsNothingAndSaysIt()
         {
@@ -89,8 +94,10 @@ namespace Shutters.Tests.Infrastructure
             AssertNothingIsLoaded("{\"schemaVersion\":1,\"groups\":5}", "la liste « groups » est absente");
         }
 
-        // Cuts a valid file at every possible length, as an interrupted copy would. The empty file is the
-        // first case. Each time, the device reports it and carries on.
+        /// <summary>
+        /// Cuts a valid file at every possible length, as an interrupted copy would. The empty file is the first case.
+        /// Each time, the device reports it and carries on.
+        /// </summary>
         [TestMethod]
         public void TruncatedText_NeverCrashes()
         {

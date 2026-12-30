@@ -18,8 +18,10 @@ namespace Shutters.Tests.Application
         private static readonly ShutterId Office = new(2);
         private static readonly ShutterId Kitchen = new(3);
 
-        // Close, go to, open and stop reach the two shutters of the group. The kitchen, outside the group,
-        // never moves. A full travel takes 20 s, so 7 s of opening adds 35 %.
+        /// <summary>
+        /// Close, go to, open and stop reach the two shutters of the group. The kitchen, outside the group, never
+        /// moves. A full travel takes 20 s, so 7 s of opening adds 35 %.
+        /// </summary>
         [TestMethod]
         public void Orders_MoveOnlyTheShuttersOfTheGroup()
         {
@@ -43,8 +45,10 @@ namespace Shutters.Tests.Application
             AssertPositions(bus, 65, 65, 100);
         }
 
-        // Each shutter of the group moves from its own position: from 0 and 100, raising by 30 gives 30 and 100.
-        // Lowering by 50 then gives 0 and 50. The kitchen, outside the group, never moves.
+        /// <summary>
+        /// Each shutter of the group moves from its own position: from 0 and 100, raising by 30 gives 30 and 100.
+        /// Lowering by 50 then gives 0 and 50. The kitchen, outside the group, never moves.
+        /// </summary>
         [TestMethod]
         public void RaiseAndLower_MoveEachShutterFromItsOwnPosition()
         {
@@ -63,8 +67,9 @@ namespace Shutters.Tests.Application
             AssertPositions(bus, 0, 50, 100);
         }
 
-        // A shutter out of reach does not stop the group: the other one closes, and the result names the
-        // missing one.
+        /// <summary>
+        /// A shutter out of reach does not stop the group: the other one closes, and the result names the missing one.
+        /// </summary>
         [TestMethod]
         public void UnreachableShutter_IsReportedAndTheOthersMove()
         {
@@ -81,7 +86,7 @@ namespace Shutters.Tests.Application
             AssertPositions(bus, 100, 0, 100);
         }
 
-        // An order to a group that is not configured is an error, not a silent success.
+        /// <summary>An order to a group that is not configured is an error, not a silent success.</summary>
         [TestMethod]
         public void UnknownGroup_IsRefused()
         {

@@ -7,8 +7,10 @@ namespace Shutters.Tests.Infrastructure
     [TestClass]
     public class AlexaErrorTypeTests
     {
-        // Alexa only accepts the types of its own list, and chooses its sentence from the type. Each of our causes
-        // gives the closest one, so that Alexa does not answer "something went wrong" to everything.
+        /// <summary>
+        /// Alexa only accepts the types of its own list, and chooses its sentence from the type. Each of our causes
+        /// gives the closest one, so that Alexa does not answer "something went wrong" to everything.
+        /// </summary>
         [TestMethod]
         public void FromCode_GivesTheClosestAlexaType()
         {
@@ -25,7 +27,7 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual("NO_SUCH_ENDPOINT", AlexaErrorType.FromCode(ErrorCode.ScenarioNotFound));
         }
 
-        // Alexa has no type for a plain refusal: like a surprise, it is an internal error.
+        /// <summary>Alexa has no type for a plain refusal: like a surprise, it is an internal error.</summary>
         [TestMethod]
         public void FromCode_WithoutACloseType_IsAnInternalError()
         {

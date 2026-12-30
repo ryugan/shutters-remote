@@ -9,8 +9,10 @@ namespace Shutters.Tests.Infrastructure
     [TestClass]
     public class JsonScenarioRepositoryTests
     {
-        // Reads one action of each type. "*" means everyone, a group name gives its shutters, and a shutter
-        // name gives that shutter. Position 0 is a real position, not a missing one.
+        /// <summary>
+        /// Reads one action of each type. "*" means everyone, a group name gives its shutters, and a shutter name gives
+        /// that shutter. Position 0 is a real position, not a missing one.
+        /// </summary>
         [TestMethod]
         public void ValidScenario_ResolvesEveryKindOfTarget()
         {
@@ -40,8 +42,10 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual(100, actions[5].Step!.Percent);
         }
 
-        // Each mistake refuses the whole scenario, because half a scenario would surprise. The message says
-        // which action and why, and the valid scenario next to it still loads.
+        /// <summary>
+        /// Each mistake refuses the whole scenario, because half a scenario would surprise. The message says which
+        /// action and why, and the valid scenario next to it still loads.
+        /// </summary>
         [TestMethod]
         public void InvalidScenario_IsRefusedWithItsReason_AndTheOthersAreLoaded()
         {
@@ -85,8 +89,10 @@ namespace Shutters.Tests.Infrastructure
             AssertActionIsRefused("{\"target\":\"Kitchen\",\"do\":\"favorite\"}", "« Kitchen » n'a pas de position favorite");
         }
 
-        // A number beyond the limits stops at the limit, even when it does not fit in 32 bits. Going below 0 closes,
-        // going above 100 opens, and a step above 100 is a full travel.
+        /// <summary>
+        /// A number beyond the limits stops at the limit, even when it does not fit in 32 bits. Going below 0 closes,
+        /// going above 100 opens, and a step above 100 is a full travel.
+        /// </summary>
         [TestMethod]
         public void NumberBeyondTheLimits_StopsAtTheLimit()
         {
@@ -111,8 +117,10 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual(100, actions[5].Step!.Percent);
         }
 
-        // Two scenarios with the same name, whatever the case: nobody can tell which one was meant, so both
-        // are refused.
+        /// <summary>
+        /// Two scenarios with the same name, whatever the case: nobody can tell which one was meant, so both are
+        /// refused.
+        /// </summary>
         [TestMethod]
         public void DuplicatedNames_AreAllRefused()
         {
@@ -125,7 +133,7 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual("Scénario n° 1 refusé : nom en double.\nScénario n° 2 refusé : nom en double.\n", display.AllMessages);
         }
 
-        // Scenarios are optional: without the file, the device starts normally and says nothing.
+        /// <summary>Scenarios are optional: without the file, the device starts normally and says nothing.</summary>
         [TestMethod]
         public void MissingFile_MeansNoScenario()
         {
@@ -135,7 +143,9 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual("", display.AllMessages);
         }
 
-        // A file that exists but cannot be used is a mistake: nothing is loaded and the reason is shown.
+        /// <summary>
+        /// A file that exists but cannot be used is a mistake: nothing is loaded and the reason is shown.
+        /// </summary>
         [TestMethod]
         public void UnreadableText_LoadsNothingAndSaysIt()
         {
@@ -149,8 +159,10 @@ namespace Shutters.Tests.Infrastructure
             AssertNothingIsLoaded("{\"schemaVersion\":1,\"scenarios\":5}", "la liste « scenarios » est absente");
         }
 
-        // Cuts a valid file at every possible length, as an interrupted copy would. The empty file is the
-        // first case. Each time, the device reports it and carries on.
+        /// <summary>
+        /// Cuts a valid file at every possible length, as an interrupted copy would. The empty file is the first case.
+        /// Each time, the device reports it and carries on.
+        /// </summary>
         [TestMethod]
         public void TruncatedText_NeverCrashes()
         {
@@ -162,8 +174,10 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
-        // The JSON library cannot read a number beyond 64 bits, so the whole file is refused and not only the
-        // wrong entry. No order leaves and nothing crashes. The script on the PC names the entry before sending.
+        /// <summary>
+        /// The JSON library cannot read a number beyond 64 bits, so the whole file is refused and not only the wrong
+        /// entry. No order leaves and nothing crashes. The script on the PC names the entry before sending.
+        /// </summary>
         [TestMethod]
         public void NumberTooBigForTheLibrary_RefusesTheWholeFile()
         {

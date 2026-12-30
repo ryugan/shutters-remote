@@ -68,9 +68,10 @@ namespace Shutters.Application.Implementations
             return false;
         }
 
-        // Array.IndexOf crashes the runtime on an array of strings that contains null.
+        /// <summary>Tells whether an earlier failure already gave the same sentence.</summary>
         private static bool IsAlreadySaid(string[] sentences, int index)
         {
+            // Not Array.IndexOf: it crashes the runtime on an array of strings that contains null.
             for (int i = 0; i < index; i++)
             {
                 if (sentences[i] == sentences[index])

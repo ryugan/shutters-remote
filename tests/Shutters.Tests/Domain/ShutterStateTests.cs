@@ -7,7 +7,7 @@ namespace Shutters.Tests.Domain
     [TestClass]
     public class ShutterStateTests
     {
-        // A known state gives back the position and the movement it was created with.
+        /// <summary>A known state gives back the position and the movement it was created with.</summary>
         [TestMethod]
         public void At_KeepsPositionAndMovement()
         {
@@ -18,7 +18,9 @@ namespace Shutters.Tests.Domain
             Assert.IsTrue(state.Movement == ShutterMovement.Closing);
         }
 
-        // Reading an unknown position throws, so that no code can mistake it for 0, which means closed.
+        /// <summary>
+        /// Reading an unknown position throws, so that no code can mistake it for 0, which means closed.
+        /// </summary>
         [TestMethod]
         public void WithUnknownPosition_RefusesToGiveAPosition()
         {

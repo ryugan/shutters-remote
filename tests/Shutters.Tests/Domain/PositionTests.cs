@@ -7,7 +7,7 @@ namespace Shutters.Tests.Domain
     [TestClass]
     public class PositionTests
     {
-        // 0 (closed) and 100 (open) are valid positions.
+        /// <summary>0 (closed) and 100 (open) are valid positions.</summary>
         [TestMethod]
         public void Constructor_AcceptsBounds()
         {
@@ -15,7 +15,9 @@ namespace Shutters.Tests.Domain
             Assert.AreEqual(100, new Position(100).Percent);
         }
 
-        // Just below 0 and just above 100 are refused, so an impossible position never reaches a motor.
+        /// <summary>
+        /// Just below 0 and just above 100 are refused, so an impossible position never reaches a motor.
+        /// </summary>
         [TestMethod]
         public void Constructor_RefusesValuesOutOfBounds()
         {
@@ -25,8 +27,10 @@ namespace Shutters.Tests.Domain
             Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => new Position(int.MaxValue));
         }
 
-        // Someone who asks for -10 % wants it closed, and someone who asks for 200 % wants it open. The constructor
-        // stays strict, because a motor that answers 255 means "unknown", not "open".
+        /// <summary>
+        /// Someone who asks for -10 % wants it closed, and someone who asks for 200 % wants it open. The constructor
+        /// stays strict, because a motor that answers 255 means "unknown", not "open".
+        /// </summary>
         [TestMethod]
         public void FromRequest_StopsAtTheBounds()
         {
@@ -39,8 +43,10 @@ namespace Shutters.Tests.Domain
             Assert.AreEqual(100, Position.FromRequest(int.MaxValue).Percent);
         }
 
-        // "Raise by 20" from 30 gives 50, and "lower by 20" gives 10. Past the end, the shutter simply stops
-        // there: raising by 30 from 80 opens fully, it does not ask for 110.
+        /// <summary>
+        /// "Raise by 20" from 30 gives 50, and "lower by 20" gives 10. Past the end, the shutter simply stops there:
+        /// raising by 30 from 80 opens fully, it does not ask for 110.
+        /// </summary>
         [TestMethod]
         public void RaiseAndLower_StopAtTheBounds()
         {
@@ -51,8 +57,10 @@ namespace Shutters.Tests.Domain
             Assert.AreEqual(100, Position.Closed.Raise(new MoveStep(100)).Percent);
         }
 
-        // Zero would do nothing, and "raise by -10" would secretly lower: both are refused. More than 100 is a
-        // full travel, so it counts as 100.
+        /// <summary>
+        /// Zero would do nothing, and "raise by -10" would secretly lower: both are refused. More than 100 is a full
+        /// travel, so it counts as 100.
+        /// </summary>
         [TestMethod]
         public void MoveStep_IsAtLeastOneAndAtMostAFullTravel()
         {
@@ -64,7 +72,7 @@ namespace Shutters.Tests.Domain
             Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => new MoveStep(-10));
         }
 
-        // Two positions are equal when their percentages are, even if they are different objects.
+        /// <summary>Two positions are equal when their percentages are, even if they are different objects.</summary>
         [TestMethod]
         public void Equals_ComparesPercent()
         {

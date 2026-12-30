@@ -8,7 +8,7 @@ namespace Shutters.Tests.Infrastructure
     [TestClass]
     public class JsonSettingsRepositoryTests
     {
-        // The two supported languages are read from the file.
+        /// <summary>The two supported languages are read from the file.</summary>
         [TestMethod]
         public void Language_IsRead()
         {
@@ -16,14 +16,16 @@ namespace Shutters.Tests.Infrastructure
             AssertLanguage(Language.English, "{\"schemaVersion\":1,\"language\":\"en\"}", "");
         }
 
-        // The delivered example file is in English and loads without any message.
+        /// <summary>The delivered example file is in English and loads without any message.</summary>
         [TestMethod]
         public void ExampleFile_IsValid()
         {
             AssertLanguage(Language.English, ExampleConfiguration.Settings, "");
         }
 
-        // The settings are optional: without the file, or without a language, the device speaks English.
+        /// <summary>
+        /// The settings are optional: without the file, or without a language, the device speaks English.
+        /// </summary>
         [TestMethod]
         public void MissingFileOrLanguage_MeansEnglish()
         {
@@ -31,7 +33,9 @@ namespace Shutters.Tests.Infrastructure
             AssertLanguage(Language.English, "{\"schemaVersion\":1}", "");
         }
 
-        // An empty, cut or unusable file never stops the device: it speaks English and says what is wrong.
+        /// <summary>
+        /// An empty, cut or unusable file never stops the device: it speaks English and says what is wrong.
+        /// </summary>
         [TestMethod]
         public void EmptyOrUnreadableFile_MeansEnglishAndSaysWhy()
         {
@@ -47,8 +51,10 @@ namespace Shutters.Tests.Infrastructure
                 Prefix + "schemaVersion absent ou non pris en charge, attendu 1.\n");
         }
 
-        // A language that does not exist, an empty one or something that is not a text: English, and the console
-        // gives the possible values.
+        /// <summary>
+        /// A language that does not exist, an empty one or something that is not a text: English, and the console gives
+        /// the possible values.
+        /// </summary>
         [TestMethod]
         public void UnknownLanguage_MeansEnglishAndSaysWhy()
         {

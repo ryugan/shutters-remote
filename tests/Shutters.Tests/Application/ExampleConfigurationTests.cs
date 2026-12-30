@@ -9,8 +9,10 @@ namespace Shutters.Tests.Application
     [TestClass]
     public class ExampleConfigurationTests
     {
-        // The files that people copy must be right, and agree with each other: any refused shutter, group
-        // or scenario would show a message.
+        /// <summary>
+        /// The files that people copy must be right, and agree with each other: any refused shutter, group or scenario
+        /// would show a message.
+        /// </summary>
         [TestMethod]
         public void ExampleFiles_LoadWithoutAnyMessage()
         {
@@ -20,9 +22,11 @@ namespace Shutters.Tests.Application
             Assert.AreEqual(6, house.ScenarioRepository.GetAll().Length);
         }
 
-        // Runs every delivered scenario. The spy shows which orders left, and the simulator shows where the
-        // three shutters end up after starting at 50 %. "Favorite positions" only moves the living room, the
-        // only one with a favorite.
+        /// <summary>
+        /// Runs every delivered scenario. The spy shows which orders left, and the simulator shows where the three
+        /// shutters end up after starting at 50 %. "Favorite positions" only moves the living room, the only one with a
+        /// favorite.
+        /// </summary>
         [TestMethod]
         public void Scenarios_SendTheirOrdersAndMoveTheShutters()
         {
@@ -34,8 +38,9 @@ namespace Shutters.Tests.Application
             AssertScenario("Nap upstairs", "Close 1, Close 2, ", "0 0 50");
         }
 
-        // With the office out of reach, "Good night" still closes the two others, and the result names the
-        // office.
+        /// <summary>
+        /// With the office out of reach, "Good night" still closes the two others, and the result names the office.
+        /// </summary>
         [TestMethod]
         public void Scenario_WithAnUnreachableShutter_MovesTheOthersAndReportsIt()
         {
@@ -52,8 +57,10 @@ namespace Shutters.Tests.Application
             Assert.AreEqual("Office", result.Failures[0].Shutter.Name);
         }
 
-        // Sends the four orders to the "Upstairs" group. Only the bedroom and the office receive them: the
-        // living room stays at 50 %.
+        /// <summary>
+        /// Sends the four orders to the "Upstairs" group. Only the bedroom and the office receive them: the living room
+        /// stays at 50 %.
+        /// </summary>
         [TestMethod]
         public void Group_SendsItsOrdersAndMovesOnlyItsShutters()
         {
@@ -76,8 +83,9 @@ namespace Shutters.Tests.Application
             Assert.AreEqual("80 80 50", house.GetPositionsAfter(20));
         }
 
-        // With the bedroom out of reach, closing "Upstairs" still closes the office, and the result names the
-        // bedroom.
+        /// <summary>
+        /// With the bedroom out of reach, closing "Upstairs" still closes the office, and the result names the bedroom.
+        /// </summary>
         [TestMethod]
         public void Group_WithAnUnreachableShutter_MovesTheOthersAndReportsIt()
         {

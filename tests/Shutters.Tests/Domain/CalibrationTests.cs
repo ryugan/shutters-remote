@@ -7,7 +7,9 @@ namespace Shutters.Tests.Domain
     [TestClass]
     public class CalibrationTests
     {
-        // Without any measure, the real opening and the motor position are the same, for every value.
+        /// <summary>
+        /// Without any measure, the real opening and the motor position are the same, for every value.
+        /// </summary>
         [TestMethod]
         public void Neutral_ChangesNothing()
         {
@@ -18,8 +20,10 @@ namespace Shutters.Tests.Domain
             }
         }
 
-        // A point measured on the real shutter (really 50 % open when the motor says 33) is respected exactly,
-        // in both directions.
+        /// <summary>
+        /// A point measured on the real shutter (really 50 % open when the motor says 33) is respected exactly, in both
+        /// directions.
+        /// </summary>
         [TestMethod]
         public void MeasuredPoint_IsReachedExactly()
         {
@@ -29,7 +33,7 @@ namespace Shutters.Tests.Domain
             Assert.AreEqual(50, calibration.ToActual(new Position(33)).Percent);
         }
 
-        // Whatever the calibration, fully closed and fully open stay fully closed and fully open.
+        /// <summary>Whatever the calibration, fully closed and fully open stay fully closed and fully open.</summary>
         [TestMethod]
         public void Bounds_StayAtBounds()
         {
@@ -39,8 +43,10 @@ namespace Shutters.Tests.Domain
             Assert.AreEqual(100, calibration.ToMotor(Position.Open).Percent);
         }
 
-        // Between two points the value follows a straight line, rounded to the nearest integer: 16.5 gives 17,
-        // and 66.5 gives 67.
+        /// <summary>
+        /// Between two points the value follows a straight line, rounded to the nearest integer: 16.5 gives 17, and
+        /// 66.5 gives 67.
+        /// </summary>
         [TestMethod]
         public void BetweenPoints_IsInterpolatedAndRounded()
         {
@@ -50,8 +56,10 @@ namespace Shutters.Tests.Domain
             Assert.AreEqual(67, calibration.ToMotor(new Position(75)).Percent);
         }
 
-        // Converting to the motor and back loses 1 % at most, and doing it again changes nothing more.
-        // Otherwise a shutter would creep at each order.
+        /// <summary>
+        /// Converting to the motor and back loses 1 % at most, and doing it again changes nothing more. Otherwise a
+        /// shutter would creep at each order.
+        /// </summary>
         [TestMethod]
         public void RoundTrip_StaysCloseAndDoesNotDrift()
         {
@@ -67,8 +75,9 @@ namespace Shutters.Tests.Domain
             }
         }
 
-        // A shutter that opens more cannot have a lower motor position: such measures are mistakes, and are
-        // refused.
+        /// <summary>
+        /// A shutter that opens more cannot have a lower motor position: such measures are mistakes, and are refused.
+        /// </summary>
         [TestMethod]
         public void Constructor_RefusesPointsThatDoNotIncrease()
         {

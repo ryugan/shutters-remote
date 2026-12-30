@@ -8,8 +8,10 @@ namespace Shutters.Tests.Application
     [TestClass]
     public class ErrorTextsTests
     {
-        // Every cause has a sentence in both languages, and the two are different. A cause added later without its
-        // translation fails here, before the user hears English in the middle of French.
+        /// <summary>
+        /// Every cause has a sentence in both languages, and the two are different. A cause added later without its
+        /// translation fails here, before the user hears English in the middle of French.
+        /// </summary>
         [TestMethod]
         public void EveryCode_HasASentenceInBothLanguages()
         {
@@ -26,7 +28,7 @@ namespace Shutters.Tests.Application
             }
         }
 
-        // A cause without a sentence gives null, which lets the service fall back to English.
+        /// <summary>A cause without a sentence gives null, which lets the service fall back to English.</summary>
         [TestMethod]
         public void Find_UnknownCode_GivesNull()
         {
