@@ -1,10 +1,10 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-Checks shutters.json, groups.json and scenarios.json in config/, and sends them to the device.
+Checks shutters.json, groups.json, scenarios.json and settings.json in config/, and sends them to the device.
 
 .DESCRIPTION
-groups.json and scenarios.json are optional. Sending is not tested on hardware.
+Only shutters.json is required. Sending is not tested on hardware.
 
 .EXAMPLE
 ./scripts/deploy-config.ps1 -ValidateOnly
@@ -28,7 +28,8 @@ $ErrorActionPreference = 'Stop'
 
 $SupportedSchemaVersion = 1
 $MaxNameBytes = 32
-$FileNames = 'shutters.json', 'groups.json', 'scenarios.json'
+$FileNames = 'shutters.json', 'groups.json', 'scenarios.json', 'settings.json'
+$Languages = 'fr', 'en'
 
 function Test-WholeNumber([object] $Value) {
     return $Value -is [int] -or $Value -is [long]
@@ -204,10 +205,11 @@ function Get-DuplicateError([object[]] $Entries, [string] $Field, [string] $Labe
     }
 }
 
-function Read-List([string] $Name, [System.Collections.Generic.List[string]] $Errors) {
+# Returns null when the file is absent or unusable. Only the second case adds an error.
+function Read-Configuration([string] $Name, [System.Collections.Generic.List[string]] $Errors) {
     $path = Join-Path $ConfigDirectory "$Name.json"
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-        return , @()
+        return $null
     }
 
     try {
@@ -215,16 +217,25 @@ function Read-List([string] $Name, [System.Collections.Generic.List[string]] $Er
     }
     catch {
         $Errors.Add("$Name.json : JSON illisible : $($_.Exception.Message)")
-        return , @()
+        return $null
     }
 
     if ($content -isnot [System.Collections.IDictionary]) {
         $Errors.Add("$Name.json : le fichier doit contenir un objet JSON")
-        return , @()
+        return $null
     }
 
     if (-not (Test-WholeNumber $content['schemaVersion']) -or $content['schemaVersion'] -ne $SupportedSchemaVersion) {
         $Errors.Add("$Name.json : schemaVersion absent ou non pris en charge, attendu $SupportedSchemaVersion")
+    }
+
+    return $content
+}
+
+function Read-List([string] $Name, [System.Collections.Generic.List[string]] $Errors) {
+    $content = Read-Configuration $Name $Errors
+    if ($null -eq $content) {
+        return , @()
     }
 
     if ($content[$Name] -isnot [array]) {
@@ -240,6 +251,11 @@ function Get-ConfigurationError {
     $shutters = Read-List 'shutters' $fileErrors
     $groups = Read-List 'groups' $fileErrors
     $scenarios = Read-List 'scenarios' $fileErrors
+    $settings = Read-Configuration 'settings' $fileErrors
+
+    if ($null -ne $settings -and $settings.Contains('language') -and $Languages -cnotcontains $settings['language']) {
+        $fileErrors.Add("settings.json : langue inconnue « $($settings['language']) », langues possibles : $($Languages -join ', ')")
+    }
 
     # A name cannot be looked up in an unreadable file: its other errors would only be noise.
     if ($fileErrors.Count -gt 0) {

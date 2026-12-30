@@ -58,6 +58,7 @@ Each subject has its own file in `config/`, with an example and a schema that gu
 | `shutters.json` | `shutters.example.json` | Address and name of each shutter |
 | `groups.json`, optional | `groups.example.json` | Groups of shutters, such as a floor |
 | `scenarios.json`, optional | `scenarios.example.json` | Orders sent together |
+| `settings.json`, optional | `settings.example.json` | Language of the error messages: `en` or `fr` |
 
 1. Copy the examples and remove `.example` from their names.
 2. Replace the shutters with yours, then adapt the groups and the scenarios.
@@ -101,6 +102,12 @@ In `scenarios.json`:
 The example comes with `Good morning`, `Good night`, `Heat wave`, `More light` and `Favorite positions`, which work in any house, and `Nap upstairs`, which needs the `Upstairs` group. If you rename the example shutters, update the group too.
 
 Nothing starts a scenario on the device yet: that comes with the button and Alexa. The tests run them on simulated shutters.
+
+### Error messages
+
+Each failure has a cause, explained in the language of `settings.json`: "Bedroom is not responding. Check its power, then try again." English replaces a missing file, an unknown language or a missing sentence. The messages of the debug console and of the script stay in French.
+
+The answers of the shutters (Zigbee statuses) are translated into these causes, and each cause has a matching Alexa error type. Nothing speaks or shows them yet: that comes with Alexa. In a smart home skill, Alexa builds its own sentence from the type and does not say ours.
 
 ## Flashing the device
 
