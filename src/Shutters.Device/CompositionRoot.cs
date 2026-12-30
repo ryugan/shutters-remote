@@ -15,7 +15,8 @@ namespace Shutters.Device
         {
             DebugStatusDisplay display = new DebugStatusDisplay();
             display.ShowMessage("MODE SIMULATION : aucun vrai volet n'est piloté.");
-            IShutterRepository repository = new JsonShutterRepository(new FileConfigurationSource(), display);
+            IConfigurationSource source = new FileConfigurationSource();
+            IShutterRepository repository = new JsonShutterRepository(source, display);
 
             if (repository.GetAll().Length == 0)
             {
@@ -23,13 +24,20 @@ namespace Shutters.Device
                 repository = new InMemoryShutterRepository(DemoShutters.Create());
             }
 
+            IShutterGroupRepository groups = new JsonShutterGroupRepository(source, repository, display);
+            IScenarioRepository scenarios = new JsonScenarioRepository(source, repository, groups, display);
+
             return new ServiceCollection()
                 .AddSingleton(typeof(IStatusDisplay), display)
                 .AddSingleton(typeof(IClock), typeof(SystemClock))
                 .AddSingleton(typeof(IShutterRepository), repository)
+                .AddSingleton(typeof(IShutterGroupRepository), groups)
+                .AddSingleton(typeof(IScenarioRepository), scenarios)
                 .AddSingleton(typeof(SimulationOptions), CreateSimulationOptions(repository.GetAll()))
                 .AddSingleton(typeof(IShutterBus), typeof(SimulatedShutterBus))
                 .AddSingleton(typeof(IShutterService), typeof(ShutterService))
+                .AddSingleton(typeof(IShutterGroupService), typeof(ShutterGroupService))
+                .AddSingleton(typeof(IScenarioService), typeof(ScenarioService))
                 .AddSingleton(typeof(IStatusService), typeof(StatusService))
                 .BuildServiceProvider();
         }
