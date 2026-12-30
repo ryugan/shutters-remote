@@ -37,7 +37,7 @@ namespace Shutters.Device
         }
 
         /// <summary>
-        /// Real shutters behind the Zigbee module. Only the tests use it until the serial port exists.
+        /// Real shutters behind the Zigbee module. Only the tests use it for now.
         /// Not tested on hardware.
         /// </summary>
         public static ServiceProvider CreateWithModule(IByteLink link, H2LinkOptions options, IStatusDisplay display)

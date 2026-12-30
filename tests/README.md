@@ -46,6 +46,7 @@ Whole chains: the wiring of the device, real files on the virtual disk, and a fa
 | `Infrastructure/JsonSettingsRepositoryTests.cs` | Reading `settings.json`, mistakes included |
 | `Infrastructure/H2FrameTests.cs` | Frames of the Zigbee module, damaged ones included |
 | `Infrastructure/UartShutterBusTests.cs` | Dialogue with the Zigbee module: orders, silences, restarts, unplugged cable |
+| `Infrastructure/SerialByteLinkTests.cs` | Serial port that cannot open. The virtual device has none, so nothing else is tested |
 | `Infrastructure/ZigbeeStatusTests.cs` | Zigbee statuses turned into causes |
 | `Infrastructure/AlexaErrorTypeTests.cs` | Causes turned into Alexa error types |
 | `Infrastructure/InMemoryShutterRepositoryTests.cs` | Finding a shutter, refusing duplicates |
