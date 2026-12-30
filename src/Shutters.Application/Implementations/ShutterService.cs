@@ -12,6 +12,7 @@ namespace Shutters.Application.Implementations
         private readonly object _knownStatesLock = new object();
         private readonly Shutter[] _shutters;
         private readonly ShutterState[] _knownStates;
+        private readonly int[] _signalCounts;
 
         public ShutterService(IShutterRepository repository, IShutterBus bus)
         {
@@ -23,6 +24,7 @@ namespace Shutters.Application.Implementations
             _bus = bus ?? throw new ArgumentNullException(nameof(bus));
             _shutters = repository.GetAll();
             _knownStates = new ShutterState[_shutters.Length];
+            _signalCounts = new int[_shutters.Length];
 
             for (int i = 0; i < _knownStates.Length; i++)
             {
@@ -161,16 +163,23 @@ namespace Shutters.Application.Implementations
 
         private ShutterState ReadState(Shutter shutter)
         {
-            return KeepKnownState(shutter, _bus.ReadState(shutter.Id));
-        }
-
-        private ShutterState KeepKnownState(Shutter shutter, ShutterState motorState)
-        {
-            ShutterState state = ToActualState(shutter, motorState);
+            int index = GetIndex(shutter.Id);
+            int signalCount;
 
             lock (_knownStatesLock)
             {
-                _knownStates[GetIndex(shutter.Id)] = state;
+                signalCount = _signalCounts[index];
+            }
+
+            ShutterState state = ToActualState(shutter, _bus.ReadState(shutter.Id));
+
+            lock (_knownStatesLock)
+            {
+                // A state signalled during the reading is at least as recent as the answer.
+                if (_signalCounts[index] == signalCount)
+                {
+                    _knownStates[index] = state;
+                }
             }
 
             return state;
@@ -182,7 +191,13 @@ namespace Shutters.Application.Implementations
 
             if (index >= 0)
             {
-                KeepKnownState(_shutters[index], e.MotorState);
+                ShutterState state = ToActualState(_shutters[index], e.MotorState);
+
+                lock (_knownStatesLock)
+                {
+                    _knownStates[index] = state;
+                    _signalCounts[index]++;
+                }
             }
         }
 

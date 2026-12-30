@@ -19,6 +19,9 @@ namespace Shutters.Tests.TestDoubles
 
         public ShutterState State { get; set; } = ShutterState.WithUnknownPosition(ShutterMovement.Unknown);
 
+        /// <summary>When set, signalled during the next reading, just before its older answer.</summary>
+        public ShutterState? StateSignalledWhileReading { get; set; }
+
         public void Open(ShutterId id)
         {
             Record("Open", id);
@@ -41,6 +44,12 @@ namespace Shutters.Tests.TestDoubles
 
         public ShutterState ReadState(ShutterId id)
         {
+            if (StateSignalledWhileReading != null)
+            {
+                Signal(id, StateSignalledWhileReading);
+                StateSignalledWhileReading = null;
+            }
+
             return State;
         }
 

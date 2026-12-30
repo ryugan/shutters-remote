@@ -313,6 +313,25 @@ namespace Shutters.Tests.Application
             Assert.IsTrue(service.CloseAll().Failures[0].Code == ErrorCode.ShutterFault);
         }
 
+        // The shutter starts moving while it is being read. What was signalled is newer than the answer, so the
+        // answer must not replace it. The next reading is kept normally.
+        [TestMethod]
+        public void StateSignalledDuringAReading_IsNotReplacedByTheAnswer()
+        {
+            RecordingShutterBus bus = new RecordingShutterBus
+            {
+                State = ShutterState.At(Position.Open, ShutterMovement.Stopped),
+                StateSignalledWhileReading = ShutterState.At(Position.Closed, ShutterMovement.Closing),
+            };
+            IShutterService service = CreateService(bus);
+
+            service.ReadState(Id);
+            Assert.AreEqual(0, service.GetKnownState(Id).Position.Percent);
+
+            service.ReadState(Id);
+            Assert.AreEqual(100, service.GetKnownState(Id).Position.Percent);
+        }
+
         // Open all, stop all and go to all send the matching order, and report success when every shutter
         // answers.
         [TestMethod]
