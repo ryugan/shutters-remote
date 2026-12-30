@@ -13,8 +13,8 @@ namespace Shutters.Tests.Application
     [TestClass]
     public class ErrorMessageServiceTests
     {
-        private static readonly Shutter Bedroom = new Shutter(new ShutterId(1), "Bedroom");
-        private static readonly Shutter Office = new Shutter(new ShutterId(2), "Office");
+        private static readonly Shutter Bedroom = new(new ShutterId(1), "Bedroom");
+        private static readonly Shutter Office = new(new ShutterId(2), "Office");
 
         // The same failure is explained in the language of the settings, with the name of the shutter and not its
         // address, which nobody wants to hear.
@@ -91,25 +91,25 @@ namespace Shutters.Tests.Application
         {
             IErrorMessageService service = CreateService(Language.English);
 
-            Assert.AreEqual("", service.DescribeResult(new GroupCommandResultDto(2, new ShutterFailureDto[0])));
+            Assert.AreEqual("", service.DescribeResult(new GroupCommandResultDto(2, [])));
             Assert.AreEqual(
                 "Bedroom reports a fault. Office refused the order.",
-                service.DescribeResult(new GroupCommandResultDto(2, new ShutterFailureDto[]
-                {
-                    new ShutterFailureDto(Bedroom, ErrorCode.ShutterFault),
-                    new ShutterFailureDto(Office, ErrorCode.ShutterRefused),
-                })));
+                service.DescribeResult(new GroupCommandResultDto(2,
+                [
+                    new(Bedroom, ErrorCode.ShutterFault),
+                    new(Office, ErrorCode.ShutterRefused),
+                ])));
         }
 
         // When the Zigbee module is down, every shutter fails for the same reason: it is said once, not ten times.
         [TestMethod]
         public void DescribeResult_SaysACommonCauseOnlyOnce()
         {
-            string text = CreateService(Language.English).DescribeResult(new GroupCommandResultDto(2, new ShutterFailureDto[]
-            {
-                new ShutterFailureDto(Bedroom, ErrorCode.ModuleUnreachable),
-                new ShutterFailureDto(Office, ErrorCode.ModuleUnreachable),
-            }));
+            string text = CreateService(Language.English).DescribeResult(new GroupCommandResultDto(2,
+            [
+                new(Bedroom, ErrorCode.ModuleUnreachable),
+                new(Office, ErrorCode.ModuleUnreachable),
+            ]));
 
             Assert.AreEqual("The Zigbee module of the box is not responding. Restart the box.", text);
         }
@@ -119,12 +119,12 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void DescribeResult_NoShutterReachable_ReplacesTheUnreachableOnes()
         {
-            string text = CreateService(Language.French).DescribeResult(new GroupCommandResultDto(3, new ShutterFailureDto[]
-            {
-                new ShutterFailureDto(Bedroom, ErrorCode.ShutterFault),
-                new ShutterFailureDto(Bedroom, ErrorCode.ShutterUnreachable),
-                new ShutterFailureDto(Office, ErrorCode.NoShutterReachable),
-            }));
+            string text = CreateService(Language.French).DescribeResult(new GroupCommandResultDto(3,
+            [
+                new(Bedroom, ErrorCode.ShutterFault),
+                new(Bedroom, ErrorCode.ShutterUnreachable),
+                new(Office, ErrorCode.NoShutterReachable),
+            ]));
 
             Assert.AreEqual(
                 "Bedroom signale une panne. Aucun volet ne répond. Débranchez puis rebranchez le boîtier. "
@@ -136,7 +136,7 @@ namespace Shutters.Tests.Application
         {
             return new ErrorMessageService(
                 new StubSettingsRepository(language),
-                new InMemoryShutterRepository(new Shutter[] { Bedroom, Office }),
+                new InMemoryShutterRepository([Bedroom, Office]),
                 texts ?? new ErrorTexts());
         }
     }

@@ -15,13 +15,13 @@ namespace Shutters.Tests.Application
     [TestClass]
     public class ShutterServiceTests
     {
-        private static readonly ShutterId Id = new ShutterId(1);
+        private static readonly ShutterId Id = new(1);
 
         // Open, close and stop each send the matching order, to the right shutter.
         [TestMethod]
         public void Orders_AreSentToTheRequestedShutter()
         {
-            RecordingShutterBus bus = new RecordingShutterBus();
+            RecordingShutterBus bus = new();
             IShutterService service = CreateService(bus);
 
             service.Open(Id);
@@ -36,9 +36,9 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void UnknownShutter_IsRefusedWithoutAnyOrder()
         {
-            RecordingShutterBus bus = new RecordingShutterBus();
+            RecordingShutterBus bus = new();
             IShutterService service = CreateService(bus);
-            ShutterId unknownId = new ShutterId(99);
+            ShutterId unknownId = new(99);
 
             Assert.ThrowsException(typeof(ShutterNotFoundException), () => service.Open(unknownId));
             Assert.ThrowsException(typeof(ShutterNotFoundException), () => service.Close(unknownId));
@@ -51,7 +51,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void ReadState_ReturnsTheRealOpening()
         {
-            RecordingShutterBus bus = new RecordingShutterBus();
+            RecordingShutterBus bus = new();
             IShutterService service = CreateService(bus);
             bus.State = ShutterState.At(new Position(33), ShutterMovement.Closing);
 
@@ -74,7 +74,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void GoTo_SendsTheCalibratedPosition()
         {
-            RecordingShutterBus bus = new RecordingShutterBus();
+            RecordingShutterBus bus = new();
 
             CreateService(bus).GoTo(Id, new Position(50));
 
@@ -85,7 +85,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void GoToFavorite_SendsTheCalibratedFavoritePosition()
         {
-            RecordingShutterBus bus = new RecordingShutterBus();
+            RecordingShutterBus bus = new();
 
             CreateService(bus, new Position(50)).GoToFavorite(Id);
 
@@ -96,7 +96,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void GoToFavorite_WithoutFavoritePosition_IsRefused()
         {
-            RecordingShutterBus bus = new RecordingShutterBus();
+            RecordingShutterBus bus = new();
             IShutterService service = CreateService(bus);
 
             Assert.ThrowsException(typeof(NoFavoritePositionException), () => service.GoToFavorite(Id));
@@ -108,7 +108,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void GoTo_ThePositionJustRead_SendsNothing()
         {
-            RecordingShutterBus bus = new RecordingShutterBus();
+            RecordingShutterBus bus = new();
             IShutterService service = CreateService(bus);
 
             for (int percent = Position.MinPercent; percent <= Position.MaxPercent; percent++)
@@ -124,7 +124,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void GoTo_TheCurrentPositionWhileMoving_IsSent()
         {
-            RecordingShutterBus bus = new RecordingShutterBus();
+            RecordingShutterBus bus = new();
             IShutterService service = CreateService(bus);
             bus.State = ShutterState.At(new Position(33), ShutterMovement.Closing);
 
@@ -138,7 +138,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void RaiseAndLower_StartFromTheRealOpening()
         {
-            RecordingShutterBus bus = new RecordingShutterBus();
+            RecordingShutterBus bus = new();
             IShutterService service = CreateService(bus);
             bus.State = ShutterState.At(new Position(33), ShutterMovement.Stopped);
 
@@ -152,7 +152,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void RaiseAndLower_AtTheEnd_SendNothing()
         {
-            RecordingShutterBus bus = new RecordingShutterBus();
+            RecordingShutterBus bus = new();
             IShutterService service = CreateService(bus);
 
             bus.State = ShutterState.At(Position.Open, ShutterMovement.Stopped);
@@ -167,7 +167,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void RaiseAndLower_FromAnUnknownPosition_AreRefused()
         {
-            RecordingShutterBus bus = new RecordingShutterBus();
+            RecordingShutterBus bus = new();
             IShutterService service = CreateService(bus);
 
             Assert.ThrowsException(typeof(ShutterPositionUnknownException), () => service.Raise(Id, new MoveStep(10)));
@@ -180,7 +180,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void RaiseAllAndLowerAll_ReportAShutterWithAnUnknownPosition()
         {
-            RecordingShutterBus bus = new RecordingShutterBus();
+            RecordingShutterBus bus = new();
             IShutterService service = CreateService(bus);
 
             Assert.AreEqual("Salon", service.RaiseAll(new MoveStep(10)).Failures[0].Shutter.Name);
@@ -199,7 +199,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void GetKnownState_IsUnknownBeforeAnyInformation()
         {
-            RecordingShutterBus bus = new RecordingShutterBus();
+            RecordingShutterBus bus = new();
             IShutterService service = CreateService(bus);
             bus.State = ShutterState.At(new Position(33), ShutterMovement.Stopped);
 
@@ -214,8 +214,8 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void GetKnownState_FollowsTheWallRemote()
         {
-            FakeClock clock = new FakeClock();
-            SimulatedShutterBus bus = CreateSimulatedBus(clock, new ShutterId[] { Id });
+            FakeClock clock = new();
+            SimulatedShutterBus bus = CreateSimulatedBus(clock, [Id]);
             IShutterService service = CreateService(bus);
 
             bus.PressWallRemote(Id, WallRemoteButton.Up);
@@ -231,8 +231,8 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void GetKnownState_IsRefreshedByAReadingOnceReachableAgain()
         {
-            FakeClock clock = new FakeClock();
-            SimulatedShutterBus bus = CreateSimulatedBus(clock, new ShutterId[] { Id });
+            FakeClock clock = new();
+            SimulatedShutterBus bus = CreateSimulatedBus(clock, [Id]);
             IShutterService service = CreateService(bus);
 
             service.ReadState(Id);
@@ -250,7 +250,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void StateOfAShutterThatIsNotConfigured_IsIgnored()
         {
-            RecordingShutterBus bus = new RecordingShutterBus();
+            RecordingShutterBus bus = new();
             IShutterService service = CreateService(bus);
 
             bus.Signal(new ShutterId(99), ShutterState.At(Position.Open, ShutterMovement.Stopped));
@@ -268,7 +268,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void CloseAll_ClosesTheNineOthersAndReportsTheUnreachableOne()
         {
-            FakeClock clock = new FakeClock();
+            FakeClock clock = new();
             Shutter[] shutters = DemoShutters.Create();
             ShutterId[] ids = new ShutterId[shutters.Length];
 
@@ -303,7 +303,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void GroupOrder_KeepsTheCauseOfEachFailure()
         {
-            RecordingShutterBus bus = new RecordingShutterBus();
+            RecordingShutterBus bus = new();
             IShutterService service = CreateService(bus);
 
             Assert.IsTrue(service.RaiseAll(new MoveStep(10)).Failures[0].Code == ErrorCode.PositionUnknown);
@@ -318,7 +318,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void StateSignalledDuringAReading_IsNotReplacedByTheAnswer()
         {
-            RecordingShutterBus bus = new RecordingShutterBus
+            RecordingShutterBus bus = new()
             {
                 State = ShutterState.At(Position.Open, ShutterMovement.Stopped),
                 StateSignalledWhileReading = ShutterState.At(Position.Closed, ShutterMovement.Closing),
@@ -337,7 +337,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void OtherGroupOrders_AreSentAndComplete()
         {
-            RecordingShutterBus bus = new RecordingShutterBus();
+            RecordingShutterBus bus = new();
             IShutterService service = CreateService(bus);
 
             Assert.IsTrue(service.OpenAll().IsComplete);
@@ -350,13 +350,13 @@ namespace Shutters.Tests.Application
 
         private static IShutterService CreateService(IShutterBus bus, Position? favoritePosition = null)
         {
-            Calibration calibration = new Calibration(new CalibrationPoint[]
-            {
-                new CalibrationPoint(new Position(50), new Position(33)),
-            });
-            Shutter shutter = new Shutter(Id, "Salon", "", favoritePosition, calibration);
+            Calibration calibration = new(
+            [
+                new(new Position(50), new Position(33)),
+            ]);
+            Shutter shutter = new(Id, "Salon", "", favoritePosition, calibration);
 
-            return new ShutterService(new InMemoryShutterRepository(new Shutter[] { shutter }), bus);
+            return new ShutterService(new InMemoryShutterRepository([shutter]), bus);
         }
     }
 }

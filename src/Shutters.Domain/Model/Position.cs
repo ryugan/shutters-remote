@@ -8,8 +8,8 @@ namespace Shutters.Domain.Model
         public const int MinPercent = 0;
         public const int MaxPercent = 100;
 
-        public static readonly Position Closed = new Position(MinPercent);
-        public static readonly Position Open = new Position(MaxPercent);
+        public static readonly Position Closed = new(MinPercent);
+        public static readonly Position Open = new(MaxPercent);
 
         public Position(int percent)
         {

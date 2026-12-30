@@ -74,16 +74,16 @@ namespace Shutters.Tests.Domain
         {
             Assert.ThrowsException(typeof(ArgumentException), () => CreateCalibration(0, 10));
             Assert.ThrowsException(typeof(ArgumentException), () => CreateCalibration(50, 100));
-            Assert.ThrowsException(typeof(ArgumentException), () => new Calibration(new CalibrationPoint[]
-            {
-                new CalibrationPoint(new Position(60), new Position(40)),
-                new CalibrationPoint(new Position(50), new Position(45)),
-            }));
+            Assert.ThrowsException(typeof(ArgumentException), () => new Calibration(
+            [
+                new(new Position(60), new Position(40)),
+                new(new Position(50), new Position(45)),
+            ]));
         }
 
         private static Calibration CreateCalibration(int actual, int motor)
         {
-            return new Calibration(new CalibrationPoint[] { new CalibrationPoint(new Position(actual), new Position(motor)) });
+            return new Calibration([new(new Position(actual), new Position(motor))]);
         }
     }
 }

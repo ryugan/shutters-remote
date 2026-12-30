@@ -15,7 +15,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void ValidFile_LoadsEveryShutter()
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
             JsonShutterRepository repository = Load(
                 Entry(Address1, "Volet chambre 1", ",\"description\":\"Fenêtre côté jardin\"") + "," + Entry(Address2, "Volet salon"),
                 display);
@@ -47,7 +47,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void FavoritePosition_BeyondTheLimits_StopsAtTheLimit()
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
 
             Shutter[] shutters = Load(
                 Entry(Address1, "Bas", ",\"favoritePosition\":-10") + ","
@@ -104,7 +104,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Duplicates_AreAllRefusedAndNamed()
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
             Shutter[] shutters = Load(
                 Entry(Address1, "Chambre") + "," + Entry(Address1, "Salon") + "," + Entry(Address2, "Cuisine"),
                 display).GetAll();
@@ -130,7 +130,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Duplicates_IgnoreTheCaseOfTheAddress()
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
 
             Shutter[] shutters = Load(
                 Entry("0x00124B000000000A", "Chambre") + "," + Entry("0x00124b000000000a", "Salon"),
@@ -144,7 +144,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void MissingFile_LoadsNothingAndSaysIt()
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
 
             Assert.AreEqual(0, LoadText(null, display).GetAll().Length);
             Assert.AreEqual("Configuration absente : aucun volet chargé.\n", display.AllMessages);
@@ -187,7 +187,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void ByteOrderMark_IsAccepted()
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
 
             LoadText("\uFEFF{\"schemaVersion\":1,\"shutters\":[" + Entry(Address1, "Salon") + "]}", display);
 
@@ -198,7 +198,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void ExampleFile_IsValid()
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
 
             Shutter[] shutters = LoadText(ExampleConfiguration.Shutters, display).GetAll();
 
@@ -218,7 +218,7 @@ namespace Shutters.Tests.Infrastructure
 
         private static void AssertNothingIsLoaded(string text, string reason)
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
 
             Assert.AreEqual(0, LoadText(text, display).GetAll().Length, text);
             Assert.AreEqual(1, display.Count, text);
@@ -227,7 +227,7 @@ namespace Shutters.Tests.Infrastructure
 
         private static void AssertIsLoaded(string entry)
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
 
             Assert.AreEqual(1, Load(entry, display).GetAll().Length);
             Assert.AreEqual("", display.AllMessages);
@@ -235,7 +235,7 @@ namespace Shutters.Tests.Infrastructure
 
         private static void AssertSecondEntryIsRefused(string entry, string reason)
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
             Shutter[] shutters = Load(
                 Entry(Address1, "Premier") + "," + entry + "," + Entry("0x00124B0000000003", "Dernier"),
                 display).GetAll();

@@ -14,16 +14,16 @@ namespace Shutters.Tests.Application
     [TestClass]
     public class ShutterGroupServiceTests
     {
-        private static readonly ShutterId Bedroom = new ShutterId(1);
-        private static readonly ShutterId Office = new ShutterId(2);
-        private static readonly ShutterId Kitchen = new ShutterId(3);
+        private static readonly ShutterId Bedroom = new(1);
+        private static readonly ShutterId Office = new(2);
+        private static readonly ShutterId Kitchen = new(3);
 
         // Close, go to, open and stop reach the two shutters of the group. The kitchen, outside the group,
         // never moves. A full travel takes 20 s, so 7 s of opening adds 35 %.
         [TestMethod]
         public void Orders_MoveOnlyTheShuttersOfTheGroup()
         {
-            FakeClock clock = new FakeClock();
+            FakeClock clock = new();
             SimulatedShutterBus bus = CreateBus(clock);
             IShutterGroupService service = CreateService(bus);
 
@@ -48,7 +48,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void RaiseAndLower_MoveEachShutterFromItsOwnPosition()
         {
-            FakeClock clock = new FakeClock();
+            FakeClock clock = new();
             SimulatedShutterBus bus = CreateBus(clock);
             IShutterGroupService service = CreateService(bus);
             bus.Close(Bedroom);
@@ -68,7 +68,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void UnreachableShutter_IsReportedAndTheOthersMove()
         {
-            FakeClock clock = new FakeClock();
+            FakeClock clock = new();
             SimulatedShutterBus bus = CreateBus(clock);
             bus.SetReachable(Bedroom, false);
 
@@ -94,18 +94,18 @@ namespace Shutters.Tests.Application
 
         private static IShutterGroupService CreateService(IShutterBus bus)
         {
-            Shutter bedroom = new Shutter(Bedroom, "Bedroom");
-            Shutter office = new Shutter(Office, "Office");
+            Shutter bedroom = new(Bedroom, "Bedroom");
+            Shutter office = new(Office, "Office");
             IShutterRepository shutters = new InMemoryShutterRepository(
-                new Shutter[] { bedroom, office, new Shutter(Kitchen, "Kitchen") });
-            ShutterGroup group = new ShutterGroup("Upstairs", new Shutter[] { bedroom, office });
+                [bedroom, office, new(Kitchen, "Kitchen")]);
+            ShutterGroup group = new("Upstairs", [bedroom, office]);
 
             return new ShutterGroupService(new StubShutterGroupRepository(group), new ShutterService(shutters, bus));
         }
 
         private static SimulatedShutterBus CreateBus(FakeClock clock)
         {
-            ShutterId[] ids = new ShutterId[] { Bedroom, Office, Kitchen };
+            ShutterId[] ids = [Bedroom, Office, Kitchen];
             return new SimulatedShutterBus(
                 clock,
                 new SimulationOptions(ids, Position.Open, SimulationOptions.DefaultFullTravelTime));

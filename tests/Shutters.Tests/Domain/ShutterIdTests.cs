@@ -19,7 +19,7 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void Equals_ComparesAll64Bits()
         {
-            ShutterId id = new ShutterId(0x00124B0000000001);
+            ShutterId id = new(0x00124B0000000001);
 
             Assert.IsTrue(id.Equals(new ShutterId(0x00124B0000000001)));
             Assert.AreEqual(id.GetHashCode(), new ShutterId(0x00124B0000000001).GetHashCode());
@@ -49,8 +49,8 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void TryParse_RefusesMalformedAddresses()
         {
-            string?[] malformed = new string?[]
-            {
+            string?[] malformed =
+            [
                 null,
                 "",
                 "0x1234",
@@ -58,7 +58,7 @@ namespace Shutters.Tests.Domain
                 "0x00124B000000000G",
                 "0x00124B00000000011",
                 "0x0000000000000000",
-            };
+            ];
 
             foreach (string? address in malformed)
             {

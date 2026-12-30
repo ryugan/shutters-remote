@@ -16,7 +16,7 @@ namespace Shutters.Infrastructure.H2
         private readonly SerialPort _port;
 
         // One thread must not close the port while the other uses it.
-        private readonly object _lock = new object();
+        private readonly object _lock = new();
 
         public SerialByteLink(SerialLinkOptions options)
         {

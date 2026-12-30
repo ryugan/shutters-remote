@@ -13,7 +13,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void ValidGroup_IsLoadedWithItsShutters()
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
 
             ShutterGroup group = Load("{\"name\":\"Upstairs\",\"shutters\":[\"Bedroom\",\"Office\"]}", display)
                 .FindByName("Upstairs")!;
@@ -55,7 +55,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void DuplicatedNames_AreAllRefused()
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
 
             IShutterGroupRepository groups = Load(
                 "{\"name\":\"Up\",\"shutters\":[\"Office\"]},{\"name\":\"up\",\"shutters\":[\"Bedroom\"]}",
@@ -69,7 +69,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void MissingFile_MeansNoGroup()
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
 
             Assert.AreEqual(0, LoadText(null, display).GetAll().Length);
             Assert.AreEqual("", display.AllMessages);
@@ -104,7 +104,7 @@ namespace Shutters.Tests.Infrastructure
 
         private static void AssertNothingIsLoaded(string text, string reason)
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
 
             Assert.AreEqual(0, LoadText(text, display).GetAll().Length, text);
             Assert.AreEqual(1, display.Count, text);
@@ -115,7 +115,7 @@ namespace Shutters.Tests.Infrastructure
 
         private static void AssertIsRefused(string entry, string reason)
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
 
             IShutterGroupRepository groups = Load(entry + ",{\"name\":\"Valid\",\"shutters\":[\"Office\"]}", display);
 
@@ -132,11 +132,11 @@ namespace Shutters.Tests.Infrastructure
 
         private static IShutterGroupRepository LoadText(string? text, RecordingStatusDisplay display)
         {
-            IShutterRepository shutters = new InMemoryShutterRepository(new Shutter[]
-            {
-                new Shutter(new ShutterId(1), "Bedroom"),
-                new Shutter(new ShutterId(2), "Office"),
-            });
+            IShutterRepository shutters = new InMemoryShutterRepository(
+            [
+                new(new ShutterId(1), "Bedroom"),
+                new(new ShutterId(2), "Office"),
+            ]);
 
             return new JsonShutterGroupRepository(new StubConfigurationSource(text), shutters, display);
         }

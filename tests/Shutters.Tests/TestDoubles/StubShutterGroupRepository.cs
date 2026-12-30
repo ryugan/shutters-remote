@@ -14,7 +14,7 @@ namespace Shutters.Tests.TestDoubles
 
         public ShutterGroup[] GetAll()
         {
-            return new ShutterGroup[] { _group };
+            return [_group];
         }
 
         public ShutterGroup? FindByName(string name)

@@ -23,7 +23,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Reader_GivesTheContentOfACorrectFrame()
         {
-            H2FrameReader reader = new H2FrameReader();
+            H2FrameReader reader = new();
 
             Assert.AreEqual("BOOT|", Read(reader, "$BOOT*312B\n"));
             Assert.AreEqual("BOOT|", Read(reader, "$BOOT*312B\r\n"));
@@ -35,7 +35,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Reader_JoinsAFrameReceivedInPieces()
         {
-            H2FrameReader reader = new H2FrameReader();
+            H2FrameReader reader = new();
 
             Assert.AreEqual("", Read(reader, "$BO"));
             Assert.AreEqual("BOOT|", Read(reader, "OT*312B\n"));
@@ -46,7 +46,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Reader_SkipsTheNoiseBeforeAFrame()
         {
-            H2FrameReader reader = new H2FrameReader();
+            H2FrameReader reader = new();
             string noise = "";
 
             for (int i = 0; i < 100; i++)
@@ -62,8 +62,8 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Reader_DropsDamagedFramesAndCountsThem()
         {
-            string[] damaged = new string[]
-            {
+            string[] damaged =
+            [
                 "$BOOT*312C\n",
                 "$BOOS*312B\n",
                 "$BOOT*312b\n",
@@ -73,8 +73,8 @@ namespace Shutters.Tests.Infrastructure
                 "$*FFFF\n",
                 "$BOOT*312B0\n",
                 "$BO\u0001T*312B\n",
-            };
-            H2FrameReader reader = new H2FrameReader();
+            ];
+            H2FrameReader reader = new();
 
             for (int i = 0; i < damaged.Length; i++)
             {
@@ -87,8 +87,8 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Reader_AcceptsSixtyFourBytesAndNoMore()
         {
-            H2FrameReader reader = new H2FrameReader();
-            string longest = new string('A', 57);
+            H2FrameReader reader = new();
+            string longest = new('A', 57);
 
             Assert.AreEqual(64, H2Frame.Encode(longest).Length);
             Assert.AreEqual(longest + "|", Read(reader, H2Frame.Encode(longest)));

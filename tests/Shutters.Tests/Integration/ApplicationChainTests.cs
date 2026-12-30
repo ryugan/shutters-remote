@@ -16,14 +16,14 @@ namespace Shutters.Tests.Integration
     {
         private const string FrenchSettings = "{\"schemaVersion\":1,\"language\":\"fr\"}";
 
-        private static readonly ShutterId Bedroom = new ShutterId(0x00124B0000000001);
+        private static readonly ShutterId Bedroom = new(0x00124B0000000001);
 
         // "Good night": the scenario of the file reaches every shutter, then the module reports the end of the move
         // and the application knows that the bedroom is closed.
         [TestMethod]
         public void Scenario_GoesFromTheFileToTheModuleAndBack()
         {
-            FakeH2 module = new FakeH2();
+            FakeH2 module = new();
 
             using (InstalledBox box = Install(module, null))
             {
@@ -43,7 +43,7 @@ namespace Shutters.Tests.Integration
         [TestMethod]
         public void RelativeMove_ReadsThePositionThenSendsTheNewOne()
         {
-            FakeH2 module = new FakeH2 { Value = "50 S" };
+            FakeH2 module = new() { Value = "50 S" };
 
             using (InstalledBox box = Install(module, null))
             {
@@ -57,7 +57,7 @@ namespace Shutters.Tests.Integration
         [TestMethod]
         public void StuckRadio_IsExplainedInTheLanguageOfTheSettings()
         {
-            FakeH2 module = new FakeH2();
+            FakeH2 module = new();
 
             using (InstalledBox box = Install(module, FrenchSettings))
             {
@@ -75,7 +75,7 @@ namespace Shutters.Tests.Integration
         [TestMethod]
         public void ModuleLostThenBack_IsExplainedThenWorksAgain()
         {
-            FakeH2 module = new FakeH2();
+            FakeH2 module = new();
 
             using (InstalledBox box = Install(module, FrenchSettings))
             {
@@ -95,9 +95,9 @@ namespace Shutters.Tests.Integration
         [TestMethod]
         public void WithoutAnyFile_StartsAndExplainsInEnglish()
         {
-            FakeH2 module = new FakeH2();
+            FakeH2 module = new();
 
-            using (InstalledBox box = new InstalledBox(module, null, null, null, null))
+            using (InstalledBox box = new(module, null, null, null, null))
             {
                 WaitUntil(() => module.HelloCount == 1);
                 Assert.IsTrue(box.Shutters.CloseAll().IsComplete);
@@ -119,7 +119,7 @@ namespace Shutters.Tests.Integration
         /// <summary>The delivered example files, once the module has answered the first readings.</summary>
         private static InstalledBox Install(FakeH2 module, string? settings)
         {
-            InstalledBox box = new InstalledBox(
+            InstalledBox box = new(
                 module,
                 ExampleConfiguration.Shutters,
                 ExampleConfiguration.Groups,

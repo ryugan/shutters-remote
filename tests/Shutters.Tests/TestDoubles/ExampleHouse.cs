@@ -11,7 +11,7 @@ namespace Shutters.Tests.TestDoubles
     /// <summary>The three delivered example files, connected to simulated shutters that all start at 50 %.</summary>
     public class ExampleHouse
     {
-        private readonly FakeClock _clock = new FakeClock();
+        private readonly FakeClock _clock = new();
         private readonly Shutter[] _shutters;
         private readonly SimulatedShutterBus _simulator;
 

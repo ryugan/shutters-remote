@@ -47,7 +47,7 @@ namespace Shutters.Infrastructure
             // These are optional: no file is not a mistake.
             if (text == null)
             {
-                return new ShutterGroup[0];
+                return [];
             }
 
             string? listError = ConfigurationText.TryReadList(text, "groups", out ArrayList? entries);
@@ -55,7 +55,7 @@ namespace Shutters.Infrastructure
             if (entries == null)
             {
                 _display.ShowMessage("Groupes illisibles, aucun groupe chargé : " + listError + ".");
-                return new ShutterGroup[0];
+                return [];
             }
 
             ShutterGroup[] groups = new ShutterGroup[entries.Count];
@@ -85,7 +85,7 @@ namespace Shutters.Infrastructure
         {
             group = null;
 
-            if (!(entries[index] is Hashtable fields))
+            if (entries[index] is not Hashtable fields)
             {
                 return "ce n'est pas un objet JSON";
             }
@@ -103,7 +103,7 @@ namespace Shutters.Infrastructure
                 return "nom en double";
             }
 
-            if (!(fields["shutters"] is ArrayList names) || names.Count == 0)
+            if (fields["shutters"] is not ArrayList names || names.Count == 0)
             {
                 return "la liste « shutters » est absente ou vide";
             }

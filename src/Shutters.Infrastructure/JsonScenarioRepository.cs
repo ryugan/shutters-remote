@@ -55,7 +55,7 @@ namespace Shutters.Infrastructure
             // These are optional: no file is not a mistake.
             if (text == null)
             {
-                return new Scenario[0];
+                return [];
             }
 
             string? listError = ConfigurationText.TryReadList(text, "scenarios", out ArrayList? entries);
@@ -63,7 +63,7 @@ namespace Shutters.Infrastructure
             if (entries == null)
             {
                 _display.ShowMessage("Scénarios illisibles, aucun scénario chargé : " + listError + ".");
-                return new Scenario[0];
+                return [];
             }
 
             Scenario[] scenarios = new Scenario[entries.Count];
@@ -93,7 +93,7 @@ namespace Shutters.Infrastructure
         {
             scenario = null;
 
-            if (!(entries[index] is Hashtable fields))
+            if (entries[index] is not Hashtable fields)
             {
                 return "ce n'est pas un objet JSON";
             }
@@ -111,7 +111,7 @@ namespace Shutters.Infrastructure
                 return "nom en double";
             }
 
-            if (!(fields["actions"] is ArrayList items) || items.Count == 0)
+            if (fields["actions"] is not ArrayList items || items.Count == 0)
             {
                 return "la liste « actions » est absente ou vide";
             }
@@ -138,7 +138,7 @@ namespace Shutters.Infrastructure
         {
             action = null;
 
-            if (!(item is Hashtable fields))
+            if (item is not Hashtable fields)
             {
                 return "ce n'est pas un objet JSON";
             }
@@ -210,7 +210,7 @@ namespace Shutters.Infrastructure
             }
 
             Shutter? shutter = _shutters.FindByName(name);
-            targets = shutter != null ? new Shutter[] { shutter } : _groups.FindByName(name)?.Shutters;
+            targets = shutter != null ? [shutter] : _groups.FindByName(name)?.Shutters;
 
             return targets != null;
         }

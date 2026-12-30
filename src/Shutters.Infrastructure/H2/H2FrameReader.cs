@@ -70,7 +70,7 @@ namespace Shutters.Infrastructure.H2
                 return null;
             }
 
-            string content = new string(_line, 0, contentLength);
+            string content = new(_line, 0, contentLength);
 
             return new string(_line, contentLength + 1, CrcLength) == H2Frame.ComputeCrc(content) ? content : null;
         }

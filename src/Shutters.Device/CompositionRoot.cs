@@ -19,7 +19,7 @@ namespace Shutters.Device
 
         public static ServiceProvider CreateSimulation()
         {
-            DebugStatusDisplay display = new DebugStatusDisplay();
+            DebugStatusDisplay display = new();
             display.ShowMessage("MODE SIMULATION : aucun vrai volet n'est piloté.");
             IShutterRepository repository = ReadShutters(display);
 
@@ -43,7 +43,7 @@ namespace Shutters.Device
         public static ServiceProvider CreateWithModule(IByteLink link, H2LinkOptions options, IStatusDisplay display)
         {
             IShutterRepository repository = ReadShutters(display);
-            UartShutterBus bus = new UartShutterBus(link, repository, display, options);
+            UartShutterBus bus = new(link, repository, display, options);
             ServiceProvider services = CreateApplication(repository, display)
                 .AddSingleton(typeof(IShutterBus), bus)
                 .BuildServiceProvider();

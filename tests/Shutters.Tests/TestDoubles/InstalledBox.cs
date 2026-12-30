@@ -15,20 +15,20 @@ namespace Shutters.Tests.TestDoubles
     /// </summary>
     public sealed class InstalledBox : IDisposable
     {
-        private static readonly string[] Paths = new string[]
-        {
+        private static readonly string[] Paths =
+        [
             @"I:\shutters.json",
             @"I:\groups.json",
             @"I:\scenarios.json",
             @"I:\settings.json",
-        };
+        ];
 
         private readonly ServiceProvider _services;
 
         /// <summary>A null content means that the file does not exist.</summary>
         public InstalledBox(FakeH2 module, string? shutters, string? groups, string? scenarios, string? settings)
         {
-            string?[] contents = new string?[] { shutters, groups, scenarios, settings };
+            string?[] contents = [shutters, groups, scenarios, settings];
 
             foreach (string path in Paths)
             {

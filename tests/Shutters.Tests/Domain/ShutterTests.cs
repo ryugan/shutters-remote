@@ -11,7 +11,7 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void OptionalValues_HaveNeutralDefaults()
         {
-            Shutter shutter = new Shutter(new ShutterId(1), "Volet salon");
+            Shutter shutter = new(new ShutterId(1), "Volet salon");
 
             Assert.AreEqual("Volet salon", shutter.Name);
             Assert.AreEqual("", shutter.Description);

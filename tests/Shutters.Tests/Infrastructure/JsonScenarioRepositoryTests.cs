@@ -14,7 +14,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void ValidScenario_ResolvesEveryKindOfTarget()
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
 
             ScenarioAction[] actions = Load(
                 "{\"name\":\"Test\",\"actions\":["
@@ -90,7 +90,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void NumberBeyondTheLimits_StopsAtTheLimit()
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
 
             ScenarioAction[] actions = Load(
                 "{\"name\":\"Test\",\"actions\":["
@@ -116,7 +116,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void DuplicatedNames_AreAllRefused()
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
             const string Actions = "\"actions\":[{\"target\":\"*\",\"do\":\"open\"}]}";
 
             IScenarioRepository scenarios = Load("{\"name\":\"Up\"," + Actions + ",{\"name\":\"up\"," + Actions, display);
@@ -129,7 +129,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void MissingFile_MeansNoScenario()
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
 
             Assert.AreEqual(0, LoadText(null, display).GetAll().Length);
             Assert.AreEqual("", display.AllMessages);
@@ -174,7 +174,7 @@ namespace Shutters.Tests.Infrastructure
 
         private static void AssertNothingIsLoaded(string text, string reason)
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
 
             Assert.AreEqual(0, LoadText(text, display).GetAll().Length, text);
             Assert.AreEqual(1, display.Count, text);
@@ -192,7 +192,7 @@ namespace Shutters.Tests.Infrastructure
 
         private static void AssertIsRefused(string entry, string reason)
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
 
             Scenario[] scenarios = Load(
                 entry + ",{\"name\":\"Valid\",\"actions\":[{\"target\":\"*\",\"do\":\"open\"}]}",
@@ -211,11 +211,11 @@ namespace Shutters.Tests.Infrastructure
 
         private static IScenarioRepository LoadText(string? text, RecordingStatusDisplay display)
         {
-            Shutter bedroom = new Shutter(new ShutterId(1), "Bedroom");
-            Shutter office = new Shutter(new ShutterId(2), "Office", "", new Position(40));
+            Shutter bedroom = new(new ShutterId(1), "Bedroom");
+            Shutter office = new(new ShutterId(2), "Office", "", new Position(40));
             IShutterRepository shutters = new InMemoryShutterRepository(
-                new Shutter[] { bedroom, office, new Shutter(new ShutterId(3), "Kitchen") });
-            ShutterGroup upstairs = new ShutterGroup("Upstairs", new Shutter[] { bedroom, office });
+                [bedroom, office, new(new ShutterId(3), "Kitchen")]);
+            ShutterGroup upstairs = new("Upstairs", [bedroom, office]);
 
             return new JsonScenarioRepository(
                 new StubConfigurationSource(text),

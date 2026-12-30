@@ -10,14 +10,14 @@ namespace Shutters.Tests.Simulation
     [TestClass]
     public class SimulatedShutterBusTests
     {
-        private static readonly ShutterId Id = new ShutterId(1);
+        private static readonly ShutterId Id = new(1);
 
         // Going down: the simulated shutter moves at a steady speed (100 % in 20 s, so 25 % in 5 s), then
         // stops exactly at the requested position.
         [TestMethod]
         public void GoTo_FromEightyToThirty_StopsAtThirty()
         {
-            FakeClock clock = new FakeClock();
+            FakeClock clock = new();
             SimulatedShutterBus bus = CreateBus(clock, 80);
 
             bus.GoTo(Id, new Position(30));
@@ -32,7 +32,7 @@ namespace Shutters.Tests.Simulation
         [TestMethod]
         public void GoTo_FromThirtyToEighty_StopsAtEighty()
         {
-            FakeClock clock = new FakeClock();
+            FakeClock clock = new();
             SimulatedShutterBus bus = CreateBus(clock, 30);
 
             bus.GoTo(Id, new Position(80));
@@ -47,7 +47,7 @@ namespace Shutters.Tests.Simulation
         [TestMethod]
         public void OpenAndClose_ReachTheBounds()
         {
-            FakeClock clock = new FakeClock();
+            FakeClock clock = new();
             SimulatedShutterBus bus = CreateBus(clock, 50);
 
             bus.Open(Id);
@@ -69,7 +69,7 @@ namespace Shutters.Tests.Simulation
         [TestMethod]
         public void Stop_WhileMoving_KeepsTheIntermediatePosition()
         {
-            FakeClock clock = new FakeClock();
+            FakeClock clock = new();
             SimulatedShutterBus bus = CreateBus(clock, 0);
 
             bus.Open(Id);
@@ -85,7 +85,7 @@ namespace Shutters.Tests.Simulation
         [TestMethod]
         public void NewOrder_WhileMoving_ReplacesThePreviousOne()
         {
-            FakeClock clock = new FakeClock();
+            FakeClock clock = new();
             SimulatedShutterBus bus = CreateBus(clock, 0);
 
             bus.Open(Id);
@@ -102,9 +102,9 @@ namespace Shutters.Tests.Simulation
         [TestMethod]
         public void Move_SignalsTheStartAndTheEndOnlyOnce()
         {
-            FakeClock clock = new FakeClock();
+            FakeClock clock = new();
             SimulatedShutterBus bus = CreateBus(clock, 80);
-            StateChangeRecorder recorder = new StateChangeRecorder(bus);
+            StateChangeRecorder recorder = new(bus);
 
             bus.GoTo(Id, new Position(30));
             Assert.AreEqual(1, recorder.Count);
@@ -124,7 +124,7 @@ namespace Shutters.Tests.Simulation
         public void GoTo_CurrentPosition_DoesNotMove()
         {
             SimulatedShutterBus bus = CreateBus(new FakeClock(), 30);
-            StateChangeRecorder recorder = new StateChangeRecorder(bus);
+            StateChangeRecorder recorder = new(bus);
 
             bus.GoTo(Id, new Position(30));
 
@@ -136,9 +136,9 @@ namespace Shutters.Tests.Simulation
         [TestMethod]
         public void GoTo_PositionCrossedWhileMoving_StopsThere()
         {
-            FakeClock clock = new FakeClock();
+            FakeClock clock = new();
             SimulatedShutterBus bus = CreateBus(clock, 80);
-            StateChangeRecorder recorder = new StateChangeRecorder(bus);
+            StateChangeRecorder recorder = new(bus);
 
             bus.GoTo(Id, new Position(30));
             clock.AdvanceSeconds(6);
@@ -152,9 +152,9 @@ namespace Shutters.Tests.Simulation
         [TestMethod]
         public void Stop_SignalsOnlyARealStop()
         {
-            FakeClock clock = new FakeClock();
+            FakeClock clock = new();
             SimulatedShutterBus bus = CreateBus(clock, 0);
-            StateChangeRecorder recorder = new StateChangeRecorder(bus);
+            StateChangeRecorder recorder = new(bus);
 
             bus.Stop(Id);
             Assert.AreEqual(0, recorder.Count);
@@ -169,9 +169,9 @@ namespace Shutters.Tests.Simulation
         [TestMethod]
         public void WallRemote_MovesTheShutterAndSignalsIt()
         {
-            FakeClock clock = new FakeClock();
+            FakeClock clock = new();
             SimulatedShutterBus bus = CreateBus(clock, 0);
-            StateChangeRecorder recorder = new StateChangeRecorder(bus);
+            StateChangeRecorder recorder = new(bus);
 
             bus.PressWallRemote(Id, WallRemoteButton.Up);
             clock.AdvanceSeconds(10);
@@ -205,9 +205,9 @@ namespace Shutters.Tests.Simulation
         [TestMethod]
         public void UnreachableShutter_StillObeysTheWallRemoteSilently()
         {
-            FakeClock clock = new FakeClock();
+            FakeClock clock = new();
             SimulatedShutterBus bus = CreateBus(clock, 0);
-            StateChangeRecorder recorder = new StateChangeRecorder(bus);
+            StateChangeRecorder recorder = new(bus);
 
             bus.SetReachable(Id, false);
             bus.PressWallRemote(Id, WallRemoteButton.Up);
@@ -221,7 +221,7 @@ namespace Shutters.Tests.Simulation
 
         private static SimulatedShutterBus CreateBus(FakeClock clock, int percent)
         {
-            ShutterId[] ids = new ShutterId[] { Id };
+            ShutterId[] ids = [Id];
             return new SimulatedShutterBus(clock, new SimulationOptions(ids, new Position(percent), TimeSpan.FromSeconds(20)));
         }
 

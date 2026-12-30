@@ -44,7 +44,7 @@ namespace Shutters.Infrastructure
                 return "JSON invalide";
             }
 
-            if (!(parsed["schemaVersion"] is int version) || version != SupportedSchemaVersion)
+            if (parsed["schemaVersion"] is not int version || version != SupportedSchemaVersion)
             {
                 return "schemaVersion absent ou non pris en charge, attendu " + SupportedSchemaVersion.ToString();
             }

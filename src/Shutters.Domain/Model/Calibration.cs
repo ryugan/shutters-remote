@@ -5,7 +5,7 @@ namespace Shutters.Domain.Model
     /// <summary>Converts between the real opening and the motor position, by interpolation between measured points.</summary>
     public sealed class Calibration
     {
-        public static readonly Calibration Neutral = new Calibration(new CalibrationPoint[0]);
+        public static readonly Calibration Neutral = new([]);
 
         private readonly int[] _actual;
         private readonly int[] _motor;

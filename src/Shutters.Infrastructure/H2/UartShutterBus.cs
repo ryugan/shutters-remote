@@ -27,12 +27,12 @@ namespace Shutters.Infrastructure.H2
         private readonly bool[] _isUnreachable;
 
         // One request at a time: held from the sending to the answer.
-        private readonly object _requestLock = new object();
-        private readonly AutoResetEvent _replied = new AutoResetEvent(false);
-        private readonly AutoResetEvent _wake = new AutoResetEvent(false);
+        private readonly object _requestLock = new();
+        private readonly AutoResetEvent _replied = new(false);
+        private readonly AutoResetEvent _wake = new(false);
 
         // Protects the fields below, shared by the threads. Never held while waiting.
-        private readonly object _stateLock = new object();
+        private readonly object _stateLock = new();
         private H2Request? _pending;
         private bool _isReady;
         private bool _hasNetwork;
@@ -243,7 +243,7 @@ namespace Shutters.Infrastructure.H2
         private H2Request Send(string type, string replyType, string arguments, ShutterId? id, int timeout)
         {
             _lastNumber = _lastNumber == MaxRequestNumber ? 1 : _lastNumber + 1;
-            H2Request request = new H2Request(_lastNumber, replyType, id);
+            H2Request request = new(_lastNumber, replyType, id);
 
             lock (_stateLock)
             {
@@ -337,7 +337,7 @@ namespace Shutters.Infrastructure.H2
 
         private void ReadLink()
         {
-            H2FrameReader reader = new H2FrameReader();
+            H2FrameReader reader = new();
             byte[] buffer = new byte[H2Frame.MaxLength];
             int meaninglessCount = 0;
             int reportedCount = 0;

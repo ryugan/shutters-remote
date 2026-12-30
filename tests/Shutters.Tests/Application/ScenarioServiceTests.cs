@@ -15,15 +15,15 @@ namespace Shutters.Tests.Application
     [TestClass]
     public class ScenarioServiceTests
     {
-        private static readonly ShutterId Bedroom = new ShutterId(1);
-        private static readonly ShutterId LivingRoom = new ShutterId(2);
-        private static readonly ShutterId Kitchen = new ShutterId(3);
+        private static readonly ShutterId Bedroom = new(1);
+        private static readonly ShutterId LivingRoom = new(2);
+        private static readonly ShutterId Kitchen = new(3);
 
         // An action without a target, written "*" in the file, closes every shutter of the house.
         [TestMethod]
         public void Run_WithoutTarget_ActsOnEveryShutter()
         {
-            FakeClock clock = new FakeClock();
+            FakeClock clock = new();
             SimulatedShutterBus bus = CreateBus(clock);
 
             GroupCommandResultDto result = Run(bus, new ScenarioAction(ScenarioActionType.Close));
@@ -39,9 +39,9 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void Run_LastActionOfAShutterWins()
         {
-            FakeClock clock = new FakeClock();
+            FakeClock clock = new();
             SimulatedShutterBus bus = CreateBus(clock);
-            StateChangeRecorder recorder = new StateChangeRecorder(bus);
+            StateChangeRecorder recorder = new(bus);
 
             GroupCommandResultDto result = Run(
                 bus,
@@ -58,7 +58,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void Run_RaiseAndLower_MoveFromTheCurrentPosition()
         {
-            FakeClock clock = new FakeClock();
+            FakeClock clock = new();
             SimulatedShutterBus bus = CreateBus(clock);
 
             GroupCommandResultDto result = Run(
@@ -76,7 +76,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void Run_ForOneShutter_LeavesTheOthersAlone()
         {
-            FakeClock clock = new FakeClock();
+            FakeClock clock = new();
             SimulatedShutterBus bus = CreateBus(clock);
 
             GroupCommandResultDto result = Run(bus, new ScenarioAction(ScenarioActionType.Close, Only(Kitchen)));
@@ -91,7 +91,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void Run_FavoriteOfEveryShutter_SkipsThoseWithoutOne()
         {
-            FakeClock clock = new FakeClock();
+            FakeClock clock = new();
             SimulatedShutterBus bus = CreateBus(clock);
 
             GroupCommandResultDto result = Run(bus, new ScenarioAction(ScenarioActionType.GoToFavorite));
@@ -106,7 +106,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void Run_ReportsTheUnreachableShutterAndMovesTheOthers()
         {
-            FakeClock clock = new FakeClock();
+            FakeClock clock = new();
             SimulatedShutterBus bus = CreateBus(clock);
             bus.SetReachable(LivingRoom, false);
 
@@ -125,7 +125,7 @@ namespace Shutters.Tests.Application
         {
             IScenarioService service = CreateService(
                 CreateBus(new FakeClock()),
-                new ScenarioAction[] { new ScenarioAction(ScenarioActionType.Close) });
+                [new(ScenarioActionType.Close)]);
 
             Assert.ThrowsException(typeof(ScenarioNotFoundException), () => service.Run("Unknown"));
             Assert.ThrowsException(typeof(ScenarioNotFoundException), () => service.Run(""));
@@ -134,7 +134,7 @@ namespace Shutters.Tests.Application
 
         private static Shutter[] Only(ShutterId id)
         {
-            return new Shutter[] { new Shutter(id, "Target") };
+            return [new(id, "Target")];
         }
 
         private static GroupCommandResultDto Run(IShutterBus bus, params ScenarioAction[] actions)
@@ -144,12 +144,12 @@ namespace Shutters.Tests.Application
 
         private static IScenarioService CreateService(IShutterBus bus, ScenarioAction[] actions)
         {
-            IShutterRepository shutters = new InMemoryShutterRepository(new Shutter[]
-            {
-                new Shutter(Bedroom, "Bedroom"),
-                new Shutter(LivingRoom, "Living room", "", new Position(40)),
-                new Shutter(Kitchen, "Kitchen"),
-            });
+            IShutterRepository shutters = new InMemoryShutterRepository(
+            [
+                new(Bedroom, "Bedroom"),
+                new(LivingRoom, "Living room", "", new Position(40)),
+                new(Kitchen, "Kitchen"),
+            ]);
 
             return new ScenarioService(
                 new StubScenarioRepository(new Scenario("Test", actions)),
@@ -159,7 +159,7 @@ namespace Shutters.Tests.Application
 
         private static SimulatedShutterBus CreateBus(FakeClock clock)
         {
-            ShutterId[] ids = new ShutterId[] { Bedroom, LivingRoom, Kitchen };
+            ShutterId[] ids = [Bedroom, LivingRoom, Kitchen];
             return new SimulatedShutterBus(clock, new SimulationOptions(ids, new Position(50), TimeSpan.FromSeconds(20)));
         }
 

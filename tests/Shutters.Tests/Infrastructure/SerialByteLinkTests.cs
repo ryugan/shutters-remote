@@ -16,7 +16,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void PortThatCannotOpen_FailsAtEachCallAndIsTriedAgain()
         {
-            SerialByteLink link = new SerialByteLink(new SerialLinkOptions("COM2"));
+            SerialByteLink link = new(new SerialLinkOptions("COM2"));
 
             Assert.ThrowsException(typeof(NotImplementedException), () => link.Read(new byte[1]));
             Assert.ThrowsException(typeof(NotImplementedException), () => link.Write(new byte[1]));

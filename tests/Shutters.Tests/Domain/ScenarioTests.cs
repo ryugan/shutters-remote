@@ -11,17 +11,17 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void Scenario_RefusesAnEmptyNameOrNoAction()
         {
-            ScenarioAction[] actions = new ScenarioAction[] { new ScenarioAction(ScenarioActionType.Close) };
+            ScenarioAction[] actions = [new(ScenarioActionType.Close)];
 
             Assert.ThrowsException(typeof(ArgumentException), () => new Scenario(" ", actions));
-            Assert.ThrowsException(typeof(ArgumentException), () => new Scenario("Test", new ScenarioAction[0]));
+            Assert.ThrowsException(typeof(ArgumentException), () => new Scenario("Test", []));
         }
 
         // "Raise" and "lower" need to know by how much, and the other actions have no use for it.
         [TestMethod]
         public void Action_HasAStepOnlyWhenItRaisesOrLowers()
         {
-            MoveStep step = new MoveStep(10);
+            MoveStep step = new(10);
 
             Assert.ThrowsException(typeof(ArgumentException), () => new ScenarioAction(ScenarioActionType.Raise));
             Assert.ThrowsException(typeof(ArgumentException), () => new ScenarioAction(ScenarioActionType.Lower));

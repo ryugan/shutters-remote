@@ -19,20 +19,20 @@ namespace Shutters.Tests.Infrastructure
         private const string Address1 = "00124B0000000001";
         private const int ReplyTimeout = 300;
 
-        private static readonly ShutterId Bedroom = new ShutterId(0x00124B0000000001);
-        private static readonly ShutterId Office = new ShutterId(0x00124B0000000002);
-        private static readonly ShutterId Kitchen = new ShutterId(0x00124B0000000003);
+        private static readonly ShutterId Bedroom = new(0x00124B0000000001);
+        private static readonly ShutterId Office = new(0x00124B0000000002);
+        private static readonly ShutterId Kitchen = new(0x00124B0000000003);
 
         // At startup the box says hello, then asks each configured shutter for its state, and signals the answers.
         [TestMethod]
         public void Start_SaysHelloThenReadsEveryShutter()
         {
-            FakeH2 module = new FakeH2();
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            FakeH2 module = new();
+            RecordingStatusDisplay display = new();
 
             using (UartShutterBus bus = CreateBus(module, display))
             {
-                StateChangeRecorder recorder = new StateChangeRecorder(bus);
+                StateChangeRecorder recorder = new(bus);
                 bus.Start();
                 WaitUntil(() => recorder.Count == 3, "3 states");
 
@@ -47,7 +47,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Orders_AreWrittenAsTheProtocolSays()
         {
-            FakeH2 module = new FakeH2();
+            FakeH2 module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -66,7 +66,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void ReadState_TranslatesThePositionAndTheMovement()
         {
-            FakeH2 module = new FakeH2();
+            FakeH2 module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -87,7 +87,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Errors_BecomeCauses()
         {
-            FakeH2 module = new FakeH2();
+            FakeH2 module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -112,8 +112,8 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void MuteModule_FailsAtOnceAndRecoversByItself()
         {
-            FakeH2 module = new FakeH2 { IsMute = true };
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            FakeH2 module = new() { IsMute = true };
+            RecordingStatusDisplay display = new();
 
             using (UartShutterBus bus = CreateBus(module, display))
             {
@@ -137,7 +137,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void LostReply_FailsOneShutterAndTheGroupGoesOn()
         {
-            FakeH2 module = new FakeH2();
+            FakeH2 module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -159,7 +159,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void ModuleLostDuringAGroup_WaitsOnlyOnce()
         {
-            FakeH2 module = new FakeH2();
+            FakeH2 module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -181,7 +181,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Boot_StartsTheDialogueAgain()
         {
-            FakeH2 module = new FakeH2();
+            FakeH2 module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -197,7 +197,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void BootDuringAnOrder_FailsItAtOnce()
         {
-            FakeH2 module = new FakeH2();
+            FakeH2 module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -216,8 +216,8 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void AnotherVersion_ReceivesNoOrder()
         {
-            FakeH2 module = new FakeH2 { Version = "2" };
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            FakeH2 module = new() { Version = "2" };
+            RecordingStatusDisplay display = new();
 
             using (UartShutterBus bus = CreateBus(module, display))
             {
@@ -235,7 +235,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Retries_KeepAPauseBetweenThem()
         {
-            FakeH2 module = new FakeH2 { Version = "2" };
+            FakeH2 module = new() { Version = "2" };
 
             using (UartShutterBus bus = CreateBus(module, new RecordingStatusDisplay()))
             {
@@ -252,7 +252,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void HelloAfterALostReply_ReadsTheShuttersAgain()
         {
-            FakeH2 module = new FakeH2();
+            FakeH2 module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -266,8 +266,8 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Network_IsAwaitedBeforeReadingTheShutters()
         {
-            FakeH2 module = new FakeH2 { Network = "-" };
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            FakeH2 module = new() { Network = "-" };
+            RecordingStatusDisplay display = new();
 
             using (UartShutterBus bus = CreateBus(module, display))
             {
@@ -291,7 +291,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void State_IsSignalledWithoutAnyRequest()
         {
-            FakeH2 module = new FakeH2();
+            FakeH2 module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -310,10 +310,10 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void MeaninglessFrames_AreIgnored()
         {
-            FakeH2 module = new FakeH2();
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
-            string[] frames = new string[]
-            {
+            FakeH2 module = new();
+            RecordingStatusDisplay display = new();
+            string[] frames =
+            [
                 "STATE " + Address1 + " 101 S",
                 "STATE " + Address1 + " 255 S",
                 "STATE " + Address1 + " -1 S",
@@ -328,11 +328,11 @@ namespace Shutters.Tests.Infrastructure
                 "OK 0",
                 "OK 256",
                 "VALUE x 50 S",
-            };
+            ];
 
             using (UartShutterBus bus = StartBus(module, display))
             {
-                StateChangeRecorder recorder = new StateChangeRecorder(bus);
+                StateChangeRecorder recorder = new(bus);
 
                 foreach (string frame in frames)
                 {
@@ -354,7 +354,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void LateReply_IsNotTakenForTheNextOne()
         {
-            FakeH2 module = new FakeH2();
+            FakeH2 module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -370,7 +370,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void StateRightAfterAReading_Wins()
         {
-            FakeH2 module = new FakeH2();
+            FakeH2 module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -391,7 +391,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void EveryShutterUnreachable_IsReportedAsACommonCause()
         {
-            FakeH2 module = new FakeH2();
+            FakeH2 module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -415,11 +415,11 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void AnyWordFromAShutter_ProvesThatTheRadioWorks()
         {
-            FakeH2 module = new FakeH2();
+            FakeH2 module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
-                StateChangeRecorder recorder = new StateChangeRecorder(bus);
+                StateChangeRecorder recorder = new(bus);
 
                 FailTwoShutters(bus, module);
                 module.Error = "REFUSED 87";
@@ -445,7 +445,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void FirstReadings_DoNotCountAsUnreachable()
         {
-            FakeH2 module = new FakeH2 { Error = "UNREACH" };
+            FakeH2 module = new() { Error = "UNREACH" };
 
             using (UartShutterBus bus = CreateBus(module, new RecordingStatusDisplay()))
             {
@@ -462,13 +462,13 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void TwoThreads_NeverSendTwoRequestsAtOnce()
         {
-            FakeH2 module = new FakeH2();
+            FakeH2 module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
                 module.LostReplies = 1;
-                Thread first = new Thread(() => bus.Open(Bedroom));
-                Thread second = new Thread(() => bus.Open(Office));
+                Thread first = new(() => bus.Open(Bedroom));
+                Thread second = new(() => bus.Open(Office));
                 first.Start();
                 WaitUntil(() => module.OrderCount == 1, "the first order");
                 second.Start();
@@ -487,7 +487,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void RequestNumbers_StartAgainAfter255()
         {
-            FakeH2 module = new FakeH2();
+            FakeH2 module = new();
 
             using (UartShutterBus bus = StartBus(module))
             {
@@ -506,8 +506,8 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void BrokenLink_FailsThenRecovers()
         {
-            FakeH2 module = new FakeH2();
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            FakeH2 module = new();
+            RecordingStatusDisplay display = new();
 
             using (UartShutterBus bus = StartBus(module, display))
             {
@@ -527,12 +527,12 @@ namespace Shutters.Tests.Infrastructure
 
         private static InMemoryShutterRepository CreateShutters()
         {
-            return new InMemoryShutterRepository(new Shutter[]
-            {
-                new Shutter(Bedroom, "Bedroom"),
-                new Shutter(Office, "Office"),
-                new Shutter(Kitchen, "Kitchen"),
-            });
+            return new InMemoryShutterRepository(
+            [
+                new(Bedroom, "Bedroom"),
+                new(Office, "Office"),
+                new(Kitchen, "Kitchen"),
+            ]);
         }
 
         private static UartShutterBus CreateBus(FakeH2 module, RecordingStatusDisplay display)
@@ -544,7 +544,7 @@ namespace Shutters.Tests.Infrastructure
         private static UartShutterBus StartBus(FakeH2 module, RecordingStatusDisplay? display = null)
         {
             UartShutterBus bus = CreateBus(module, display ?? new RecordingStatusDisplay());
-            StateChangeRecorder recorder = new StateChangeRecorder(bus);
+            StateChangeRecorder recorder = new(bus);
             bus.Start();
             WaitUntil(() => recorder.Count == 3, "the first readings");
             Thread.Sleep(20);

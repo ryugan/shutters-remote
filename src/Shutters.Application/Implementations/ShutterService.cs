@@ -9,7 +9,7 @@ namespace Shutters.Application.Implementations
     public class ShutterService : IShutterService
     {
         private readonly IShutterBus _bus;
-        private readonly object _knownStatesLock = new object();
+        private readonly object _knownStatesLock = new();
         private readonly Shutter[] _shutters;
         private readonly ShutterState[] _knownStates;
         private readonly int[] _signalCounts;

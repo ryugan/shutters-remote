@@ -19,8 +19,8 @@ namespace Shutters.Tests.Application
         public void Container_ResolvesTheServiceWithTheSimulatedBus()
         {
             Shutter[] shutters = DemoShutters.Create();
-            SimulationOptions options = new SimulationOptions(
-                new ShutterId[] { shutters[0].Id },
+            SimulationOptions options = new(
+                [shutters[0].Id],
                 Position.Open,
                 SimulationOptions.DefaultFullTravelTime);
 

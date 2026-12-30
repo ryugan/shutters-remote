@@ -69,7 +69,7 @@ namespace Shutters.Tests.Infrastructure
 
         private static void AssertLanguage(Language expected, string? text, string messages)
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
 
             Settings settings = new JsonSettingsRepository(new StubConfigurationSource(text), display).Get();
 

@@ -13,11 +13,11 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Find_ReturnsTheMatchingShutterOrNull()
         {
-            IShutterRepository repository = new InMemoryShutterRepository(new Shutter[]
-            {
-                new Shutter(new ShutterId(1), "Chambre"),
-                new Shutter(new ShutterId(2), "Salon"),
-            });
+            IShutterRepository repository = new InMemoryShutterRepository(
+            [
+                new(new ShutterId(1), "Chambre"),
+                new(new ShutterId(2), "Salon"),
+            ]);
 
             Assert.AreEqual(2, repository.GetAll().Length);
             Assert.AreEqual("Salon", repository.FindById(new ShutterId(2))!.Name);
@@ -30,16 +30,16 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Constructor_RefusesDuplicates()
         {
-            Assert.ThrowsException(typeof(ArgumentException), () => new InMemoryShutterRepository(new Shutter[]
-            {
-                new Shutter(new ShutterId(1), "Chambre"),
-                new Shutter(new ShutterId(1), "Salon"),
-            }));
-            Assert.ThrowsException(typeof(ArgumentException), () => new InMemoryShutterRepository(new Shutter[]
-            {
-                new Shutter(new ShutterId(1), "Chambre"),
-                new Shutter(new ShutterId(2), "Chambre"),
-            }));
+            Assert.ThrowsException(typeof(ArgumentException), () => new InMemoryShutterRepository(
+            [
+                new(new ShutterId(1), "Chambre"),
+                new(new ShutterId(1), "Salon"),
+            ]));
+            Assert.ThrowsException(typeof(ArgumentException), () => new InMemoryShutterRepository(
+            [
+                new(new ShutterId(1), "Chambre"),
+                new(new ShutterId(2), "Chambre"),
+            ]));
         }
     }
 }

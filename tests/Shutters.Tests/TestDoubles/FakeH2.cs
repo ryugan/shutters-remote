@@ -11,9 +11,9 @@ namespace Shutters.Tests.TestDoubles
     {
         public const string DefaultNetwork = "00124B00000000F0";
 
-        private readonly H2FrameReader _reader = new H2FrameReader();
-        private readonly Queue _toSend = new Queue();
-        private readonly AutoResetEvent _hasBytes = new AutoResetEvent(false);
+        private readonly H2FrameReader _reader = new();
+        private readonly Queue _toSend = new();
+        private readonly AutoResetEvent _hasBytes = new(false);
 
         /// <summary>Receives requests but never answers.</summary>
         public bool IsMute { get; set; }

@@ -1,7 +1,8 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-Restores, builds and tests the solution, as the CI does. Any warning fails the build.
+Restores, builds and tests the solution, as the CI does. Any warning fails the build, the style rules of
+.editorconfig included.
 #>
 [CmdletBinding()]
 param()
@@ -28,6 +29,20 @@ function Find-VisualStudioFile([string] $Pattern) {
     return $path
 }
 
+# The style rules that Visual Studio shows come with the .NET SDK. The nanoFramework projects do not load them.
+function Find-CodeStyleAnalyzers {
+    $version = & dotnet --version
+    $sdk = & dotnet --list-sdks | Where-Object { $_.StartsWith("$version [") } | Select-Object -First 1
+    if ($sdk) {
+        $path = Join-Path ($sdk -replace '^.*\[(.*)\]$', '$1') "$version\Sdks\Microsoft.NET.Sdk\codestyle\cs"
+        if (Test-Path $path) {
+            return $path
+        }
+    }
+
+    throw 'The code style rules were not found in the .NET SDK.'
+}
+
 Push-Location $Root
 try {
     $msbuild = Find-VisualStudioFile 'MSBuild\Current\Bin\amd64\MSBuild.exe'
@@ -36,7 +51,18 @@ try {
     Remove-Item $results -ErrorAction Ignore
 
     Invoke-Checked $msbuild @('Shutters.sln', '-nologo', '-v:minimal', '-nodeReuse:false', '-t:restore', '-p:RestorePackagesConfig=true')
-    Invoke-Checked $msbuild @('Shutters.sln', '-nologo', '-v:minimal', '-nodeReuse:false', '-p:Configuration=Debug', '-warnaserror')
+
+    # Rebuilt, because the style of a file that is not compiled again is not checked.
+    Invoke-Checked $msbuild @(
+        'Shutters.sln',
+        '-nologo',
+        '-v:minimal',
+        '-nodeReuse:false',
+        '-t:Rebuild',
+        '-p:Configuration=Debug',
+        "-p:CodeStyleAnalyzersPath=$(Find-CodeStyleAnalyzers)",
+        '-warnaserror')
+
     Invoke-Checked $vstest @(
         'tests\Shutters.Tests\bin\Debug\NFUnitTest.dll',
         '/Settings:tests\Shutters.Tests\nano.runsettings',

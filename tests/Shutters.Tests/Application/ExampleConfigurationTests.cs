@@ -14,7 +14,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void ExampleFiles_LoadWithoutAnyMessage()
         {
-            ExampleHouse house = new ExampleHouse();
+            ExampleHouse house = new();
 
             Assert.AreEqual("", house.Display.AllMessages);
             Assert.AreEqual(6, house.ScenarioRepository.GetAll().Length);
@@ -39,7 +39,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void Scenario_WithAnUnreachableShutter_MovesTheOthersAndReportsIt()
         {
-            ExampleHouse house = new ExampleHouse();
+            ExampleHouse house = new();
             house.SetReachable(1, false);
 
             GroupCommandResultDto result = house.Scenarios.Run("Good night");
@@ -57,7 +57,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void Group_SendsItsOrdersAndMovesOnlyItsShutters()
         {
-            ExampleHouse house = new ExampleHouse();
+            ExampleHouse house = new();
 
             house.Groups.Close("Upstairs");
             Assert.AreEqual("Close 1, Close 2, ", house.Bus.Orders);
@@ -81,7 +81,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void Group_WithAnUnreachableShutter_MovesTheOthersAndReportsIt()
         {
-            ExampleHouse house = new ExampleHouse();
+            ExampleHouse house = new();
             house.SetReachable(0, false);
 
             GroupCommandResultDto result = house.Groups.Close("Upstairs");
@@ -94,7 +94,7 @@ namespace Shutters.Tests.Application
 
         private static void AssertScenario(string name, string orders, string positions)
         {
-            ExampleHouse house = new ExampleHouse();
+            ExampleHouse house = new();
 
             GroupCommandResultDto result = house.Scenarios.Run(name);
 

@@ -11,7 +11,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void ShowStartup_ShowsHelloWorld()
         {
-            RecordingStatusDisplay display = new RecordingStatusDisplay();
+            RecordingStatusDisplay display = new();
 
             new StatusService(display).ShowStartup();
 

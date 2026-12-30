@@ -14,7 +14,7 @@ namespace Shutters.Tests.TestDoubles
 
         public Scenario[] GetAll()
         {
-            return new Scenario[] { _scenario };
+            return [_scenario];
         }
 
         public Scenario? FindByName(string name)

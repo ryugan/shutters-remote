@@ -1,3 +1,9 @@
 <Project>
   <Import Project="$(MSBuildThisFileDirectory)packages\Nerdbank.GitVersioning.3.10.94\build\Nerdbank.GitVersioning.targets" Condition="Exists('$(MSBuildThisFileDirectory)packages\Nerdbank.GitVersioning.3.10.94\build\Nerdbank.GitVersioning.targets')" />
+
+  <!-- Given by scripts/build-and-test.ps1. Visual Studio has its own copy of these rules. -->
+  <ItemGroup Condition="'$(CodeStyleAnalyzersPath)' != ''">
+    <Analyzer Include="$(CodeStyleAnalyzersPath)\Microsoft.CodeAnalysis.CodeStyle.dll" />
+    <Analyzer Include="$(CodeStyleAnalyzersPath)\Microsoft.CodeAnalysis.CSharp.CodeStyle.dll" />
+  </ItemGroup>
 </Project>

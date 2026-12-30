@@ -43,7 +43,7 @@ namespace Shutters.Infrastructure
             if (text == null)
             {
                 _display.ShowMessage("Configuration absente : aucun volet chargé.");
-                return new Shutter[0];
+                return [];
             }
 
             string? error = ConfigurationText.TryReadList(text, "shutters", out ArrayList? entries);
@@ -51,7 +51,7 @@ namespace Shutters.Infrastructure
             if (entries == null)
             {
                 _display.ShowMessage("Configuration illisible, aucun volet chargé : " + error + ".");
-                return new Shutter[0];
+                return [];
             }
 
             return LoadEntries(entries);
@@ -128,12 +128,12 @@ namespace Shutters.Infrastructure
         {
             shutter = null;
 
-            if (!(item is Hashtable fields))
+            if (item is not Hashtable fields)
             {
                 return "ce n'est pas un objet JSON";
             }
 
-            ShutterEntryDto entry = new ShutterEntryDto(fields);
+            ShutterEntryDto entry = new(fields);
 
             if (!ShutterId.TryParse(entry.Address, out ShutterId? id))
             {
@@ -147,7 +147,7 @@ namespace Shutters.Infrastructure
                 return nameError;
             }
 
-            if (entry.HasDescription && !(entry.Description is string))
+            if (entry.HasDescription && entry.Description is not string)
             {
                 return "description invalide, texte attendu";
             }
