@@ -36,6 +36,11 @@
     <Compile Include="JsonSettingsRepository.cs" />
     <Compile Include="H2\H2Frame.cs" />
     <Compile Include="H2\H2FrameReader.cs" />
+    <Compile Include="H2\IByteLink.cs" />
+    <Compile Include="H2\H2LinkOptions.cs" />
+    <Compile Include="H2\H2Request.cs" />
+    <Compile Include="H2\H2Fields.cs" />
+    <Compile Include="H2\UartShutterBus.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="mscorlib">
