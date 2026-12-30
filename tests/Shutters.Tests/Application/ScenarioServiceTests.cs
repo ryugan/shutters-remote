@@ -43,7 +43,7 @@ namespace Shutters.Tests.Application
             GroupCommandResultDto result = Run(
                 bus,
                 new ScenarioAction(ScenarioActionType.Close),
-                new ScenarioAction(ScenarioActionType.GoTo, LivingRoom, new Position(30)));
+                new ScenarioAction(ScenarioActionType.GoTo, Only(LivingRoom), new Position(30)));
             Assert.AreEqual(3, recorder.Count);
             clock.AdvanceSeconds(20);
 
@@ -57,7 +57,7 @@ namespace Shutters.Tests.Application
             FakeClock clock = new FakeClock();
             SimulatedShutterBus bus = CreateBus(clock);
 
-            GroupCommandResultDto result = Run(bus, new ScenarioAction(ScenarioActionType.Close, Kitchen));
+            GroupCommandResultDto result = Run(bus, new ScenarioAction(ScenarioActionType.Close, Only(Kitchen)));
             clock.AdvanceSeconds(20);
 
             Assert.AreEqual(1, result.RequestedCount);
@@ -101,6 +101,11 @@ namespace Shutters.Tests.Application
                 new ScenarioAction[] { new ScenarioAction(ScenarioActionType.Close) });
 
             Assert.ThrowsException(typeof(ScenarioNotFoundException), () => service.Run("Unknown"));
+        }
+
+        private static Shutter[] Only(ShutterId id)
+        {
+            return new Shutter[] { new Shutter(id, "Target") };
         }
 
         private static GroupCommandResultDto Run(IShutterBus bus, params ScenarioAction[] actions)

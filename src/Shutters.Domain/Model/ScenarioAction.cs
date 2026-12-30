@@ -4,8 +4,8 @@ namespace Shutters.Domain.Model
 {
     public sealed class ScenarioAction
     {
-        /// <param name="target">Null means every shutter.</param>
-        public ScenarioAction(ScenarioActionType type, ShutterId? target = null, Position? position = null)
+        /// <param name="targets">Null means every shutter.</param>
+        public ScenarioAction(ScenarioActionType type, Shutter[]? targets = null, Position? position = null)
         {
             if ((type == ScenarioActionType.GoTo) != (position != null))
             {
@@ -13,13 +13,13 @@ namespace Shutters.Domain.Model
             }
 
             Type = type;
-            Target = target;
+            Targets = targets;
             Position = position;
         }
 
         public ScenarioActionType Type { get; }
 
-        public ShutterId? Target { get; }
+        public Shutter[]? Targets { get; }
 
         public Position? Position { get; }
 
@@ -30,7 +30,20 @@ namespace Shutters.Domain.Model
                 return false;
             }
 
-            return Target == null || Target.Equals(shutter.Id);
+            if (Targets == null)
+            {
+                return true;
+            }
+
+            foreach (Shutter target in Targets)
+            {
+                if (target.Id.Equals(shutter.Id))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

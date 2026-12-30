@@ -41,6 +41,9 @@
     <Compile Include="Model\Scenario.cs" />
     <Compile Include="IScenarioRepository.cs" />
     <Compile Include="Exceptions\ScenarioNotFoundException.cs" />
+    <Compile Include="Model\ShutterGroup.cs" />
+    <Compile Include="IShutterGroupRepository.cs" />
+    <Compile Include="Exceptions\ShutterGroupNotFoundException.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="mscorlib">

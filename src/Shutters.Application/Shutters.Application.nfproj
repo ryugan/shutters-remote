@@ -28,6 +28,9 @@
     <Compile Include="Implementations\StatusService.cs" />
     <Compile Include="IScenarioService.cs" />
     <Compile Include="Implementations\ScenarioService.cs" />
+    <Compile Include="IShutterGroupService.cs" />
+    <Compile Include="Implementations\GroupCommand.cs" />
+    <Compile Include="Implementations\ShutterGroupService.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="mscorlib">

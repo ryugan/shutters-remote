@@ -13,8 +13,6 @@ namespace Shutters.Application.Implementations
         private readonly Shutter[] _shutters;
         private readonly ShutterState[] _knownStates;
 
-        private delegate void ShutterOrder(Shutter shutter);
-
         public ShutterService(IShutterRepository repository, IShutterBus bus)
         {
             if (repository == null)
@@ -68,22 +66,22 @@ namespace Shutters.Application.Implementations
 
         public GroupCommandResultDto OpenAll()
         {
-            return SendToAll(shutter => _bus.Open(shutter.Id));
+            return GroupCommand.Send(_shutters, shutter => _bus.Open(shutter.Id));
         }
 
         public GroupCommandResultDto CloseAll()
         {
-            return SendToAll(shutter => _bus.Close(shutter.Id));
+            return GroupCommand.Send(_shutters, shutter => _bus.Close(shutter.Id));
         }
 
         public GroupCommandResultDto StopAll()
         {
-            return SendToAll(shutter => _bus.Stop(shutter.Id));
+            return GroupCommand.Send(_shutters, shutter => _bus.Stop(shutter.Id));
         }
 
         public GroupCommandResultDto GoToAll(Position position)
         {
-            return SendToAll(shutter => GoTo(shutter, position));
+            return GroupCommand.Send(_shutters, shutter => GoTo(shutter, position));
         }
 
         public ShutterState ReadState(ShutterId id)
@@ -106,29 +104,6 @@ namespace Shutters.Application.Implementations
             return motorState.HasKnownPosition
                 ? ShutterState.At(shutter.Calibration.ToActual(motorState.Position), motorState.Movement)
                 : motorState;
-        }
-
-        private GroupCommandResultDto SendToAll(ShutterOrder order)
-        {
-            Shutter[] unreachable = new Shutter[_shutters.Length];
-            int unreachableCount = 0;
-
-            foreach (Shutter shutter in _shutters)
-            {
-                try
-                {
-                    order(shutter);
-                }
-                catch (ShutterUnreachableException)
-                {
-                    unreachable[unreachableCount++] = shutter;
-                }
-            }
-
-            Shutter[] reported = new Shutter[unreachableCount];
-            Array.Copy(unreachable, reported, unreachableCount);
-
-            return new GroupCommandResultDto(_shutters.Length, reported);
         }
 
         private void GoTo(Shutter shutter, Position position)

@@ -22,36 +22,29 @@ namespace Shutters.Application.Implementations
         public GroupCommandResultDto Run(string name)
         {
             Scenario scenario = _scenarios.FindByName(name) ?? throw new ScenarioNotFoundException(name);
+            Shutter[] targets = FindTargets(scenario);
+
+            return GroupCommand.Send(targets, shutter => Send(FindLastAction(scenario, shutter)!, shutter.Id));
+        }
+
+        private Shutter[] FindTargets(Scenario scenario)
+        {
             Shutter[] shutters = _shutters.GetAll();
-            Shutter[] unreachable = new Shutter[shutters.Length];
-            int requestedCount = 0;
-            int unreachableCount = 0;
+            Shutter[] targets = new Shutter[shutters.Length];
+            int count = 0;
 
             foreach (Shutter shutter in shutters)
             {
-                ScenarioAction? action = FindLastAction(scenario, shutter);
-
-                if (action == null)
+                if (FindLastAction(scenario, shutter) != null)
                 {
-                    continue;
-                }
-
-                requestedCount++;
-
-                try
-                {
-                    Send(action, shutter.Id);
-                }
-                catch (ShutterUnreachableException)
-                {
-                    unreachable[unreachableCount++] = shutter;
+                    targets[count++] = shutter;
                 }
             }
 
-            Shutter[] reported = new Shutter[unreachableCount];
-            Array.Copy(unreachable, reported, unreachableCount);
+            Shutter[] found = new Shutter[count];
+            Array.Copy(targets, found, count);
 
-            return new GroupCommandResultDto(requestedCount, reported);
+            return found;
         }
 
         private static ScenarioAction? FindLastAction(Scenario scenario, Shutter shutter)
