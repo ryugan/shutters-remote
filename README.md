@@ -19,7 +19,7 @@ flowchart LR
     H2 <-->|Zigbee| Shutters
 ```
 
-The C# code talks to an interface and knows nothing about Zigbee. This first milestone runs entirely on a PC. The H2 firmware, the UART link and Alexa come later.
+The C# code talks to an interface and knows nothing about Zigbee. This first milestone runs entirely on a PC. The C# side of the dialogue with the H2 is written and tested against a fake H2. The serial port, the H2 firmware and Alexa come later.
 
 | Project | Role |
 |---|---|

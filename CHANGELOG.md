@@ -8,6 +8,8 @@ Versions follow [Semantic Versioning](https://semver.org/). The project stays in
 - Name groups of shutters, such as a floor, and run scenarios on them. Six example scenarios are delivered.
 - Explain each failure in French or English, with the language in `settings.json`.
 - Raise or lower one shutter, a group or all of them by a percentage of the full travel. A position beyond 0 or 100 stops at 0 or 100.
+- Drive the shutters through the Zigbee module, against a fake one. No serial port yet, not tested on hardware.
+- Tell one silent shutter from a radio that reaches none, and then say to unplug the box.
 - Simulate shutters, the wall remote and an unreachable shutter.
 - Load `shutters.json`, `groups.json` and `scenarios.json`, one file per subject, and refuse invalid or duplicated entries without stopping.
 - Check the configuration on the PC and send it to the device. Sending is not tested on hardware.

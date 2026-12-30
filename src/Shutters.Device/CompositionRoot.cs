@@ -4,11 +4,12 @@ using Shutters.Application.Implementations;
 using Shutters.Domain;
 using Shutters.Domain.Model;
 using Shutters.Infrastructure;
+using Shutters.Infrastructure.H2;
 using Shutters.Simulation;
 
 namespace Shutters.Device
 {
-    /// <summary>The only place that knows the concrete classes, and so the only one that chooses the simulation.</summary>
+    /// <summary>The only place that knows the concrete classes, and so the only one that chooses between the simulation and the Zigbee module.</summary>
     internal static class CompositionRoot
     {
         private const string SettingsPath = @"I:\settings.json";
@@ -20,8 +21,7 @@ namespace Shutters.Device
         {
             DebugStatusDisplay display = new DebugStatusDisplay();
             display.ShowMessage("MODE SIMULATION : aucun vrai volet n'est piloté.");
-            ISettingsRepository settings = new JsonSettingsRepository(new FileConfigurationSource(SettingsPath), display);
-            IShutterRepository repository = new JsonShutterRepository(new FileConfigurationSource(ShuttersPath), display);
+            IShutterRepository repository = ReadShutters(display);
 
             if (repository.GetAll().Length == 0)
             {
@@ -29,6 +29,41 @@ namespace Shutters.Device
                 repository = new InMemoryShutterRepository(DemoShutters.Create());
             }
 
+            return CreateApplication(repository, display)
+                .AddSingleton(typeof(IClock), typeof(SystemClock))
+                .AddSingleton(typeof(SimulationOptions), CreateSimulationOptions(repository.GetAll()))
+                .AddSingleton(typeof(IShutterBus), typeof(SimulatedShutterBus))
+                .BuildServiceProvider();
+        }
+
+        /// <summary>
+        /// Real shutters behind the Zigbee module. Only the tests use it until the serial port exists.
+        /// Not tested on hardware.
+        /// </summary>
+        public static ServiceProvider CreateWithModule(IByteLink link, H2LinkOptions options, IStatusDisplay display)
+        {
+            IShutterRepository repository = ReadShutters(display);
+            UartShutterBus bus = new UartShutterBus(link, repository, display, options);
+            ServiceProvider services = CreateApplication(repository, display)
+                .AddSingleton(typeof(IShutterBus), bus)
+                .BuildServiceProvider();
+
+            // Resolved before the start, so that it receives the first states.
+            services.GetRequiredService(typeof(IShutterService));
+            bus.Start();
+
+            return services;
+        }
+
+        private static IShutterRepository ReadShutters(IStatusDisplay display)
+        {
+            return new JsonShutterRepository(new FileConfigurationSource(ShuttersPath), display);
+        }
+
+        /// <summary>Everything that does not depend on the link to the shutters.</summary>
+        private static IServiceCollection CreateApplication(IShutterRepository repository, IStatusDisplay display)
+        {
+            ISettingsRepository settings = new JsonSettingsRepository(new FileConfigurationSource(SettingsPath), display);
             IShutterGroupRepository groups = new JsonShutterGroupRepository(
                 new FileConfigurationSource(GroupsPath),
                 repository,
@@ -41,20 +76,16 @@ namespace Shutters.Device
 
             return new ServiceCollection()
                 .AddSingleton(typeof(IStatusDisplay), display)
-                .AddSingleton(typeof(IClock), typeof(SystemClock))
                 .AddSingleton(typeof(IShutterRepository), repository)
                 .AddSingleton(typeof(ISettingsRepository), settings)
                 .AddSingleton(typeof(IShutterGroupRepository), groups)
                 .AddSingleton(typeof(IScenarioRepository), scenarios)
-                .AddSingleton(typeof(SimulationOptions), CreateSimulationOptions(repository.GetAll()))
-                .AddSingleton(typeof(IShutterBus), typeof(SimulatedShutterBus))
                 .AddSingleton(typeof(IShutterService), typeof(ShutterService))
                 .AddSingleton(typeof(IShutterGroupService), typeof(ShutterGroupService))
                 .AddSingleton(typeof(IScenarioService), typeof(ScenarioService))
                 .AddSingleton(typeof(IErrorTexts), typeof(ErrorTexts))
                 .AddSingleton(typeof(IErrorMessageService), typeof(ErrorMessageService))
-                .AddSingleton(typeof(IStatusService), typeof(StatusService))
-                .BuildServiceProvider();
+                .AddSingleton(typeof(IStatusService), typeof(StatusService));
         }
 
         private static SimulationOptions CreateSimulationOptions(Shutter[] shutters)

@@ -28,6 +28,14 @@ Run everything with `./scripts/build-and-test.ps1`.
 | `Application/ContainerTests.cs` | Dependency injection |
 | `Application/StatusServiceTests.cs` | Startup message |
 
+## Integration
+
+Whole chains: the wiring of the device, real files on the virtual disk, and a fake module at the end of the wire. Keep them few. A detail belongs in the unit tests of its class; add a chain only for a new path through the application.
+
+| File | Covers |
+|---|---|
+| `Integration/ApplicationChainTests.cs` | From the files to the bytes received by the module, and to the sentence for the user |
+
 ## Infrastructure and simulation
 
 | File | Covers |
@@ -36,6 +44,8 @@ Run everything with `./scripts/build-and-test.ps1`.
 | `Infrastructure/JsonShutterGroupRepositoryTests.cs` | Reading `groups.json`, mistakes included |
 | `Infrastructure/JsonScenarioRepositoryTests.cs` | Reading `scenarios.json`, mistakes included |
 | `Infrastructure/JsonSettingsRepositoryTests.cs` | Reading `settings.json`, mistakes included |
+| `Infrastructure/H2FrameTests.cs` | Frames of the Zigbee module, damaged ones included |
+| `Infrastructure/UartShutterBusTests.cs` | Dialogue with the Zigbee module: orders, silences, restarts, unplugged cable |
 | `Infrastructure/ZigbeeStatusTests.cs` | Zigbee statuses turned into causes |
 | `Infrastructure/AlexaErrorTypeTests.cs` | Causes turned into Alexa error types |
 | `Infrastructure/InMemoryShutterRepositoryTests.cs` | Finding a shutter, refusing duplicates |
@@ -48,6 +58,8 @@ Run everything with `./scripts/build-and-test.ps1`.
 | Double | Use |
 |---|---|
 | `ExampleHouse` | The example files connected to simulated shutters |
+| `InstalledBox` | The whole application as the device assembles it, with a fake module |
+| `FakeH2` | The Zigbee module as the protocol describes it, with its possible faults |
 | `SpyShutterBus` | Notes the orders sent, and lets the simulator carry them out |
 | `RecordingShutterBus` | Notes the last order, with a state or a failure chosen by the test |
 | `FakeClock` | Moves time forward without waiting |

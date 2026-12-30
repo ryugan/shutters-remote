@@ -66,6 +66,11 @@
     <Compile Include="Infrastructure\H2FrameTests.cs" />
     <Compile Include="TestDoubles\FakeH2.cs" />
     <Compile Include="Infrastructure\UartShutterBusTests.cs" />
+    <Compile Include="TestDoubles\InstalledBox.cs" />
+    <Compile Include="Integration\ApplicationChainTests.cs" />
+    <Compile Include="..\..\src\Shutters.Device\CompositionRoot.cs">
+      <Link>Integration\CompositionRoot.cs</Link>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
     <Reference Include="mscorlib">

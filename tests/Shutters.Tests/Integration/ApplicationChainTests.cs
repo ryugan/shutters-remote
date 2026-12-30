@@ -1,0 +1,145 @@
+using System.Threading;
+using nanoFramework.TestFramework;
+using Shutters.Application.Dto;
+using Shutters.Domain.Exceptions;
+using Shutters.Domain.Model;
+using Shutters.Tests.TestDoubles;
+
+namespace Shutters.Tests.Integration
+{
+    /// <summary>
+    /// Whole chains, from the files on the disk to the bytes received by the module and the sentence for the user.
+    /// Few on purpose: the details of each part are covered by its own unit tests.
+    /// </summary>
+    [TestClass]
+    public class ApplicationChainTests
+    {
+        private const string FrenchSettings = "{\"schemaVersion\":1,\"language\":\"fr\"}";
+
+        private static readonly ShutterId Bedroom = new ShutterId(0x00124B0000000001);
+
+        // "Good night": the scenario of the file reaches every shutter, then the module reports the end of the move
+        // and the application knows that the bedroom is closed.
+        [TestMethod]
+        public void Scenario_GoesFromTheFileToTheModuleAndBack()
+        {
+            FakeH2 module = new FakeH2();
+
+            using (InstalledBox box = Install(module, null))
+            {
+                GroupCommandResultDto result = box.Scenarios.Run("Good night");
+
+                Assert.IsTrue(result.IsComplete);
+                Assert.AreEqual("CLOSE 1, CLOSE 2, CLOSE 3, ", module.Orders);
+                Assert.AreEqual("", box.Messages.DescribeResult(result));
+
+                module.Send("STATE 00124B0000000001 0 S");
+                WaitUntil(() => box.Shutters.GetKnownState(Bedroom).Position.Percent == 0);
+            }
+        }
+
+        // "Raise upstairs by 20 %": the position comes from the module, the sum is made here, and only the two
+        // shutters of the group receive an order.
+        [TestMethod]
+        public void RelativeMove_ReadsThePositionThenSendsTheNewOne()
+        {
+            FakeH2 module = new FakeH2 { Value = "50 S" };
+
+            using (InstalledBox box = Install(module, null))
+            {
+                Assert.IsTrue(box.Groups.Raise("Upstairs", new MoveStep(20)).IsComplete);
+                Assert.AreEqual("GOTO 1 70, GOTO 2 70, ", module.Orders);
+            }
+        }
+
+        // The radio is stuck: the module answers but reaches nobody. The user hears one sentence, in the language of
+        // the settings file, that says to unplug the box.
+        [TestMethod]
+        public void StuckRadio_IsExplainedInTheLanguageOfTheSettings()
+        {
+            FakeH2 module = new FakeH2();
+
+            using (InstalledBox box = Install(module, FrenchSettings))
+            {
+                module.Error = "UNREACH";
+
+                Assert.AreEqual(
+                    "Aucun volet ne répond. Débranchez puis rebranchez le boîtier. "
+                    + "Si rien ne change, vérifiez l'alimentation des volets.",
+                    box.Messages.DescribeResult(box.Scenarios.Run("Good night")));
+            }
+        }
+
+        // The module stops, then comes back. The failure is explained, and the same scenario works again without
+        // restarting the application.
+        [TestMethod]
+        public void ModuleLostThenBack_IsExplainedThenWorksAgain()
+        {
+            FakeH2 module = new FakeH2();
+
+            using (InstalledBox box = Install(module, FrenchSettings))
+            {
+                module.IsMute = true;
+                Assert.AreEqual(
+                    "Le module Zigbee du boîtier ne répond pas. Redémarrez le boîtier.",
+                    box.Messages.DescribeResult(box.Scenarios.Run("Good night")));
+
+                int readCount = module.ReadCount;
+                module.IsMute = false;
+                WaitUntil(() => module.ReadCount == readCount + 3);
+                Assert.IsTrue(box.Scenarios.Run("Good night").IsComplete);
+            }
+        }
+
+        // A new box without any file starts, sends nothing, and explains in English what is missing.
+        [TestMethod]
+        public void WithoutAnyFile_StartsAndExplainsInEnglish()
+        {
+            FakeH2 module = new FakeH2();
+
+            using (InstalledBox box = new InstalledBox(module, null, null, null, null))
+            {
+                WaitUntil(() => module.HelloCount == 1);
+                Assert.IsTrue(box.Shutters.CloseAll().IsComplete);
+
+                try
+                {
+                    box.Scenarios.Run("Good night");
+                    Assert.IsTrue(false, "Le scénario aurait dû être introuvable.");
+                }
+                catch (ScenarioNotFoundException error)
+                {
+                    Assert.AreEqual("The scenario Good night does not exist.", box.Messages.Describe(error));
+                }
+
+                Assert.AreEqual("", module.Orders);
+            }
+        }
+
+        /// <summary>The delivered example files, once the module has answered the first readings.</summary>
+        private static InstalledBox Install(FakeH2 module, string? settings)
+        {
+            InstalledBox box = new InstalledBox(
+                module,
+                ExampleConfiguration.Shutters,
+                ExampleConfiguration.Groups,
+                ExampleConfiguration.Scenarios,
+                settings);
+            WaitUntil(() => module.ReadCount == 3);
+            Thread.Sleep(20);
+            return box;
+        }
+
+        private static void WaitUntil(Condition condition)
+        {
+            for (int i = 0; i < 300 && !condition(); i++)
+            {
+                Thread.Sleep(10);
+            }
+
+            Assert.IsTrue(condition(), "Jamais arrivé.");
+        }
+
+        private delegate bool Condition();
+    }
+}

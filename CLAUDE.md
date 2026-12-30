@@ -29,6 +29,7 @@ The index of the tests is in `tests/README.md`. Read it before looking for a tes
 
 - Before each commit, `scripts/build-and-test.ps1` passes without any warning.
 - TDD: a failing test, the minimum code, then cleanup. Hand-written test doubles only.
+- Unit tests cover the details. A few integration tests, in `tests/Shutters.Tests/Integration`, run whole chains with the real wiring and replace only the wire.
 - Every test has a short comment above it that says what it checks and why.
 - Explicit types, never `var`. Braces always. Check nulls that can really happen.
 - Code, commits and repository documentation in English. Console and script messages in French.
