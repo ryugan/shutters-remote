@@ -126,7 +126,7 @@ Then deploy `Shutters.Device` from Visual Studio, with the device selected in th
 
 ## How this project is built
 
-The code is written by Claude Code, from briefings written by another AI agent.
+I define the needs, the architecture rules and the failure cases, and I decide what ships. AI agents write the briefings and the code. I review the design and the key parts of the code, and my feedback becomes rules and automated checks. Tests and a build script then verify every change.
 
 ## Disclaimer
 
