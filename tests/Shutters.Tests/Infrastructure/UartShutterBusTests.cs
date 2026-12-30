@@ -280,6 +280,10 @@ namespace Shutters.Tests.Infrastructure
                 module.Send("NET " + FakeH2.DefaultNetwork);
                 WaitUntil(() => module.ReadCount == 3, "readings after joining");
                 Assert.AreEqual("Module Zigbee connecté, réseau 00124B00000000F0.", display.LastMessage);
+
+                // Another change of network: what was read before may be wrong.
+                module.Send("NET " + FakeH2.DefaultNetwork);
+                WaitUntil(() => module.ReadCount == 6, "readings after the change");
             }
         }
 
@@ -382,6 +386,77 @@ namespace Shutters.Tests.Infrastructure
             }
         }
 
+        // The module answers but reaches no shutter any more. Once each one has failed in a row, the cause is no longer
+        // one shutter: the radio is stuck, or the power of all of them is off.
+        [TestMethod]
+        public void EveryShutterUnreachable_IsReportedAsACommonCause()
+        {
+            FakeH2 module = new FakeH2();
+
+            using (UartShutterBus bus = StartBus(module))
+            {
+                module.Error = "UNREACH";
+                AssertFails(bus, Bedroom, ErrorCode.ShutterUnreachable);
+                AssertFails(bus, Bedroom, ErrorCode.ShutterUnreachable);
+                AssertFails(bus, Office, ErrorCode.ShutterUnreachable);
+                AssertFails(bus, Kitchen, ErrorCode.NoShutterReachable);
+                AssertFails(bus, Bedroom, ErrorCode.NoShutterReachable);
+
+                // One shutter answers again: the others are judged one by one again.
+                module.Error = "";
+                bus.Open(Bedroom);
+                module.Error = "UNREACH";
+                AssertFails(bus, Kitchen, ErrorCode.ShutterUnreachable);
+            }
+        }
+
+        // Any word from a shutter proves that the radio works: a refusal by the motor, or a move made with the wall
+        // remote. A refusal by the module itself proves nothing.
+        [TestMethod]
+        public void AnyWordFromAShutter_ProvesThatTheRadioWorks()
+        {
+            FakeH2 module = new FakeH2();
+
+            using (UartShutterBus bus = StartBus(module))
+            {
+                StateChangeRecorder recorder = new StateChangeRecorder(bus);
+
+                FailTwoShutters(bus, module);
+                module.Error = "REFUSED 87";
+                AssertFails(bus, Kitchen, ErrorCode.ShutterRefused);
+                module.Error = "UNREACH";
+                AssertFails(bus, Kitchen, ErrorCode.ShutterUnreachable);
+
+                FailTwoShutters(bus, module);
+                module.Send("STATE " + Address1 + " 71 C");
+                WaitUntil(() => recorder.Count == 1, "the state");
+                AssertFails(bus, Kitchen, ErrorCode.ShutterUnreachable);
+
+                FailTwoShutters(bus, module);
+                module.Error = "REFUSED";
+                AssertFails(bus, Kitchen, ErrorCode.ShutterRefused);
+                module.Error = "UNREACH";
+                AssertFails(bus, Kitchen, ErrorCode.NoShutterReachable);
+            }
+        }
+
+        // Just after a start the module does not know the motors yet, and answers UNREACH to the first readings. That
+        // must not look like a dead radio at the first order.
+        [TestMethod]
+        public void FirstReadings_DoNotCountAsUnreachable()
+        {
+            FakeH2 module = new FakeH2 { Error = "UNREACH" };
+
+            using (UartShutterBus bus = CreateBus(module, new RecordingStatusDisplay()))
+            {
+                bus.Start();
+                WaitUntil(() => module.ReadCount == 3, "the first readings");
+                Thread.Sleep(20);
+
+                AssertFails(bus, Bedroom, ErrorCode.ShutterUnreachable);
+            }
+        }
+
         // Two threads give an order at the same time, for example Alexa and the button. The second one waits for the
         // answer to the first: the module only handles one request at a time.
         [TestMethod]
@@ -427,16 +502,21 @@ namespace Shutters.Tests.Infrastructure
         }
 
         // The cable is pulled out, then plugged in again. The exceptions of the serial port must not kill the link:
-        // orders fail with a cause, then work again.
+        // orders fail with a cause, then work again. The console says it once, not at every try.
         [TestMethod]
         public void BrokenLink_FailsThenRecovers()
         {
             FakeH2 module = new FakeH2();
+            RecordingStatusDisplay display = new RecordingStatusDisplay();
 
-            using (UartShutterBus bus = StartBus(module))
+            using (UartShutterBus bus = StartBus(module, display))
             {
                 module.IsBroken = true;
                 AssertFails(bus, ErrorCode.ModuleUnreachable);
+                Thread.Sleep(200);
+
+                // Connected, then broken wire, then no answer.
+                Assert.AreEqual(3, display.Count, display.AllMessages);
 
                 module.IsBroken = false;
                 WaitUntil(() => module.ReadCount == 6, "readings after the repair");
@@ -485,11 +565,28 @@ namespace Shutters.Tests.Infrastructure
             AssertFails(bus, code);
         }
 
+        private static void FailTwoShutters(UartShutterBus bus, FakeH2 module)
+        {
+            module.Error = "UNREACH";
+            AssertFails(bus, Bedroom);
+            AssertFails(bus, Office);
+        }
+
+        private static void AssertFails(UartShutterBus bus, ShutterId id)
+        {
+            Assert.ThrowsException(typeof(ShutterCommandException), () => bus.Open(id));
+        }
+
         private static void AssertFails(UartShutterBus bus, ErrorCode code)
+        {
+            AssertFails(bus, Bedroom, code);
+        }
+
+        private static void AssertFails(UartShutterBus bus, ShutterId id, ErrorCode code)
         {
             try
             {
-                bus.Open(Bedroom);
+                bus.Open(id);
             }
             catch (ShutterCommandException error)
             {

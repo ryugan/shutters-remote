@@ -37,19 +37,35 @@ namespace Shutters.Application.Implementations
         {
             string[] sentences = new string[result.Failures.Length];
             string text = "";
+            bool isNoShutterReachable = Contains(result.Failures, ErrorCode.NoShutterReachable);
 
             for (int i = 0; i < sentences.Length; i++)
             {
                 sentences[i] = GetText(result.Failures[i].Code, result.Failures[i].Shutter.Name);
 
-                // A cause common to several shutters is said once.
-                if (!IsAlreadySaid(sentences, i))
+                // A cause common to several shutters is said once. When none can be reached, naming each one adds nothing.
+                bool isCovered = isNoShutterReachable && result.Failures[i].Code == ErrorCode.ShutterUnreachable;
+
+                if (!isCovered && !IsAlreadySaid(sentences, i))
                 {
                     text += (text.Length == 0 ? "" : " ") + sentences[i];
                 }
             }
 
             return text;
+        }
+
+        private static bool Contains(ShutterFailureDto[] failures, ErrorCode code)
+        {
+            foreach (ShutterFailureDto failure in failures)
+            {
+                if (failure.Code == code)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // Array.IndexOf crashes the runtime on an array of strings that contains null.

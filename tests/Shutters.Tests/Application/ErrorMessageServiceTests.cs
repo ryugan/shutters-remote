@@ -114,6 +114,24 @@ namespace Shutters.Tests.Application
             Assert.AreEqual("The Zigbee module of the box is not responding. Restart the box.", text);
         }
 
+        // The radio stops during "close everything": the first shutters are reported one by one, the last one reveals
+        // that none can be reached. Only that is said, but a fault reported by a shutter is still worth hearing.
+        [TestMethod]
+        public void DescribeResult_NoShutterReachable_ReplacesTheUnreachableOnes()
+        {
+            string text = CreateService(Language.French).DescribeResult(new GroupCommandResultDto(3, new ShutterFailureDto[]
+            {
+                new ShutterFailureDto(Bedroom, ErrorCode.ShutterFault),
+                new ShutterFailureDto(Bedroom, ErrorCode.ShutterUnreachable),
+                new ShutterFailureDto(Office, ErrorCode.NoShutterReachable),
+            }));
+
+            Assert.AreEqual(
+                "Bedroom signale une panne. Aucun volet ne répond. Débranchez puis rebranchez le boîtier. "
+                + "Si rien ne change, vérifiez l'alimentation des volets.",
+                text);
+        }
+
         private static IErrorMessageService CreateService(Language language, IErrorTexts? texts = null)
         {
             return new ErrorMessageService(

@@ -23,6 +23,9 @@ namespace Shutters.Infrastructure.H2
         private readonly ShutterId[] _ids;
         private readonly ShutterState?[] _lastStates;
 
+        // Shutters that failed since the last word from any of them.
+        private readonly bool[] _isUnreachable;
+
         // One request at a time: held from the sending to the answer.
         private readonly object _requestLock = new object();
         private readonly AutoResetEvent _replied = new AutoResetEvent(false);
@@ -52,6 +55,7 @@ namespace Shutters.Infrastructure.H2
             Shutter[] configured = shutters.GetAll();
             _ids = new ShutterId[configured.Length];
             _lastStates = new ShutterState?[configured.Length];
+            _isUnreachable = new bool[configured.Length];
 
             for (int i = 0; i < _ids.Length; i++)
             {
@@ -76,27 +80,27 @@ namespace Shutters.Infrastructure.H2
 
         public void Open(ShutterId id)
         {
-            Execute("OPEN", "OK", id);
+            ExecuteForUser("OPEN", "OK", id);
         }
 
         public void Close(ShutterId id)
         {
-            Execute("CLOSE", "OK", id);
+            ExecuteForUser("CLOSE", "OK", id);
         }
 
         public void Stop(ShutterId id)
         {
-            Execute("STOP", "OK", id);
+            ExecuteForUser("STOP", "OK", id);
         }
 
         public void GoTo(ShutterId id, Position motorPosition)
         {
-            Execute("GOTO", "OK", id, " " + motorPosition.Percent.ToString());
+            ExecuteForUser("GOTO", "OK", id, " " + motorPosition.Percent.ToString());
         }
 
         public ShutterState ReadState(ShutterId id)
         {
-            Execute("READ", "VALUE", id);
+            ExecuteForUser("READ", "VALUE", id);
 
             // Kept by the reading thread, which may already have received something newer than the answer.
             lock (_stateLock)
@@ -105,6 +109,60 @@ namespace Shutters.Infrastructure.H2
                 ShutterState? state = index < 0 ? null : _lastStates[index];
 
                 return state ?? ShutterState.WithUnknownPosition(ShutterMovement.Unknown);
+            }
+        }
+
+        /// <summary>
+        /// Tells one silent shutter from a radio that reaches none. The first readings after a start do not come
+        /// here: the module answers them before it knows the motors.
+        /// </summary>
+        private void ExecuteForUser(string type, string replyType, ShutterId id, string argument = "")
+        {
+            try
+            {
+                Execute(type, replyType, id, argument);
+            }
+            catch (ShutterCommandException error)
+            {
+                if (error.Code == ErrorCode.ShutterUnreachable && IsNoneReachableAfter(id))
+                {
+                    throw new ShutterCommandException(ErrorCode.NoShutterReachable, id);
+                }
+
+                throw;
+            }
+        }
+
+        private bool IsNoneReachableAfter(ShutterId id)
+        {
+            lock (_stateLock)
+            {
+                int index = IndexOf(id);
+
+                if (index >= 0)
+                {
+                    _isUnreachable[index] = true;
+                }
+
+                foreach (bool isUnreachable in _isUnreachable)
+                {
+                    if (!isUnreachable)
+                    {
+                        return false;
+                    }
+                }
+
+                // With a single shutter, nothing tells the radio from the shutter.
+                return _isUnreachable.Length > 1;
+            }
+        }
+
+        /// <summary>A shutter was heard, so the radio works. Only with the state lock.</summary>
+        private void ForgetUnreachable()
+        {
+            for (int i = 0; i < _isUnreachable.Length; i++)
+            {
+                _isUnreachable[i] = false;
             }
         }
 
@@ -283,12 +341,14 @@ namespace Shutters.Infrastructure.H2
             byte[] buffer = new byte[H2Frame.MaxLength];
             int meaninglessCount = 0;
             int reportedCount = 0;
+            bool isErrorReported = false;
 
             while (!_isDisposed)
             {
                 try
                 {
                     int count = _link.Read(buffer);
+                    isErrorReported = false;
 
                     for (int i = 0; i < count; i++)
                     {
@@ -311,7 +371,12 @@ namespace Shutters.Infrastructure.H2
                 catch (Exception error)
                 {
                     // This thread has to survive an unplugged cable, or nothing would ever be received again.
-                    Report("Liaison avec le module Zigbee en erreur : " + error.Message);
+                    if (!isErrorReported)
+                    {
+                        isErrorReported = true;
+                        _display.ShowMessage("Liaison avec le module Zigbee en erreur : " + error.Message);
+                    }
+
                     Thread.Sleep(_options.RetryDelay);
                 }
             }
@@ -350,6 +415,7 @@ namespace Shutters.Infrastructure.H2
             {
                 _isReady = false;
                 _mustReadAll = true;
+                ForgetUnreachable();
 
                 // A module that has just started still has to read the HELLO that is waiting for it.
                 if (_pending != null && _pending.ReplyType != "READY")
@@ -449,6 +515,12 @@ namespace Shutters.Infrastructure.H2
                     KeepState(id, state);
                 }
 
+                // A refusal with a Zigbee status comes from the motor, without one from the module.
+                if (!isRefused || fields.Length == 4)
+                {
+                    ForgetUnreachable();
+                }
+
                 _pending.IsRefused = isRefused;
                 _pending.Error = isRefused ? H2Fields.ReadError(fields) : ErrorCode.Unexpected;
                 _pending.HasReply = true;
@@ -469,6 +541,7 @@ namespace Shutters.Infrastructure.H2
         {
             lock (_stateLock)
             {
+                ForgetUnreachable();
                 int index = IndexOf(id);
 
                 if (index >= 0)

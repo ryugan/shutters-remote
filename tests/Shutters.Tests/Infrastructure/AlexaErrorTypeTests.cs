@@ -15,6 +15,7 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual("ENDPOINT_UNREACHABLE", AlexaErrorType.FromCode(ErrorCode.ShutterUnreachable));
             Assert.AreEqual("BRIDGE_UNREACHABLE", AlexaErrorType.FromCode(ErrorCode.ModuleUnreachable));
             Assert.AreEqual("BRIDGE_UNREACHABLE", AlexaErrorType.FromCode(ErrorCode.NetworkUnavailable));
+            Assert.AreEqual("BRIDGE_UNREACHABLE", AlexaErrorType.FromCode(ErrorCode.NoShutterReachable));
             Assert.AreEqual("HARDWARE_MALFUNCTION", AlexaErrorType.FromCode(ErrorCode.ShutterFault));
             Assert.AreEqual("INVALID_DIRECTIVE", AlexaErrorType.FromCode(ErrorCode.ShutterNotSupported));
             Assert.AreEqual("INVALID_VALUE", AlexaErrorType.FromCode(ErrorCode.NoFavoritePosition));

@@ -10,6 +10,7 @@ namespace Shutters.Domain.Model
         ShutterFault,
         NetworkUnavailable,
         ModuleUnreachable,
+        NoShutterReachable,
         PositionUnknown,
         NoFavoritePosition,
         ShutterNotFound,

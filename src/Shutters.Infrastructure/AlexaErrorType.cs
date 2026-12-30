@@ -16,6 +16,7 @@ namespace Shutters.Infrastructure
                     return "ENDPOINT_UNREACHABLE";
                 case ErrorCode.NetworkUnavailable:
                 case ErrorCode.ModuleUnreachable:
+                case ErrorCode.NoShutterReachable:
                     return "BRIDGE_UNREACHABLE";
                 case ErrorCode.ShutterFault:
                     return "HARDWARE_MALFUNCTION";

@@ -33,6 +33,9 @@ namespace Shutters.Application.Implementations
                     return "Le boîtier n'est pas connecté au réseau des volets.";
                 case ErrorCode.ModuleUnreachable:
                     return "Le module Zigbee du boîtier ne répond pas. Redémarrez le boîtier.";
+                case ErrorCode.NoShutterReachable:
+                    return "Aucun volet ne répond. Débranchez puis rebranchez le boîtier. "
+                        + "Si rien ne change, vérifiez l'alimentation des volets.";
                 case ErrorCode.PositionUnknown:
                     return "La position de " + name + " est inconnue. Ouvrez ou fermez ce volet entièrement, puis réessayez.";
                 case ErrorCode.NoFavoritePosition:
@@ -66,6 +69,9 @@ namespace Shutters.Application.Implementations
                     return "The box is not connected to the shutter network.";
                 case ErrorCode.ModuleUnreachable:
                     return "The Zigbee module of the box is not responding. Restart the box.";
+                case ErrorCode.NoShutterReachable:
+                    return "No shutter is responding. Unplug the box, then plug it back in. "
+                        + "If nothing changes, check the power of the shutters.";
                 case ErrorCode.PositionUnknown:
                     return "The position of " + name + " is unknown. Fully open or close this shutter, then try again.";
                 case ErrorCode.NoFavoritePosition:
