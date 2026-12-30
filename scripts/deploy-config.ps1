@@ -1,10 +1,10 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-Checks config/shutters.json and sends it to the device as I:\shutters.json.
+Checks shutters.json, groups.json and scenarios.json in config/, and sends them to the device.
 
 .DESCRIPTION
-Sending is not tested on hardware.
+groups.json and scenarios.json are optional. Sending is not tested on hardware.
 
 .EXAMPLE
 ./scripts/deploy-config.ps1 -ValidateOnly
@@ -21,14 +21,14 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Validate')]
     [switch] $ValidateOnly,
 
-    [string] $ConfigPath = (Join-Path $PSScriptRoot '../config/shutters.json')
+    [string] $ConfigDirectory = (Join-Path $PSScriptRoot '../config')
 )
 
 $ErrorActionPreference = 'Stop'
 
 $SupportedSchemaVersion = 1
 $MaxNameBytes = 32
-$DevicePath = 'I:\shutters.json'
+$FileNames = 'shutters.json', 'groups.json', 'scenarios.json'
 
 function Test-WholeNumber([object] $Value) {
     return $Value -is [int] -or $Value -is [long]
@@ -191,47 +191,57 @@ function Get-DuplicateError([object[]] $Entries, [string] $Field, [string] $Labe
     }
 }
 
-function Get-ConfigurationError([string] $Path) {
+function Read-List([string] $Name, [System.Collections.Generic.List[string]] $Errors) {
+    $path = Join-Path $ConfigDirectory "$Name.json"
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+        return , @()
+    }
+
     try {
-        $configuration = Get-Content -LiteralPath $Path -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable -NoEnumerate
+        $content = Get-Content -LiteralPath $path -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable -NoEnumerate
     }
     catch {
-        return "JSON illisible : $($_.Exception.Message)"
+        $Errors.Add("$Name.json : JSON illisible : $($_.Exception.Message)")
+        return , @()
     }
 
-    if ($configuration -isnot [System.Collections.IDictionary]) {
-        return 'le fichier doit contenir un objet JSON'
+    if ($content -isnot [System.Collections.IDictionary]) {
+        $Errors.Add("$Name.json : le fichier doit contenir un objet JSON")
+        return , @()
     }
 
-    if (-not (Test-WholeNumber $configuration['schemaVersion']) -or $configuration['schemaVersion'] -ne $SupportedSchemaVersion) {
-        "schemaVersion absent ou non pris en charge, attendu $SupportedSchemaVersion"
+    if (-not (Test-WholeNumber $content['schemaVersion']) -or $content['schemaVersion'] -ne $SupportedSchemaVersion) {
+        $Errors.Add("$Name.json : schemaVersion absent ou non pris en charge, attendu $SupportedSchemaVersion")
     }
 
-    if ($configuration['shutters'] -isnot [array]) {
-        return 'la liste « shutters » est absente'
+    if ($content[$Name] -isnot [array]) {
+        $Errors.Add("$Name.json : la liste « $Name » est absente")
+        return , @()
     }
 
-    $entries = $configuration['shutters']
-    for ($i = 0; $i -lt $entries.Count; $i++) {
-        foreach ($entryError in Get-EntryError $entries[$i]) {
+    return , $content[$Name]
+}
+
+function Get-ConfigurationError {
+    $fileErrors = [System.Collections.Generic.List[string]]::new()
+    $shutters = Read-List 'shutters' $fileErrors
+    $groups = Read-List 'groups' $fileErrors
+    $scenarios = Read-List 'scenarios' $fileErrors
+
+    # A name cannot be looked up in an unreadable file: its other errors would only be noise.
+    if ($fileErrors.Count -gt 0) {
+        return $fileErrors
+    }
+
+    # Only objects can be looked up by name: the others are reported below.
+    $knownShutters = @($shutters | Where-Object { $_ -is [System.Collections.IDictionary] })
+    $knownGroups = @($groups | Where-Object { $_ -is [System.Collections.IDictionary] })
+
+    for ($i = 0; $i -lt $shutters.Count; $i++) {
+        foreach ($entryError in Get-EntryError $shutters[$i]) {
             "volet n° $($i + 1) : $entryError"
         }
     }
-
-    Get-DuplicateError $entries 'address' 'adresse' 'volets'
-    Get-DuplicateError $entries 'name' 'nom' 'volets'
-
-    foreach ($list in 'groups', 'scenarios') {
-        if ($configuration.Contains($list) -and $configuration[$list] -isnot [array]) {
-            return "« $list » n'est pas une liste"
-        }
-    }
-
-    $groups = @($configuration['groups'] ?? @())
-    $scenarios = @($configuration['scenarios'] ?? @())
-    # Only objects can be looked up by name: the others are already reported.
-    $knownShutters = @($entries | Where-Object { $_ -is [System.Collections.IDictionary] })
-    $knownGroups = @($groups | Where-Object { $_ -is [System.Collections.IDictionary] })
 
     for ($i = 0; $i -lt $groups.Count; $i++) {
         foreach ($groupError in Get-GroupError $groups[$i] $knownShutters) {
@@ -245,14 +255,17 @@ function Get-ConfigurationError([string] $Path) {
         }
     }
 
+    Get-DuplicateError $shutters 'address' 'adresse' 'volets'
+    Get-DuplicateError $shutters 'name' 'nom' 'volets'
     Get-DuplicateError $groups 'name' 'nom' 'groupes'
     Get-DuplicateError $scenarios 'name' 'nom' 'scénarios'
 }
 
-function Send-Configuration([string] $Path, [string] $SerialPort) {
+function Send-Configuration([string[]] $Names, [string] $SerialPort) {
+    $directory = (Resolve-Path -LiteralPath $ConfigDirectory).ProviderPath
     $deployment = @{
         serialport = $SerialPort
-        files      = @(@{ DestinationFilePath = $DevicePath; SourceFilePath = $Path })
+        files      = @($Names | ForEach-Object { @{ DestinationFilePath = "I:\$_"; SourceFilePath = (Join-Path $directory $_) } })
     }
     $deploymentPath = Join-Path ([System.IO.Path]::GetTempPath()) "shutters-deploy-$([guid]::NewGuid()).json"
 
@@ -277,14 +290,13 @@ function Send-Configuration([string] $Path, [string] $SerialPort) {
     }
 }
 
-if (-not (Test-Path -LiteralPath $ConfigPath -PathType Leaf)) {
-    Write-Host "Fichier introuvable : $ConfigPath" -ForegroundColor Red
+if (-not (Test-Path -LiteralPath (Join-Path $ConfigDirectory 'shutters.json') -PathType Leaf)) {
+    Write-Host "Fichier introuvable : $(Join-Path $ConfigDirectory 'shutters.json')" -ForegroundColor Red
     Write-Host 'Copiez config/shutters.example.json vers config/shutters.json, puis remplacez les volets par les vôtres.'
     exit 1
 }
 
-$resolvedPath = (Resolve-Path -LiteralPath $ConfigPath).ProviderPath
-$configurationErrors = @(Get-ConfigurationError $resolvedPath)
+$configurationErrors = @(Get-ConfigurationError)
 
 if ($configurationErrors.Count -gt 0) {
     Write-Host 'Configuration refusée :' -ForegroundColor Red
@@ -296,7 +308,17 @@ if ($configurationErrors.Count -gt 0) {
 
 Write-Host 'Configuration valide.' -ForegroundColor Green
 
+$presentNames = @()
+foreach ($fileName in $FileNames) {
+    if (Test-Path -LiteralPath (Join-Path $ConfigDirectory $fileName) -PathType Leaf) {
+        $presentNames += $fileName
+    }
+    else {
+        Write-Host "$fileName absent : il ne sera pas envoyé, et une ancienne version resterait sur le boîtier."
+    }
+}
+
 if (-not $ValidateOnly) {
-    Send-Configuration $resolvedPath $Port
-    Write-Host "Fichier envoyé vers $DevicePath. Redémarrez le boîtier." -ForegroundColor Green
+    Send-Configuration $presentNames $Port
+    Write-Host "Envoyé : $($presentNames -join ', '). Redémarrez le boîtier." -ForegroundColor Green
 }

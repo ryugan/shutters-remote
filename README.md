@@ -51,22 +51,35 @@ It prints `Hello World`, then waits. Press Ctrl+C to stop it.
 
 Requires PowerShell 7 and the .NET SDK. Sending is not tested on hardware. No `.cs` file changes when you add or rename a shutter.
 
-1. Copy `config/shutters.example.json` to `config/shutters.json`. Git ignores the copy.
-2. Fill in the address and the name of each shutter, then adapt the groups and the scenarios.
-3. Check the file: `./scripts/deploy-config.ps1 -ValidateOnly`
-4. Send it: `./scripts/deploy-config.ps1 -Port COM5`
+Each subject has its own file in `config/`, with an example and a schema that guides the editor:
+
+| Your file, ignored by Git | Example to copy | Content |
+|---|---|---|
+| `shutters.json` | `shutters.example.json` | Address and name of each shutter |
+| `groups.json`, optional | `groups.example.json` | Groups of shutters, such as a floor |
+| `scenarios.json`, optional | `scenarios.example.json` | Orders sent together |
+
+1. Copy the examples and remove `.example` from their names.
+2. Replace the shutters with yours, then adapt the groups and the scenarios.
+3. Check the files: `./scripts/deploy-config.ps1 -ValidateOnly`
+4. Send them: `./scripts/deploy-config.ps1 -Port COM5`
 5. Restart the device.
 
 The device refuses an invalid or duplicated entry, says why in the debug console, and loads the others. This version always runs in simulation, says so at startup, and falls back to ten simulated shutters when no shutter is loaded.
 
 ### Groups and scenarios
 
-A group names several shutters, such as a floor. A scenario sends several orders at once. Both live in the same file:
+A group names several shutters, such as a floor. A scenario sends several orders at once. In `groups.json`:
 
 ```json
 "groups": [
   { "name": "Upstairs", "shutters": ["Bedroom", "Office"] }
-],
+]
+```
+
+In `scenarios.json`:
+
+```json
 "scenarios": [
   { "name": "Good night", "actions": [{ "target": "*", "do": "close" }] },
   {
@@ -83,7 +96,7 @@ A group names several shutters, such as a floor. A scenario sends several orders
 - `do` is `open`, `close`, `goto` with a `position` from 0 (closed) to 100 (open), or `favorite`.
 - When several actions concern the same shutter, the last one wins and it receives a single order.
 
-The example file comes with `Good morning`, `Good night`, `Heat wave` and `Favorite positions`, which work in any house, and `Nap upstairs`, which needs the `Upstairs` group. If you rename the example shutters, update the group too.
+The example comes with `Good morning`, `Good night`, `Heat wave` and `Favorite positions`, which work in any house, and `Nap upstairs`, which needs the `Upstairs` group. If you rename the example shutters, update the group too.
 
 Nothing starts a scenario on the device yet: that comes with the button and Alexa. The tests run them on simulated shutters.
 
