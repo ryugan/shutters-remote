@@ -1,12 +1,17 @@
 # Project rules for the agent
 
+Start by reading `ETAT.md` if it exists: it says where the work stands and what comes next. It is local and never committed. Update it before the end of a session.
+
 Requirements, decisions and their reasons live in `docs/`, which is local and never committed.
+
+The index of the tests is in `tests/README.md`. Read it before looking for a test, and update it with the test files.
 
 ## Architecture
 
 - Dependencies point to `Shutters.Domain`. `Domain` and `Application` reference no hardware package.
 - `Shutters.Device` is the only place that picks implementations. Replacing the simulator must not touch anything else.
 - Every service and repository has an interface and is registered through it.
+- Shutters, groups and scenarios each have their own file, repository and service. Do not merge them.
 - In `Application`, interfaces sit at the root and classes in `Implementations/`.
 - 0 is closed and 100 is open everywhere in C#. The Zigbee inversion belongs to the real bus.
 - The motor owns the position. The repository stores configuration, never state.
@@ -31,7 +36,7 @@ Requirements, decisions and their reasons live in `docs/`, which is local and ne
 
 ## Never
 
-- Commit `config/shutters.json`, a real shutter address, a secret, or a personal e-mail address.
+- Commit `config/shutters.json`, `config/groups.json`, `config/scenarios.json`, a real shutter address, a secret, or a personal e-mail address.
 - Rewrite history, create a remote or push without explicit approval.
 - Reset a shutter or a wall remote, or write code or instructions that do.
 - Add a layer, a pattern or a document the project does not need.
