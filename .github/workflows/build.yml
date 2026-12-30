@@ -17,7 +17,10 @@ jobs:
           fetch-depth: 0 # Nerdbank.GitVersioning reads the whole history.
       - name: Check the example configuration
         shell: pwsh
-        run: ./scripts/deploy-config.ps1 -ValidateOnly -ConfigPath config/shutters.example.json
+        run: |
+          $directory = New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'example-config')
+          Get-ChildItem config/*.example.json | Copy-Item -Destination { Join-Path $directory ($_.Name -replace '\.example', '') }
+          ./scripts/deploy-config.ps1 -ValidateOnly -ConfigDirectory $directory
       - uses: nanoframework/nanobuild@95dbeae84834b6def5c8f1581d9666b24382d57b # v1.9
         with:
           gitHubAuth: ${{ github.token }}
