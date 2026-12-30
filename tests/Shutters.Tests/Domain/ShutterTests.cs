@@ -7,6 +7,7 @@ namespace Shutters.Tests.Domain
     [TestClass]
     public class ShutterTests
     {
+        // With only an address and a name, a shutter has no favorite and a calibration that changes nothing.
         [TestMethod]
         public void OptionalValues_HaveNeutralDefaults()
         {
@@ -18,6 +19,7 @@ namespace Shutters.Tests.Domain
             Assert.AreEqual(42, shutter.Calibration.ToMotor(new Position(42)).Percent);
         }
 
+        // A shutter needs a name to be called by: empty or only spaces is refused.
         [TestMethod]
         public void Constructor_RefusesAnEmptyName()
         {

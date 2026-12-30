@@ -19,6 +19,7 @@ namespace Shutters.Tests.Application
         private static readonly ShutterId LivingRoom = new ShutterId(2);
         private static readonly ShutterId Kitchen = new ShutterId(3);
 
+        // An action without a target, written "*" in the file, closes every shutter of the house.
         [TestMethod]
         public void Run_WithoutTarget_ActsOnEveryShutter()
         {
@@ -33,6 +34,8 @@ namespace Shutters.Tests.Application
             AssertPositions(bus, 0, 0, 0);
         }
 
+        // "Close everything, then living room at 30 %" sends one order per shutter, not two to the living
+        // room: it goes straight to 30 %.
         [TestMethod]
         public void Run_LastActionOfAShutterWins()
         {
@@ -51,6 +54,7 @@ namespace Shutters.Tests.Application
             AssertPositions(bus, 0, 30, 0);
         }
 
+        // An action that targets the kitchen moves the kitchen only, and counts one shutter in the result.
         [TestMethod]
         public void Run_ForOneShutter_LeavesTheOthersAlone()
         {
@@ -64,6 +68,8 @@ namespace Shutters.Tests.Application
             AssertPositions(bus, 50, 50, 0);
         }
 
+        // "Everyone to their favorite position" ignores the shutters without a favorite. They are not
+        // failures, so the result does not count them.
         [TestMethod]
         public void Run_FavoriteOfEveryShutter_SkipsThoseWithoutOne()
         {
@@ -77,6 +83,8 @@ namespace Shutters.Tests.Application
             AssertPositions(bus, 50, 40, 50);
         }
 
+        // A shutter out of reach does not stop the scenario: the others open, and the result names the missing
+        // one.
         [TestMethod]
         public void Run_ReportsTheUnreachableShutterAndMovesTheOthers()
         {
@@ -93,6 +101,7 @@ namespace Shutters.Tests.Application
             AssertPositions(bus, 100, 50, 100);
         }
 
+        // Running a scenario that is not configured is an error, not a silent success.
         [TestMethod]
         public void Run_UnknownScenario_IsRefused()
         {

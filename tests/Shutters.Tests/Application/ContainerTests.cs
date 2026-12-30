@@ -13,6 +13,8 @@ namespace Shutters.Tests.Application
     [TestClass]
     public class ContainerTests
     {
+        // The service built by dependency injection drives the simulator, and asking for it twice gives the
+        // same instance. Two instances would each keep their own last known states.
         [TestMethod]
         public void Container_ResolvesTheServiceWithTheSimulatedBus()
         {

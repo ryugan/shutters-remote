@@ -9,6 +9,8 @@ namespace Shutters.Tests.Application
     [TestClass]
     public class ExampleConfigurationTests
     {
+        // The file that people copy must be right: any refused shutter, group or scenario would show a
+        // message.
         [TestMethod]
         public void ExampleFile_LoadsWithoutAnyMessage()
         {
@@ -18,6 +20,9 @@ namespace Shutters.Tests.Application
             Assert.AreEqual(5, house.ScenarioRepository.GetAll().Length);
         }
 
+        // Runs every delivered scenario. The spy shows which orders left, and the simulator shows where the
+        // three shutters end up after starting at 50 %. "Favorite positions" only moves the living room, the
+        // only one with a favorite.
         [TestMethod]
         public void Scenarios_SendTheirOrdersAndMoveTheShutters()
         {
@@ -28,6 +33,8 @@ namespace Shutters.Tests.Application
             AssertScenario("Nap upstairs", "Close 1, Close 2, ", "0 0 50");
         }
 
+        // With the office out of reach, "Good night" still closes the two others, and the result names the
+        // office.
         [TestMethod]
         public void Scenario_WithAnUnreachableShutter_MovesTheOthersAndReportsIt()
         {
@@ -44,6 +51,8 @@ namespace Shutters.Tests.Application
             Assert.AreEqual("Office", result.UnreachableShutters[0].Name);
         }
 
+        // Sends the four orders to the "Upstairs" group. Only the bedroom and the office receive them: the
+        // living room stays at 50 %.
         [TestMethod]
         public void Group_SendsItsOrdersAndMovesOnlyItsShutters()
         {
@@ -66,6 +75,8 @@ namespace Shutters.Tests.Application
             Assert.AreEqual("80 80 50", house.GetPositionsAfter(20));
         }
 
+        // With the bedroom out of reach, closing "Upstairs" still closes the office, and the result names the
+        // bedroom.
         [TestMethod]
         public void Group_WithAnUnreachableShutter_MovesTheOthersAndReportsIt()
         {

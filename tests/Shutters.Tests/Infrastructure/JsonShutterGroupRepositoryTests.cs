@@ -9,6 +9,7 @@ namespace Shutters.Tests.Infrastructure
     [TestClass]
     public class JsonShutterGroupRepositoryTests
     {
+        // A group written with shutter names gives the matching shutters, in the same order.
         [TestMethod]
         public void ValidGroup_IsLoadedWithItsShutters()
         {
@@ -22,6 +23,8 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual("", display.AllMessages);
         }
 
+        // Each mistake refuses the group and says why, and the valid group next to it still loads. A group
+        // cannot take the name of a shutter or "*", because a scenario could not tell them apart.
         [TestMethod]
         public void InvalidGroup_IsRefusedWithItsReason_AndTheOthersAreLoaded()
         {
@@ -37,6 +40,8 @@ namespace Shutters.Tests.Infrastructure
             AssertIsRefused("{\"name\":\"*\",\"shutters\":[\"Office\"]}", "« * » est réservé");
         }
 
+        // Two groups with the same name, whatever the case: nobody can tell which one was meant, so both are
+        // refused.
         [TestMethod]
         public void DuplicatedNames_AreAllRefused()
         {
@@ -50,6 +55,8 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual("Groupe n° 1 refusé : nom en double.\nGroupe n° 2 refusé : nom en double.\n", display.AllMessages);
         }
 
+        // Groups are optional: a file without them is fine. An unreadable file is already reported by the
+        // shutters, so nothing is repeated here. A list of the wrong type is reported.
         [TestMethod]
         public void MissingList_MeansNoGroup()
         {

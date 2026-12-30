@@ -7,6 +7,7 @@ namespace Shutters.Tests.Domain
     [TestClass]
     public class ScenarioTests
     {
+        // A scenario nobody can name, or that does nothing, is a mistake.
         [TestMethod]
         public void Scenario_RefusesAnEmptyNameOrNoAction()
         {
@@ -16,6 +17,8 @@ namespace Shutters.Tests.Domain
             Assert.ThrowsException(typeof(ArgumentException), () => new Scenario("Test", new ScenarioAction[0]));
         }
 
+        // "Go to" without a position is incomplete, and "close" with a position is contradictory. Both are
+        // refused.
         [TestMethod]
         public void Action_HasAPositionOnlyWhenItGoesToOne()
         {

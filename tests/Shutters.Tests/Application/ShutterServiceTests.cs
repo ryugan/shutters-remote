@@ -17,6 +17,7 @@ namespace Shutters.Tests.Application
     {
         private static readonly ShutterId Id = new ShutterId(1);
 
+        // Open, close and stop each send the matching order, to the right shutter.
         [TestMethod]
         public void Orders_AreSentToTheRequestedShutter()
         {
@@ -31,6 +32,7 @@ namespace Shutters.Tests.Application
             Assert.AreEqual("Stop 1", bus.LastOrder);
         }
 
+        // An order to a shutter that is not configured is refused before anything is sent.
         [TestMethod]
         public void UnknownShutter_IsRefusedWithoutAnyOrder()
         {
@@ -44,6 +46,8 @@ namespace Shutters.Tests.Application
             Assert.AreEqual(0, bus.OrderCount);
         }
 
+        // The motor says 33, and this shutter is calibrated so that 33 means really half open. The caller must
+        // see 50.
         [TestMethod]
         public void ReadState_ReturnsTheRealOpening()
         {
@@ -57,6 +61,7 @@ namespace Shutters.Tests.Application
             Assert.IsTrue(state.Movement == ShutterMovement.Closing);
         }
 
+        // When the motor does not know its position, the service says so instead of inventing one.
         [TestMethod]
         public void ReadState_KeepsAnUnknownPositionUnknown()
         {
@@ -65,6 +70,7 @@ namespace Shutters.Tests.Application
             Assert.IsFalse(service.ReadState(Id).HasKnownPosition);
         }
 
+        // Asking for a real opening of 50 % sends 33 to the motor, following the calibration.
         [TestMethod]
         public void GoTo_SendsTheCalibratedPosition()
         {
@@ -75,6 +81,7 @@ namespace Shutters.Tests.Application
             Assert.AreEqual("GoTo 33 1", bus.LastOrder);
         }
 
+        // The favorite is a real opening too, so it goes through the calibration like any other position.
         [TestMethod]
         public void GoToFavorite_SendsTheCalibratedFavoritePosition()
         {
@@ -85,6 +92,7 @@ namespace Shutters.Tests.Application
             Assert.AreEqual("GoTo 33 1", bus.LastOrder);
         }
 
+        // Without a favorite position, the order is refused and the shutter does not move.
         [TestMethod]
         public void GoToFavorite_WithoutFavoritePosition_IsRefused()
         {
@@ -95,6 +103,8 @@ namespace Shutters.Tests.Application
             Assert.AreEqual(0, bus.OrderCount);
         }
 
+        // Asking a stopped shutter for the position it already shows must not move it. Checked for every motor
+        // position, because the calibration rounds.
         [TestMethod]
         public void GoTo_ThePositionJustRead_SendsNothing()
         {
@@ -110,6 +120,7 @@ namespace Shutters.Tests.Application
             Assert.AreEqual(0, bus.OrderCount);
         }
 
+        // A moving shutter that passes the requested position still needs the order, otherwise it would go on.
         [TestMethod]
         public void GoTo_TheCurrentPositionWhileMoving_IsSent()
         {
@@ -122,6 +133,8 @@ namespace Shutters.Tests.Application
             Assert.AreEqual("GoTo 33 1", bus.LastOrder);
         }
 
+        // At startup nothing is known yet: the last known state is "unknown", and asking for it does not
+        // question the motor.
         [TestMethod]
         public void GetKnownState_IsUnknownBeforeAnyInformation()
         {
@@ -135,6 +148,8 @@ namespace Shutters.Tests.Application
             Assert.IsTrue(state.Movement == ShutterMovement.Unknown);
         }
 
+        // Someone uses the wall remote: the known state follows the move and its end, although the box asked
+        // for nothing.
         [TestMethod]
         public void GetKnownState_FollowsTheWallRemote()
         {
@@ -151,6 +166,7 @@ namespace Shutters.Tests.Application
             Assert.IsTrue(service.GetKnownState(Id).Movement == ShutterMovement.Stopped);
         }
 
+        // A shutter moved while out of reach, so the known state is outdated. A new reading corrects it.
         [TestMethod]
         public void GetKnownState_IsRefreshedByAReadingOnceReachableAgain()
         {
@@ -169,6 +185,7 @@ namespace Shutters.Tests.Application
             Assert.AreEqual(100, service.GetKnownState(Id).Position.Percent);
         }
 
+        // A state received from a foreign shutter changes nothing, and does not add it to the known ones.
         [TestMethod]
         public void StateOfAShutterThatIsNotConfigured_IsIgnored()
         {
@@ -186,6 +203,7 @@ namespace Shutters.Tests.Application
             return new SimulatedShutterBus(clock, new SimulationOptions(ids, Position.Closed, TimeSpan.FromSeconds(20)));
         }
 
+        // Ten open shutters, one out of reach: the nine others close, and the result names the missing one.
         [TestMethod]
         public void CloseAll_ClosesTheNineOthersAndReportsTheUnreachableOne()
         {
@@ -219,6 +237,8 @@ namespace Shutters.Tests.Application
             }
         }
 
+        // Open all, stop all and go to all send the matching order, and report success when every shutter
+        // answers.
         [TestMethod]
         public void OtherGroupOrders_AreSentAndComplete()
         {

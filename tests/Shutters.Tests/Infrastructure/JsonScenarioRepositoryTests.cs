@@ -9,6 +9,8 @@ namespace Shutters.Tests.Infrastructure
     [TestClass]
     public class JsonScenarioRepositoryTests
     {
+        // Reads one action of each type. "*" means everyone, a group name gives its shutters, and a shutter
+        // name gives that shutter. Position 0 is a real position, not a missing one.
         [TestMethod]
         public void ValidScenario_ResolvesEveryKindOfTarget()
         {
@@ -32,6 +34,8 @@ namespace Shutters.Tests.Infrastructure
             Assert.IsTrue(actions[3].Type == ScenarioActionType.GoToFavorite);
         }
 
+        // Each mistake refuses the whole scenario, because half a scenario would surprise. The message says
+        // which action and why, and the valid scenario next to it still loads.
         [TestMethod]
         public void InvalidScenario_IsRefusedWithItsReason_AndTheOthersAreLoaded()
         {
@@ -50,6 +54,8 @@ namespace Shutters.Tests.Infrastructure
             AssertActionIsRefused("{\"target\":\"Kitchen\",\"do\":\"favorite\"}", "« Kitchen » n'a pas de position favorite");
         }
 
+        // Two scenarios with the same name, whatever the case: nobody can tell which one was meant, so both
+        // are refused.
         [TestMethod]
         public void DuplicatedNames_AreAllRefused()
         {
@@ -62,6 +68,8 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual("Scénario n° 1 refusé : nom en double.\nScénario n° 2 refusé : nom en double.\n", display.AllMessages);
         }
 
+        // Scenarios are optional: a file without them is fine. An unreadable file is already reported by the
+        // shutters, so nothing is repeated here. A list of the wrong type is reported.
         [TestMethod]
         public void MissingList_MeansNoScenario()
         {

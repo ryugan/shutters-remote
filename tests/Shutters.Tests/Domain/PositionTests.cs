@@ -7,6 +7,7 @@ namespace Shutters.Tests.Domain
     [TestClass]
     public class PositionTests
     {
+        // 0 (closed) and 100 (open) are valid positions.
         [TestMethod]
         public void Constructor_AcceptsBounds()
         {
@@ -14,6 +15,7 @@ namespace Shutters.Tests.Domain
             Assert.AreEqual(100, new Position(100).Percent);
         }
 
+        // Just below 0 and just above 100 are refused, so an impossible position never reaches a motor.
         [TestMethod]
         public void Constructor_RefusesValuesOutOfBounds()
         {
@@ -21,6 +23,7 @@ namespace Shutters.Tests.Domain
             Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => new Position(101));
         }
 
+        // Two positions are equal when their percentages are, even if they are different objects.
         [TestMethod]
         public void Equals_ComparesPercent()
         {

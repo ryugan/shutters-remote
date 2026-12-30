@@ -7,6 +7,7 @@ namespace Shutters.Tests.Application
     [TestClass]
     public class StatusServiceTests
     {
+        // At startup, the device shows exactly one message: "Hello World".
         [TestMethod]
         public void ShowStartup_ShowsHelloWorld()
         {

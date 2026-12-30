@@ -23,6 +23,7 @@ Requirements, decisions and their reasons live in `docs/`, which is local and ne
 
 - Before each commit, `scripts/build-and-test.ps1` passes without any warning.
 - TDD: a failing test, the minimum code, then cleanup. Hand-written test doubles only.
+- Every test has a short comment above it that says what it checks and why.
 - Explicit types, never `var`. Braces always. Check nulls that can really happen.
 - Code, commits and repository documentation in English. Device text and error messages in French.
 - One short branch per topic, one behaviour per commit, Conventional Commits.

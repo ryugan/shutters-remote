@@ -18,6 +18,8 @@ namespace Shutters.Tests.Application
         private static readonly ShutterId Office = new ShutterId(2);
         private static readonly ShutterId Kitchen = new ShutterId(3);
 
+        // Close, go to, open and stop reach the two shutters of the group. The kitchen, outside the group,
+        // never moves. A full travel takes 20 s, so 7 s of opening adds 35 %.
         [TestMethod]
         public void Orders_MoveOnlyTheShuttersOfTheGroup()
         {
@@ -41,6 +43,8 @@ namespace Shutters.Tests.Application
             AssertPositions(bus, 65, 65, 100);
         }
 
+        // A shutter out of reach does not stop the group: the other one closes, and the result names the
+        // missing one.
         [TestMethod]
         public void UnreachableShutter_IsReportedAndTheOthersMove()
         {
@@ -57,6 +61,7 @@ namespace Shutters.Tests.Application
             AssertPositions(bus, 100, 0, 100);
         }
 
+        // An order to a group that is not configured is an error, not a silent success.
         [TestMethod]
         public void UnknownGroup_IsRefused()
         {
