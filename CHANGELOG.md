@@ -5,7 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/). The project stays in
 ## Unreleased
 
 - Drive one or all shutters through a service, with a calibration and an optional favorite position per shutter.
-- Name groups of shutters, such as a floor, and run scenarios on them. Five example scenarios are delivered.
+- Name groups of shutters, such as a floor, and run scenarios on them. Six example scenarios are delivered.
+- Raise or lower one shutter, a group or all of them by a percentage of the full travel.
 - Simulate shutters, the wall remote and an unreachable shutter.
 - Load `shutters.json`, `groups.json` and `scenarios.json`, one file per subject, and refuse invalid or duplicated entries without stopping.
 - Check the configuration on the PC and send it to the device. Sending is not tested on hardware.

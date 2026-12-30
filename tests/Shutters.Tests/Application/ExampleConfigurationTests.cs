@@ -17,7 +17,7 @@ namespace Shutters.Tests.Application
             ExampleHouse house = new ExampleHouse();
 
             Assert.AreEqual("", house.Display.AllMessages);
-            Assert.AreEqual(5, house.ScenarioRepository.GetAll().Length);
+            Assert.AreEqual(6, house.ScenarioRepository.GetAll().Length);
         }
 
         // Runs every delivered scenario. The spy shows which orders left, and the simulator shows where the
@@ -29,6 +29,7 @@ namespace Shutters.Tests.Application
             AssertScenario("Good morning", "Open 1, Open 2, Open 3, ", "100 100 100");
             AssertScenario("Good night", "Close 1, Close 2, Close 3, ", "0 0 0");
             AssertScenario("Heat wave", "GoTo 20 1, GoTo 20 2, GoTo 20 3, ", "20 20 20");
+            AssertScenario("More light", "GoTo 70 1, GoTo 70 2, GoTo 70 3, ", "70 70 70");
             AssertScenario("Favorite positions", "GoTo 30 3, ", "50 50 30");
             AssertScenario("Nap upstairs", "Close 1, Close 2, ", "0 0 50");
         }

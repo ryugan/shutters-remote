@@ -21,7 +21,9 @@ namespace Shutters.Tests.Infrastructure
                 + "{\"target\":\"*\",\"do\":\"open\"},"
                 + "{\"target\":\"Upstairs\",\"do\":\"close\"},"
                 + "{\"target\":\"Kitchen\",\"do\":\"goto\",\"position\":0},"
-                + "{\"target\":\"Office\",\"do\":\"favorite\"}]}",
+                + "{\"target\":\"Office\",\"do\":\"favorite\"},"
+                + "{\"target\":\"*\",\"do\":\"raise\",\"by\":1},"
+                + "{\"target\":\"*\",\"do\":\"lower\",\"by\":100}]}",
                 display).FindByName("Test")!.Actions;
 
             Assert.AreEqual("", display.AllMessages);
@@ -32,6 +34,10 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual("Kitchen", actions[2].Targets![0].Name);
             Assert.AreEqual(0, actions[2].Position!.Percent);
             Assert.IsTrue(actions[3].Type == ScenarioActionType.GoToFavorite);
+            Assert.IsTrue(actions[4].Type == ScenarioActionType.Raise);
+            Assert.AreEqual(1, actions[4].Step!.Percent);
+            Assert.IsTrue(actions[5].Type == ScenarioActionType.Lower);
+            Assert.AreEqual(100, actions[5].Step!.Percent);
         }
 
         // Each mistake refuses the whole scenario, because half a scenario would surprise. The message says
@@ -63,6 +69,17 @@ namespace Shutters.Tests.Infrastructure
             AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":\"30\"}", "position absente ou invalide");
             AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":true}", "position absente ou invalide");
             AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":[30]}", "position absente ou invalide");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"raise\"}", "« by » absent ou invalide");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"lower\",\"by\":0}", "« by » absent ou invalide");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"raise\",\"by\":-10}", "« by » absent ou invalide");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"lower\",\"by\":101}", "« by » absent ou invalide");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"raise\",\"by\":200}", "« by » absent ou invalide");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"lower\",\"by\":10.5}", "« by » absent ou invalide");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"raise\",\"by\":99999999999}", "« by » absent ou invalide");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"lower\",\"by\":null}", "« by » absent ou invalide");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"raise\",\"by\":\"10\"}", "« by » absent ou invalide");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"raise\",\"by\":10,\"position\":10}", "position réservée à « goto »");
+            AssertActionIsRefused("{\"target\":\"*\",\"do\":\"goto\",\"position\":10,\"by\":10}", "« by » réservé à « raise » et « lower »");
             AssertActionIsRefused("null", "ce n'est pas un objet JSON");
             AssertActionIsRefused("{}", "cible inconnue «  »");
             AssertActionIsRefused("{\"target\":null,\"do\":\"open\"}", "cible inconnue «  »");

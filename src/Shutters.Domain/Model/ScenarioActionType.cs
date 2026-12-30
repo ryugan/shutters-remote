@@ -6,5 +6,7 @@ namespace Shutters.Domain.Model
         Close,
         GoTo,
         GoToFavorite,
+        Raise,
+        Lower,
     }
 }

@@ -54,6 +54,24 @@ namespace Shutters.Tests.Application
             AssertPositions(bus, 0, 30, 0);
         }
 
+        // From 50 %, the bedroom raised by 30 reaches 80, and the kitchen lowered by 60 stops at 0.
+        [TestMethod]
+        public void Run_RaiseAndLower_MoveFromTheCurrentPosition()
+        {
+            FakeClock clock = new FakeClock();
+            SimulatedShutterBus bus = CreateBus(clock);
+
+            GroupCommandResultDto result = Run(
+                bus,
+                new ScenarioAction(ScenarioActionType.Raise, Only(Bedroom), null, new MoveStep(30)),
+                new ScenarioAction(ScenarioActionType.Lower, Only(Kitchen), null, new MoveStep(60)));
+            clock.AdvanceSeconds(20);
+
+            Assert.AreEqual(2, result.RequestedCount);
+            Assert.IsTrue(result.IsComplete);
+            AssertPositions(bus, 80, 50, 0);
+        }
+
         // An action that targets the kitchen moves the kitchen only, and counts one shutter in the result.
         [TestMethod]
         public void Run_ForOneShutter_LeavesTheOthersAlone()

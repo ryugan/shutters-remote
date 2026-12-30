@@ -73,6 +73,12 @@ namespace Shutters.Application.Implementations
                 case ScenarioActionType.GoTo:
                     _shutterService.GoTo(id, action.Position!);
                     break;
+                case ScenarioActionType.Raise:
+                    _shutterService.Raise(id, action.Step!);
+                    break;
+                case ScenarioActionType.Lower:
+                    _shutterService.Lower(id, action.Step!);
+                    break;
                 default:
                     _shutterService.GoToFavorite(id);
                     break;

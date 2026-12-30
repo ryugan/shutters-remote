@@ -15,6 +15,10 @@
       "actions": [{ "target": "*", "do": "goto", "position": 20 }]
     },
     {
+      "name": "More light",
+      "actions": [{ "target": "*", "do": "raise", "by": 20 }]
+    },
+    {
       "name": "Favorite positions",
       "actions": [{ "target": "*", "do": "favorite" }]
     },

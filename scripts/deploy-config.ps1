@@ -125,7 +125,7 @@ function Get-ActionError([object] $Action, [object[]] $Shutters, [object[]] $Gro
         "cible inconnue « $target »"
     }
 
-    if (@('open', 'close', 'goto', 'favorite') -cnotcontains $Action['do']) {
+    if (@('open', 'close', 'goto', 'favorite', 'raise', 'lower') -cnotcontains $Action['do']) {
         return "action inconnue « $($Action['do']) »"
     }
 
@@ -137,6 +137,16 @@ function Get-ActionError([object] $Action, [object[]] $Shutters, [object[]] $Gro
     }
     elseif ($Action.Contains('position')) {
         'position réservée à « goto »'
+    }
+
+    if (@('raise', 'lower') -ccontains $Action['do']) {
+        $step = $Action['by']
+        if (-not (Test-WholeNumber $step) -or $step -lt 1 -or $step -gt 100) {
+            '« by » absent ou invalide, nombre entier de 1 à 100 attendu'
+        }
+    }
+    elseif ($Action.Contains('by')) {
+        '« by » réservé à « raise » et « lower »'
     }
 
     if ($Action['do'] -ceq 'favorite') {

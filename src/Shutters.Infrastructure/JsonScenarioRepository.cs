@@ -153,34 +153,49 @@ namespace Shutters.Infrastructure
                 return "action inconnue « " + fields["do"] + " »";
             }
 
-            if (type != ScenarioActionType.GoTo)
+            Position? position = null;
+            MoveStep? step = null;
+
+            if (type == ScenarioActionType.GoTo)
             {
-                if (fields.Contains("position"))
+                if (!(fields["position"] is int percent) || percent < Position.MinPercent || percent > Position.MaxPercent)
                 {
-                    return "position réservée à « goto »";
+                    return "position absente ou invalide, nombre entier de 0 à 100 attendu";
                 }
 
-                if (type == ScenarioActionType.GoToFavorite && targets != null)
+                position = new Position(percent);
+            }
+            else if (fields.Contains("position"))
+            {
+                return "position réservée à « goto »";
+            }
+
+            if (type == ScenarioActionType.Raise || type == ScenarioActionType.Lower)
+            {
+                if (!(fields["by"] is int percent) || percent < MoveStep.MinPercent || percent > MoveStep.MaxPercent)
                 {
-                    foreach (Shutter shutter in targets)
+                    return "« by » absent ou invalide, nombre entier de 1 à 100 attendu";
+                }
+
+                step = new MoveStep(percent);
+            }
+            else if (fields.Contains("by"))
+            {
+                return "« by » réservé à « raise » et « lower »";
+            }
+
+            if (type == ScenarioActionType.GoToFavorite && targets != null)
+            {
+                foreach (Shutter shutter in targets)
+                {
+                    if (shutter.FavoritePosition == null)
                     {
-                        if (shutter.FavoritePosition == null)
-                        {
-                            return "« " + shutter.Name + " » n'a pas de position favorite";
-                        }
+                        return "« " + shutter.Name + " » n'a pas de position favorite";
                     }
                 }
-
-                action = new ScenarioAction(type, targets);
-                return null;
             }
 
-            if (!(fields["position"] is int percent) || percent < Position.MinPercent || percent > Position.MaxPercent)
-            {
-                return "position absente ou invalide, nombre entier de 0 à 100 attendu";
-            }
-
-            action = new ScenarioAction(type, targets, new Position(percent));
+            action = new ScenarioAction(type, targets, position, step);
             return null;
         }
 
@@ -216,6 +231,12 @@ namespace Shutters.Infrastructure
                     return true;
                 case "favorite":
                     type = ScenarioActionType.GoToFavorite;
+                    return true;
+                case "raise":
+                    type = ScenarioActionType.Raise;
+                    return true;
+                case "lower":
+                    type = ScenarioActionType.Lower;
                     return true;
                 default:
                     return false;
