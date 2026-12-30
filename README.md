@@ -24,7 +24,7 @@ The C# code talks to an interface and knows nothing about Zigbee. This first mil
 | Project | Role |
 |---|---|
 | `Shutters.Domain` | Shutters, positions, calibration, and the interfaces the rest implements |
-| `Shutters.Application` | Orders to one or all shutters, last known state |
+| `Shutters.Application` | Orders to one shutter, a group or all of them, scenarios, last known state |
 | `Shutters.Infrastructure` | JSON configuration, clock, console |
 | `Shutters.Simulation` | Simulated shutters, wall remote and unreachable shutters included |
 | `Shutters.Device` | Startup, and the only place that picks implementations |
@@ -52,12 +52,40 @@ It prints `Hello World`, then waits. Press Ctrl+C to stop it.
 Requires PowerShell 7 and the .NET SDK. Sending is not tested on hardware. No `.cs` file changes when you add or rename a shutter.
 
 1. Copy `config/shutters.example.json` to `config/shutters.json`. Git ignores the copy.
-2. Fill in the address and the name of each shutter.
+2. Fill in the address and the name of each shutter, then adapt the groups and the scenarios.
 3. Check the file: `./scripts/deploy-config.ps1 -ValidateOnly`
 4. Send it: `./scripts/deploy-config.ps1 -Port COM5`
 5. Restart the device.
 
 The device refuses an invalid or duplicated entry, says why in the debug console, and loads the others. This version always runs in simulation, says so at startup, and falls back to ten simulated shutters when no shutter is loaded.
+
+### Groups and scenarios
+
+A group names several shutters, such as a floor. A scenario sends several orders at once. Both live in the same file:
+
+```json
+"groups": [
+  { "name": "Upstairs", "shutters": ["Bedroom", "Office"] }
+],
+"scenarios": [
+  { "name": "Good night", "actions": [{ "target": "*", "do": "close" }] },
+  {
+    "name": "Movie",
+    "actions": [
+      { "target": "*", "do": "close" },
+      { "target": "Living room", "do": "goto", "position": 30 }
+    ]
+  }
+]
+```
+
+- `target` is `*` for every shutter, or the exact name of a shutter or a group.
+- `do` is `open`, `close`, `goto` with a `position` from 0 (closed) to 100 (open), or `favorite`.
+- When several actions concern the same shutter, the last one wins and it receives a single order.
+
+The example file comes with `Good morning`, `Good night`, `Heat wave` and `Favorite positions`, which work in any house, and `Nap upstairs`, which needs the `Upstairs` group. If you rename the example shutters, update the group too.
+
+Nothing starts a scenario on the device yet: that comes with the button and Alexa. The tests run them on simulated shutters.
 
 ## Flashing the device
 
