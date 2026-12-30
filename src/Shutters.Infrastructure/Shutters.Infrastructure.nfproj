@@ -30,6 +30,7 @@
     <Compile Include="FileConfigurationSource.cs" />
     <Compile Include="ConfigurationText.cs" />
     <Compile Include="JsonShutterGroupRepository.cs" />
+    <Compile Include="JsonScenarioRepository.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="mscorlib">
