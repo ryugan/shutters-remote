@@ -26,6 +26,8 @@
     <Compile Include="Dto\GroupCommandResultDto.cs" />
     <Compile Include="IStatusService.cs" />
     <Compile Include="Implementations\StatusService.cs" />
+    <Compile Include="IScenarioService.cs" />
+    <Compile Include="Implementations\ScenarioService.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="mscorlib">

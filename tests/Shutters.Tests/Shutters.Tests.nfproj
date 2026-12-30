@@ -46,6 +46,9 @@
     <Compile Include="TestDoubles\StubConfigurationSource.cs" />
     <Compile Include="Infrastructure\JsonShutterRepositoryTests.cs" />
     <Compile Include="Infrastructure\FileConfigurationSourceTests.cs" />
+    <Compile Include="TestDoubles\StubScenarioRepository.cs" />
+    <Compile Include="Application\ScenarioServiceTests.cs" />
+    <Compile Include="Domain\ScenarioTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="mscorlib">
