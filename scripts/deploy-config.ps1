@@ -34,6 +34,17 @@ function Test-WholeNumber([object] $Value) {
     return $Value -is [int] -or $Value -is [long]
 }
 
+function Get-NameError([object] $Name) {
+    if ($Name -isnot [string] -or [string]::IsNullOrWhiteSpace($Name)) {
+        return 'nom absent ou vide'
+    }
+
+    $byteCount = [System.Text.Encoding]::UTF8.GetByteCount($Name)
+    if ($byteCount -gt $MaxNameBytes) {
+        return "nom trop long : $byteCount octets, $MaxNameBytes au maximum (un accent compte pour 2)"
+    }
+}
+
 function Get-EntryError([object] $Entry) {
     if ($Entry -isnot [System.Collections.IDictionary]) {
         return 'ce n''est pas un objet JSON'
@@ -48,15 +59,7 @@ function Get-EntryError([object] $Entry) {
         $errors += 'adresse nulle'
     }
 
-    if ($Entry['name'] -isnot [string] -or [string]::IsNullOrWhiteSpace($Entry['name'])) {
-        $errors += 'nom absent ou vide'
-    }
-    else {
-        $byteCount = [System.Text.Encoding]::UTF8.GetByteCount($Entry['name'])
-        if ($byteCount -gt $MaxNameBytes) {
-            $errors += "nom trop long : $byteCount octets, $MaxNameBytes au maximum (un accent compte pour 2)"
-        }
-    }
+    $errors += @(Get-NameError $Entry['name'])
 
     if ($Entry.Contains('description') -and $Entry['description'] -isnot [string]) {
         $errors += 'description invalide, texte attendu'
@@ -72,7 +75,95 @@ function Get-EntryError([object] $Entry) {
     return $errors
 }
 
-function Get-DuplicateError([object[]] $Entries, [string] $Field, [string] $Label) {
+function Get-GroupError([object] $Group, [object[]] $Shutters) {
+    if ($Group -isnot [System.Collections.IDictionary]) {
+        return 'ce n''est pas un objet JSON'
+    }
+
+    Get-NameError $Group['name']
+
+    if ($Group['name'] -is [string]) {
+        $name = $Group['name'].Trim()
+        if ($name -eq '*') {
+            '« * » est réservé'
+        }
+        elseif (@($Shutters | ForEach-Object { "$($_['name'])".Trim() }) -contains $name) {
+            'ce nom est déjà celui d''un volet'
+        }
+    }
+
+    if ($Group['shutters'] -isnot [array] -or $Group['shutters'].Count -eq 0) {
+        return 'la liste « shutters » est absente ou vide'
+    }
+
+    foreach ($member in $Group['shutters'] | Group-Object -CaseSensitive) {
+        if (@($Shutters | ForEach-Object { $_['name'] }) -cnotcontains $member.Name) {
+            "volet inconnu « $($member.Name) »"
+        }
+        elseif ($member.Count -gt 1) {
+            "volet cité deux fois « $($member.Name) »"
+        }
+    }
+}
+
+function Get-ActionError([object] $Action, [object[]] $Shutters, [object[]] $Groups) {
+    if ($Action -isnot [System.Collections.IDictionary]) {
+        return 'ce n''est pas un objet JSON'
+    }
+
+    $target = $Action['target']
+    $targetNames = @($target)
+    $group = $Groups | Where-Object { $_['name'] -ceq $target } | Select-Object -First 1
+    if ($group) {
+        $targetNames = @($group['shutters'])
+    }
+
+    if ($target -isnot [string] -or ($target -cne '*' -and -not $group -and @($Shutters | ForEach-Object { $_['name'] }) -cnotcontains $target)) {
+        "cible inconnue « $target »"
+    }
+
+    if (@('open', 'close', 'goto', 'favorite') -cnotcontains $Action['do']) {
+        return "action inconnue « $($Action['do']) »"
+    }
+
+    if ($Action['do'] -ceq 'goto') {
+        $position = $Action['position']
+        if (-not (Test-WholeNumber $position) -or $position -lt 0 -or $position -gt 100) {
+            'position absente ou invalide, nombre entier de 0 à 100 attendu'
+        }
+    }
+    elseif ($Action.Contains('position')) {
+        'position réservée à « goto »'
+    }
+
+    if ($Action['do'] -ceq 'favorite') {
+        foreach ($shutter in $Shutters) {
+            if ($targetNames -ccontains $shutter['name'] -and -not $shutter.Contains('favoritePosition')) {
+                "« $($shutter['name']) » n'a pas de position favorite"
+            }
+        }
+    }
+}
+
+function Get-ScenarioError([object] $Scenario, [object[]] $Shutters, [object[]] $Groups) {
+    if ($Scenario -isnot [System.Collections.IDictionary]) {
+        return 'ce n''est pas un objet JSON'
+    }
+
+    Get-NameError $Scenario['name']
+
+    if ($Scenario['actions'] -isnot [array] -or $Scenario['actions'].Count -eq 0) {
+        return 'la liste « actions » est absente ou vide'
+    }
+
+    for ($i = 0; $i -lt $Scenario['actions'].Count; $i++) {
+        foreach ($actionError in Get-ActionError $Scenario['actions'][$i] $Shutters $Groups) {
+            "action n° $($i + 1), $actionError"
+        }
+    }
+}
+
+function Get-DuplicateError([object[]] $Entries, [string] $Field, [string] $Label, [string] $Kind) {
     $positionsByValue = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
 
     for ($i = 0; $i -lt $Entries.Count; $i++) {
@@ -95,7 +186,7 @@ function Get-DuplicateError([object[]] $Entries, [string] $Field, [string] $Labe
     foreach ($value in $positionsByValue.Keys) {
         $positions = $positionsByValue[[object] $value]
         if ($positions.Count -gt 1) {
-            "$Label en double, « $value » : volets n° $($positions -join ', ')"
+            "$Label en double, « $value » : $Kind n° $($positions -join ', ')"
         }
     }
 }
@@ -127,8 +218,35 @@ function Get-ConfigurationError([string] $Path) {
         }
     }
 
-    Get-DuplicateError $entries 'address' 'adresse'
-    Get-DuplicateError $entries 'name' 'nom'
+    Get-DuplicateError $entries 'address' 'adresse' 'volets'
+    Get-DuplicateError $entries 'name' 'nom' 'volets'
+
+    foreach ($list in 'groups', 'scenarios') {
+        if ($configuration.Contains($list) -and $configuration[$list] -isnot [array]) {
+            return "« $list » n'est pas une liste"
+        }
+    }
+
+    $groups = @($configuration['groups'] ?? @())
+    $scenarios = @($configuration['scenarios'] ?? @())
+    # Only objects can be looked up by name: the others are already reported.
+    $knownShutters = @($entries | Where-Object { $_ -is [System.Collections.IDictionary] })
+    $knownGroups = @($groups | Where-Object { $_ -is [System.Collections.IDictionary] })
+
+    for ($i = 0; $i -lt $groups.Count; $i++) {
+        foreach ($groupError in Get-GroupError $groups[$i] $knownShutters) {
+            "groupe n° $($i + 1) : $groupError"
+        }
+    }
+
+    for ($i = 0; $i -lt $scenarios.Count; $i++) {
+        foreach ($scenarioError in Get-ScenarioError $scenarios[$i] $knownShutters $knownGroups) {
+            "scénario n° $($i + 1) : $scenarioError"
+        }
+    }
+
+    Get-DuplicateError $groups 'name' 'nom' 'groupes'
+    Get-DuplicateError $scenarios 'name' 'nom' 'scénarios'
 }
 
 function Send-Configuration([string] $Path, [string] $SerialPort) {
