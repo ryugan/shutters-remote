@@ -1,7 +1,5 @@
 using System;
 using System.Collections;
-using System.Text;
-using nanoFramework.Json;
 using Shutters.Domain;
 using Shutters.Domain.Model;
 using Shutters.Infrastructure.Dto;
@@ -11,11 +9,6 @@ namespace Shutters.Infrastructure
     /// <summary>Loads the shutters from a JSON text once, at construction.</summary>
     public class JsonShutterRepository : IShutterRepository
     {
-        // Limit of a device name in Matter, for a later milestone.
-        private const int MaxNameBytes = 32;
-        private const int SupportedSchemaVersion = 1;
-        private const char ByteOrderMark = '\uFEFF';
-
         private readonly IStatusDisplay _display;
         private readonly InMemoryShutterRepository _shutters;
 
@@ -68,22 +61,11 @@ namespace Shutters.Infrastructure
         private static string? TryReadEntries(string text, out ArrayList? entries)
         {
             entries = null;
-            Hashtable root;
+            string? error = ConfigurationText.TryParse(text, out Hashtable? root);
 
-            try
+            if (root == null)
             {
-                // Read without a type: with one, a single malformed entry makes the whole file unreadable.
-                root = (Hashtable)JsonConvert.DeserializeObject(text.TrimStart(ByteOrderMark), typeof(Hashtable));
-            }
-            catch (Exception)
-            {
-                // The library throws several exception types on malformed text, and none may stop the device.
-                return "JSON invalide";
-            }
-
-            if (!(root["schemaVersion"] is int version) || version != SupportedSchemaVersion)
-            {
-                return "schemaVersion absent ou non pris en charge, attendu " + SupportedSchemaVersion.ToString();
+                return error;
             }
 
             entries = root["shutters"] as ArrayList;
@@ -148,7 +130,7 @@ namespace Shutters.Infrastructure
                     return "adresse en double";
                 }
 
-                if (other.Name.Trim().ToLower() == shutter.Name.Trim().ToLower())
+                if (ConfigurationText.AreSameNames(other.Name, shutter.Name))
                 {
                     return "nom en double";
                 }
@@ -174,17 +156,11 @@ namespace Shutters.Infrastructure
                 return "adresse invalide, attendu 0x suivi de 16 chiffres hexadécimaux non tous nuls, entre guillemets";
             }
 
-            if (entry.Name == null || entry.Name.Trim().Length == 0)
-            {
-                return "nom absent ou vide";
-            }
+            string? nameError = ConfigurationText.FindNameError(entry.Name);
 
-            int nameLength = Encoding.UTF8.GetBytes(entry.Name).Length;
-
-            if (nameLength > MaxNameBytes)
+            if (nameError != null)
             {
-                return "nom trop long : " + nameLength.ToString() + " octets, " + MaxNameBytes.ToString()
-                    + " au maximum (un accent compte pour 2)";
+                return nameError;
             }
 
             if (entry.HasDescription && !(entry.Description is string))
@@ -204,7 +180,7 @@ namespace Shutters.Infrastructure
                 favoritePosition = new Position(percent);
             }
 
-            shutter = new Shutter(id!, entry.Name, entry.Description as string ?? "", favoritePosition);
+            shutter = new Shutter(id!, entry.Name!, entry.Description as string ?? "", favoritePosition);
             return null;
         }
     }

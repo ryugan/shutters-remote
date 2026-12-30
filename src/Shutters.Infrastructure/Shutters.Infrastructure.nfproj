@@ -28,6 +28,8 @@
     <Compile Include="Dto\ShutterEntryDto.cs" />
     <Compile Include="JsonShutterRepository.cs" />
     <Compile Include="FileConfigurationSource.cs" />
+    <Compile Include="ConfigurationText.cs" />
+    <Compile Include="JsonShutterGroupRepository.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="mscorlib">
