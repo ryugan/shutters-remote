@@ -64,6 +64,16 @@ namespace Shutters.Application.Implementations
             GoTo(shutter, shutter.FavoritePosition);
         }
 
+        public void Raise(ShutterId id, MoveStep step)
+        {
+            Raise(GetShutter(id), step);
+        }
+
+        public void Lower(ShutterId id, MoveStep step)
+        {
+            Lower(GetShutter(id), step);
+        }
+
         public GroupCommandResultDto OpenAll()
         {
             return GroupCommand.Send(_shutters, shutter => _bus.Open(shutter.Id));
@@ -82,6 +92,16 @@ namespace Shutters.Application.Implementations
         public GroupCommandResultDto GoToAll(Position position)
         {
             return GroupCommand.Send(_shutters, shutter => GoTo(shutter, position));
+        }
+
+        public GroupCommandResultDto RaiseAll(MoveStep step)
+        {
+            return GroupCommand.Send(_shutters, shutter => Raise(shutter, step));
+        }
+
+        public GroupCommandResultDto LowerAll(MoveStep step)
+        {
+            return GroupCommand.Send(_shutters, shutter => Lower(shutter, step));
         }
 
         public ShutterState ReadState(ShutterId id)
@@ -106,11 +126,31 @@ namespace Shutters.Application.Implementations
                 : motorState;
         }
 
+        private static Position GetPosition(Shutter shutter, ShutterState state)
+        {
+            return state.HasKnownPosition ? state.Position : throw new ShutterPositionUnknownException(shutter);
+        }
+
+        private void Raise(Shutter shutter, MoveStep step)
+        {
+            ShutterState state = ReadState(shutter);
+            GoTo(shutter, state, GetPosition(shutter, state).Raise(step));
+        }
+
+        private void Lower(Shutter shutter, MoveStep step)
+        {
+            ShutterState state = ReadState(shutter);
+            GoTo(shutter, state, GetPosition(shutter, state).Lower(step));
+        }
+
         private void GoTo(Shutter shutter, Position position)
         {
-            // Compared after calibration: two motor positions can share the same rounded real opening.
-            ShutterState state = ReadState(shutter);
+            GoTo(shutter, ReadState(shutter), position);
+        }
 
+        private void GoTo(Shutter shutter, ShutterState state, Position position)
+        {
+            // Compared after calibration: two motor positions can share the same rounded real opening.
             if (state.Movement == ShutterMovement.Stopped && state.HasKnownPosition && state.Position.Equals(position))
             {
                 return;

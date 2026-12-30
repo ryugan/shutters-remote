@@ -43,6 +43,26 @@ namespace Shutters.Tests.Application
             AssertPositions(bus, 65, 65, 100);
         }
 
+        // Each shutter of the group moves from its own position: from 0 and 100, raising by 30 gives 30 and 100.
+        // Lowering by 50 then gives 0 and 50. The kitchen, outside the group, never moves.
+        [TestMethod]
+        public void RaiseAndLower_MoveEachShutterFromItsOwnPosition()
+        {
+            FakeClock clock = new FakeClock();
+            SimulatedShutterBus bus = CreateBus(clock);
+            IShutterGroupService service = CreateService(bus);
+            bus.Close(Bedroom);
+            clock.AdvanceSeconds(20);
+
+            Assert.IsTrue(service.Raise("Upstairs", new MoveStep(30)).IsComplete);
+            clock.AdvanceSeconds(20);
+            AssertPositions(bus, 30, 100, 100);
+
+            Assert.IsTrue(service.Lower("Upstairs", new MoveStep(50)).IsComplete);
+            clock.AdvanceSeconds(20);
+            AssertPositions(bus, 0, 50, 100);
+        }
+
         // A shutter out of reach does not stop the group: the other one closes, and the result names the
         // missing one.
         [TestMethod]
@@ -56,8 +76,8 @@ namespace Shutters.Tests.Application
             clock.AdvanceSeconds(20);
             bus.SetReachable(Bedroom, true);
 
-            Assert.AreEqual(1, result.UnreachableShutters.Length);
-            Assert.AreEqual("Bedroom", result.UnreachableShutters[0].Name);
+            Assert.AreEqual(1, result.FailedShutters.Length);
+            Assert.AreEqual("Bedroom", result.FailedShutters[0].Name);
             AssertPositions(bus, 100, 0, 100);
         }
 

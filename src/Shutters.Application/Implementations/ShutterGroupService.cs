@@ -37,6 +37,16 @@ namespace Shutters.Application.Implementations
             return GroupCommand.Send(GetShutters(groupName), shutter => _shutterService.GoTo(shutter.Id, position));
         }
 
+        public GroupCommandResultDto Raise(string groupName, MoveStep step)
+        {
+            return GroupCommand.Send(GetShutters(groupName), shutter => _shutterService.Raise(shutter.Id, step));
+        }
+
+        public GroupCommandResultDto Lower(string groupName, MoveStep step)
+        {
+            return GroupCommand.Send(GetShutters(groupName), shutter => _shutterService.Lower(shutter.Id, step));
+        }
+
         private Shutter[] GetShutters(string groupName)
         {
             ShutterGroup group = _groups.FindByName(groupName) ?? throw new ShutterGroupNotFoundException(groupName);

@@ -44,6 +44,8 @@
     <Compile Include="Model\ShutterGroup.cs" />
     <Compile Include="IShutterGroupRepository.cs" />
     <Compile Include="Exceptions\ShutterGroupNotFoundException.cs" />
+    <Compile Include="Model\MoveStep.cs" />
+    <Compile Include="Exceptions\ShutterPositionUnknownException.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="mscorlib">

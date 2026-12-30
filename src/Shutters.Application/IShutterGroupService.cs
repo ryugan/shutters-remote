@@ -13,5 +13,11 @@ namespace Shutters.Application
         GroupCommandResultDto Stop(string groupName);
 
         GroupCommandResultDto GoTo(string groupName, Position position);
+
+        /// <summary>Each shutter moves from its own position.</summary>
+        GroupCommandResultDto Raise(string groupName, MoveStep step);
+
+        /// <summary>Each shutter moves from its own position.</summary>
+        GroupCommandResultDto Lower(string groupName, MoveStep step);
     }
 }

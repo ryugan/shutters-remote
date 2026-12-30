@@ -133,6 +133,67 @@ namespace Shutters.Tests.Application
             Assert.AreEqual("GoTo 33 1", bus.LastOrder);
         }
 
+        // The motor says 33, which is really 50 % on this shutter. Raising by 25 aims at a real 75 %, which is
+        // 67 for the motor. Lowering by 25 aims at 25 %, which is 17.
+        [TestMethod]
+        public void RaiseAndLower_StartFromTheRealOpening()
+        {
+            RecordingShutterBus bus = new RecordingShutterBus();
+            IShutterService service = CreateService(bus);
+            bus.State = ShutterState.At(new Position(33), ShutterMovement.Stopped);
+
+            service.Raise(Id, new MoveStep(25));
+            Assert.AreEqual("GoTo 67 1", bus.LastOrder);
+            service.Lower(Id, new MoveStep(25));
+            Assert.AreEqual("GoTo 17 1", bus.LastOrder);
+        }
+
+        // Raising an open shutter or lowering a closed one has nothing to do, so no order leaves.
+        [TestMethod]
+        public void RaiseAndLower_AtTheEnd_SendNothing()
+        {
+            RecordingShutterBus bus = new RecordingShutterBus();
+            IShutterService service = CreateService(bus);
+
+            bus.State = ShutterState.At(Position.Open, ShutterMovement.Stopped);
+            service.Raise(Id, new MoveStep(10));
+            bus.State = ShutterState.At(Position.Closed, ShutterMovement.Stopped);
+            service.Lower(Id, new MoveStep(10));
+
+            Assert.AreEqual(0, bus.OrderCount);
+        }
+
+        // "10 % more" means nothing without a starting point: the order is refused instead of guessed.
+        [TestMethod]
+        public void RaiseAndLower_FromAnUnknownPosition_AreRefused()
+        {
+            RecordingShutterBus bus = new RecordingShutterBus();
+            IShutterService service = CreateService(bus);
+
+            Assert.ThrowsException(typeof(ShutterPositionUnknownException), () => service.Raise(Id, new MoveStep(10)));
+            Assert.ThrowsException(typeof(ShutterPositionUnknownException), () => service.Lower(Id, new MoveStep(10)));
+            Assert.AreEqual(0, bus.OrderCount);
+        }
+
+        // For all the shutters at once, an unknown position does not raise an error: the shutter is named in the
+        // result, like one that does not answer.
+        [TestMethod]
+        public void RaiseAllAndLowerAll_ReportAShutterWithAnUnknownPosition()
+        {
+            RecordingShutterBus bus = new RecordingShutterBus();
+            IShutterService service = CreateService(bus);
+
+            Assert.AreEqual("Salon", service.RaiseAll(new MoveStep(10)).FailedShutters[0].Name);
+            Assert.AreEqual("Salon", service.LowerAll(new MoveStep(10)).FailedShutters[0].Name);
+            Assert.AreEqual(0, bus.OrderCount);
+
+            bus.State = ShutterState.At(new Position(33), ShutterMovement.Stopped);
+            Assert.IsTrue(service.RaiseAll(new MoveStep(25)).IsComplete);
+            Assert.AreEqual("GoTo 67 1", bus.LastOrder);
+            Assert.IsTrue(service.LowerAll(new MoveStep(25)).IsComplete);
+            Assert.AreEqual("GoTo 17 1", bus.LastOrder);
+        }
+
         // At startup nothing is known yet: the last known state is "unknown", and asking for it does not
         // question the motor.
         [TestMethod]
@@ -227,8 +288,8 @@ namespace Shutters.Tests.Application
 
             Assert.AreEqual(10, result.RequestedCount);
             Assert.IsFalse(result.IsComplete);
-            Assert.AreEqual(1, result.UnreachableShutters.Length);
-            Assert.AreEqual(shutters[4].Name, result.UnreachableShutters[0].Name);
+            Assert.AreEqual(1, result.FailedShutters.Length);
+            Assert.AreEqual(shutters[4].Name, result.FailedShutters[0].Name);
             bus.SetReachable(ids[4], true);
 
             for (int i = 0; i < ids.Length; i++)

@@ -17,6 +17,14 @@ namespace Shutters.Application
 
         void GoToFavorite(ShutterId id);
 
+        /// <summary>Moves from the current position and stops at fully open.</summary>
+        /// <exception cref="Domain.Exceptions.ShutterPositionUnknownException">Nothing was sent.</exception>
+        void Raise(ShutterId id, MoveStep step);
+
+        /// <summary>Moves from the current position and stops at fully closed.</summary>
+        /// <exception cref="Domain.Exceptions.ShutterPositionUnknownException">Nothing was sent.</exception>
+        void Lower(ShutterId id, MoveStep step);
+
         GroupCommandResultDto OpenAll();
 
         GroupCommandResultDto CloseAll();
@@ -24,6 +32,10 @@ namespace Shutters.Application
         GroupCommandResultDto StopAll();
 
         GroupCommandResultDto GoToAll(Position position);
+
+        GroupCommandResultDto RaiseAll(MoveStep step);
+
+        GroupCommandResultDto LowerAll(MoveStep step);
 
         /// <summary>Asks the motor.</summary>
         ShutterState ReadState(ShutterId id);

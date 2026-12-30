@@ -9,11 +9,11 @@ namespace Shutters.Application.Implementations
 
     internal static class GroupCommand
     {
-        /// <summary>An unreachable shutter is reported and does not stop the others.</summary>
+        /// <summary>A shutter that fails is reported and does not stop the others.</summary>
         public static GroupCommandResultDto Send(Shutter[] shutters, ShutterOrder order)
         {
-            Shutter[] unreachable = new Shutter[shutters.Length];
-            int unreachableCount = 0;
+            Shutter[] failed = new Shutter[shutters.Length];
+            int failedCount = 0;
 
             foreach (Shutter shutter in shutters)
             {
@@ -23,12 +23,16 @@ namespace Shutters.Application.Implementations
                 }
                 catch (ShutterUnreachableException)
                 {
-                    unreachable[unreachableCount++] = shutter;
+                    failed[failedCount++] = shutter;
+                }
+                catch (ShutterPositionUnknownException)
+                {
+                    failed[failedCount++] = shutter;
                 }
             }
 
-            Shutter[] reported = new Shutter[unreachableCount];
-            Array.Copy(unreachable, reported, unreachableCount);
+            Shutter[] reported = new Shutter[failedCount];
+            Array.Copy(failed, reported, failedCount);
 
             return new GroupCommandResultDto(shutters.Length, reported);
         }

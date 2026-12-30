@@ -25,6 +25,31 @@ namespace Shutters.Tests.Domain
             Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => new Position(int.MaxValue));
         }
 
+        // "Raise by 20" from 30 gives 50, and "lower by 20" gives 10. Past the end, the shutter simply stops
+        // there: raising by 30 from 80 opens fully, it does not ask for 110.
+        [TestMethod]
+        public void RaiseAndLower_StopAtTheBounds()
+        {
+            Assert.AreEqual(50, new Position(30).Raise(new MoveStep(20)).Percent);
+            Assert.AreEqual(10, new Position(30).Lower(new MoveStep(20)).Percent);
+            Assert.AreEqual(100, new Position(80).Raise(new MoveStep(30)).Percent);
+            Assert.AreEqual(0, new Position(20).Lower(new MoveStep(30)).Percent);
+            Assert.AreEqual(100, Position.Closed.Raise(new MoveStep(100)).Percent);
+        }
+
+        // A step goes from 1 to 100. Zero would do nothing, and "raise by -10" would secretly lower.
+        [TestMethod]
+        public void MoveStep_RefusesValuesOutOfBounds()
+        {
+            Assert.AreEqual(1, new MoveStep(1).Percent);
+            Assert.AreEqual(100, new MoveStep(100).Percent);
+            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => new MoveStep(0));
+            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => new MoveStep(-10));
+            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => new MoveStep(101));
+            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => new MoveStep(200));
+            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => new MoveStep(int.MaxValue));
+        }
+
         // Two positions are equal when their percentages are, even if they are different objects.
         [TestMethod]
         public void Equals_ComparesPercent()

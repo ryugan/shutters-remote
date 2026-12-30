@@ -23,6 +23,22 @@ namespace Shutters.Domain.Model
 
         public int Percent { get; }
 
+        /// <summary>Stops at fully open.</summary>
+        public Position Raise(MoveStep step)
+        {
+            int percent = Percent + step.Percent;
+
+            return percent > MaxPercent ? Open : new Position(percent);
+        }
+
+        /// <summary>Stops at fully closed.</summary>
+        public Position Lower(MoveStep step)
+        {
+            int percent = Percent - step.Percent;
+
+            return percent < MinPercent ? Closed : new Position(percent);
+        }
+
         public override bool Equals(object? obj)
         {
             return obj is Position other && other.Percent == Percent;
