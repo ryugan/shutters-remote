@@ -109,6 +109,10 @@ Each failure has a cause, explained in the language of `settings.json`: "Bedroom
 
 The answers of the shutters (Zigbee statuses) are translated into these causes, and each cause has a matching Alexa error type. Nothing speaks or shows them yet: that comes with Alexa. In a smart home skill, Alexa builds its own sentence from the type and does not say ours.
 
+### Error log
+
+Unexpected errors, starts and stops are kept on the device in `I:\errors.log` and `I:\errors.old.log`, 16 KB at most in all. A start that does not follow a stop means a power cut or a crash. The log is printed on the debug console at each start and never leaves the device. A crash of nanoFramework itself leaves no error line, only the next start. Not tested on hardware.
+
 ## Flashing the device
 
 **Not tested on hardware.** The target is an M5Stack Atom VoiceS3R. The firmware image is expected to be `ESP32_S3_OCTAL`, to be confirmed at the first flash.

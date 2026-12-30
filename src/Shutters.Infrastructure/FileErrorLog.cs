@@ -43,6 +43,8 @@ namespace Shutters.Infrastructure
         {
             lock (_lock)
             {
+                DeleteIfOversized(_previousPath);
+                DeleteIfOversized(_path);
                 _startNumber = FindLastStartNumber(Read()) + 1;
                 Write("DÉMARRAGE " + version);
             }
@@ -149,18 +151,94 @@ namespace Shutters.Infrastructure
         }
 
         /// <summary>Returns an empty text for a file that is absent or cannot be read.</summary>
-        private string ReadFile(string path)
+        private static string ReadFile(string path)
         {
             try
             {
-                string text = File.Exists(path) ? File.ReadAllText(path) : "";
-
-                // The power may have been cut in the middle of a line.
-                return text.Length == 0 || text[text.Length - 1] == '\n' ? text : text + "\n";
+                return File.Exists(path) ? Decode(File.ReadAllBytes(path)) : "";
             }
             catch (Exception)
             {
                 return "";
+            }
+        }
+
+        /// <summary>
+        /// Reads what is left of a file that may have been cut by a power failure, or saved on a PC with other line
+        /// ends or another encoding. Any end of line gives one line feed, and the empty lines are dropped. Lines added
+        /// in UTF-8 after another encoding are read as well, because each character is looked at on its own.
+        /// </summary>
+        private static string Decode(byte[] bytes)
+        {
+            char[] text = new char[bytes.Length + 1];
+            int length = 0;
+            int i = 0;
+
+            while (i < bytes.Length)
+            {
+                int size = GetUtf8Size(bytes, i);
+                char character = size == 1 ? (char)bytes[i] : DecodeUtf8(bytes, i, size);
+                i += size;
+
+                if (character == '\r' || character == '\n')
+                {
+                    if (length > 0 && text[length - 1] != '\n')
+                    {
+                        text[length++] = '\n';
+                    }
+                }
+                else if (character != 0 && character != 0xFE && character != 0xFF && character != 0xFEFF)
+                {
+                    // Left out: the zeros of UTF-16 and the marks at the start of the file.
+                    text[length++] = character;
+                }
+            }
+
+            if (length > 0 && text[length - 1] != '\n')
+            {
+                text[length++] = '\n';
+            }
+
+            return new string(text, 0, length);
+        }
+
+        /// <summary>Returns 1 for a byte that does not start a UTF-8 character: it is then read as an ANSI one.</summary>
+        private static int GetUtf8Size(byte[] bytes, int index)
+        {
+            byte first = bytes[index];
+            int size = first >= 0xC2 && first < 0xE0 ? 2 : first >= 0xE0 && first < 0xF0 ? 3 : 1;
+
+            for (int i = 1; i < size; i++)
+            {
+                if (index + i >= bytes.Length || (bytes[index + i] & 0xC0) != 0x80)
+                {
+                    return 1;
+                }
+            }
+
+            return size;
+        }
+
+        private static char DecodeUtf8(byte[] bytes, int index, int size)
+        {
+            return size == 2
+                ? (char)(((bytes[index] & 0x1F) << 6) | (bytes[index + 1] & 0x3F))
+                : (char)(((bytes[index] & 0x0F) << 12) | ((bytes[index + 1] & 0x3F) << 6) | (bytes[index + 2] & 0x3F));
+        }
+
+        /// <summary>This code never writes such a file, and reading it could exhaust the memory.</summary>
+        private static void DeleteIfOversized(string path)
+        {
+            try
+            {
+                if (File.Exists(path) && new FileInfo(path).Length > MaxFileBytes)
+                {
+                    File.Delete(path);
+                }
+            }
+            catch (Exception)
+            {
+                // The next write reports that the log cannot be used.
             }
         }
 

@@ -1,6 +1,8 @@
 using System;
 using System.IO;
+using System.Threading;
 using nanoFramework.TestFramework;
+using Shutters.Domain;
 using Shutters.Infrastructure;
 using Shutters.Tests.TestDoubles;
 
@@ -142,6 +144,204 @@ namespace Shutters.Tests.Infrastructure
         }
 
         /// <summary>
+        /// A new device has no file. Reading gives nothing, and the first line creates the file, even when it is an error
+        /// that happened before the start was recorded.
+        /// </summary>
+        [TestMethod]
+        public void MissingFile_IsCreatedByTheFirstLine()
+        {
+            DeleteFiles();
+            FileErrorLog log = CreateLog(new FakeClock());
+            Assert.AreEqual("", log.Read());
+
+            log.Record("lecture", new InvalidOperationException("bogue"));
+
+            Assert.IsTrue(File.Exists(CurrentPath));
+            Assert.IsFalse(File.Exists(PreviousPath));
+            Assert.StartsWith("#1 +0s ERREUR lecture", log.Read());
+        }
+
+        /// <summary>
+        /// The current file was removed but the previous one is still there: the numbering goes on from it. The same for a
+        /// file that exists but is empty.
+        /// </summary>
+        [TestMethod]
+        public void MissingOrEmptyCurrentFile_GoesOnFromThePreviousOne()
+        {
+            DeleteFiles();
+            File.WriteAllText(PreviousPath, "#7 +0s DÉMARRAGE a\n");
+            CreateLog(new FakeClock()).RecordStart("b");
+            Assert.AreEqual("#7 +0s DÉMARRAGE a\n#8 +0s DÉMARRAGE b\n", CreateLog(new FakeClock()).Read());
+
+            File.WriteAllText(CurrentPath, "");
+            CreateLog(new FakeClock()).RecordStart("c");
+            Assert.AreEqual("#7 +0s DÉMARRAGE a\n#8 +0s DÉMARRAGE c\n", CreateLog(new FakeClock()).Read());
+        }
+
+        /// <summary>
+        /// Someone opened the file on a PC and saved it with other line ends: Windows, old Mac, mixed, or none at the end.
+        /// The lines stay apart and the last start is still found.
+        /// </summary>
+        [TestMethod]
+        public void OtherLineEnds_KeepTheLinesApart()
+        {
+            string[] texts =
+            [
+                "#7 +0s DÉMARRAGE a\r\n#8 +0s ARRÊT b\r\n",
+                "#7 +0s DÉMARRAGE a\r#8 +0s ARRÊT b\r",
+                "#7 +0s DÉMARRAGE a\n\r#8 +0s ARRÊT b\r\r\n\n",
+                "#7 +0s DÉMARRAGE a\r\n#8 +0s ARRÊT b\r",
+                "#7 +0s DÉMARRAGE a\n#8 +0s ARRÊT b",
+            ];
+
+            foreach (string text in texts)
+            {
+                DeleteFiles();
+                File.WriteAllText(CurrentPath, text);
+
+                AssertGoesOnAfterEight(text);
+            }
+        }
+
+        /// <summary>
+        /// Someone saved the file on a PC in another encoding. The text stays readable, accents included, the lines added
+        /// afterwards too, and the last start is still found.
+        /// </summary>
+        [TestMethod]
+        public void OtherEncodings_StayReadable()
+        {
+            // "#7 +0s DÉMARRAGE a\n#8 +0s ARRÊT b\n" in each encoding, computed outside this code.
+            byte[] utf8WithMark =
+            [
+                0xEF, 0xBB, 0xBF, 0x23, 0x37, 0x20, 0x2B, 0x30, 0x73, 0x20, 0x44, 0xC3, 0x89, 0x4D, 0x41, 0x52, 0x52,
+                0x41, 0x47, 0x45, 0x20, 0x61, 0x0A, 0x23, 0x38, 0x20, 0x2B, 0x30, 0x73, 0x20, 0x41, 0x52, 0x52, 0xC3,
+                0x8A, 0x54, 0x20, 0x62, 0x0A
+            ];
+            byte[] ansi =
+            [
+                0x23, 0x37, 0x20, 0x2B, 0x30, 0x73, 0x20, 0x44, 0xC9, 0x4D, 0x41, 0x52, 0x52, 0x41, 0x47, 0x45, 0x20,
+                0x61, 0x0A, 0x23, 0x38, 0x20, 0x2B, 0x30, 0x73, 0x20, 0x41, 0x52, 0x52, 0xCA, 0x54, 0x20, 0x62, 0x0A
+            ];
+            byte[] utf16 =
+            [
+                0xFF, 0xFE, 0x23, 0x00, 0x37, 0x00, 0x20, 0x00, 0x2B, 0x00, 0x30, 0x00, 0x73, 0x00, 0x20, 0x00, 0x44,
+                0x00, 0xC9, 0x00, 0x4D, 0x00, 0x41, 0x00, 0x52, 0x00, 0x52, 0x00, 0x41, 0x00, 0x47, 0x00, 0x45, 0x00,
+                0x20, 0x00, 0x61, 0x00, 0x0A, 0x00, 0x23, 0x00, 0x38, 0x00, 0x20, 0x00, 0x2B, 0x00, 0x30, 0x00, 0x73,
+                0x00, 0x20, 0x00, 0x41, 0x00, 0x52, 0x00, 0x52, 0x00, 0xCA, 0x00, 0x54, 0x00, 0x20, 0x00, 0x62, 0x00,
+                0x0A, 0x00
+            ];
+            byte[] utf16BigEndian =
+            [
+                0xFE, 0xFF, 0x00, 0x23, 0x00, 0x37, 0x00, 0x20, 0x00, 0x2B, 0x00, 0x30, 0x00, 0x73, 0x00, 0x20, 0x00,
+                0x44, 0x00, 0xC9, 0x00, 0x4D, 0x00, 0x41, 0x00, 0x52, 0x00, 0x52, 0x00, 0x41, 0x00, 0x47, 0x00, 0x45,
+                0x00, 0x20, 0x00, 0x61, 0x00, 0x0A, 0x00, 0x23, 0x00, 0x38, 0x00, 0x20, 0x00, 0x2B, 0x00, 0x30, 0x00,
+                0x73, 0x00, 0x20, 0x00, 0x41, 0x00, 0x52, 0x00, 0x52, 0x00, 0xCA, 0x00, 0x54, 0x00, 0x20, 0x00, 0x62,
+                0x00, 0x0A
+            ];
+
+            foreach (byte[] bytes in new byte[][] { utf8WithMark, ansi, utf16, utf16BigEndian })
+            {
+                DeleteFiles();
+                File.WriteAllBytes(CurrentPath, bytes);
+
+                AssertGoesOnAfterEight(bytes.Length.ToString() + " bytes");
+            }
+        }
+
+        /// <summary>
+        /// A file full of anything, as after a storage fault: nothing throws and the new line can be read. It starts
+        /// again from 1, since no start can be found.
+        /// </summary>
+        [TestMethod]
+        public void DamagedFile_DoesNotPreventTheNextLines()
+        {
+            DeleteFiles();
+            byte[] bytes = new byte[512];
+
+            for (int i = 0; i < bytes.Length; i++)
+            {
+                bytes[i] = (byte)(i * 37);
+            }
+
+            File.WriteAllBytes(CurrentPath, bytes);
+            FileErrorLog log = CreateLog(new FakeClock());
+            log.RecordStart("c");
+
+            Assert.EndsWith("\n#1 +0s DÉMARRAGE c\n", log.Read());
+        }
+
+        /// <summary>
+        /// A file bigger than the limit was not written by this code. It is dropped rather than kept as the previous one:
+        /// the 16 KB hold in that case too.
+        /// </summary>
+        [TestMethod]
+        public void OversizedFile_IsDropped()
+        {
+            DeleteFiles();
+            File.WriteAllBytes(CurrentPath, new byte[20000]);
+            File.WriteAllBytes(PreviousPath, new byte[20000]);
+            FileErrorLog log = CreateLog(new FakeClock());
+
+            log.RecordStart("c");
+
+            Assert.AreEqual("#1 +0s DÉMARRAGE c\n", log.Read());
+            Assert.IsFalse(File.Exists(PreviousPath));
+        }
+
+        /// <summary>
+        /// The main thread and the two threads of the link can fail at the same time. Every error is there, each on its
+        /// own line, none mixed with another. The slow display forces the threads to meet.
+        /// </summary>
+        [TestMethod]
+        public void SeveralThreads_DoNotMixTheirLines()
+        {
+            DeleteFiles();
+            SlowStatusDisplay display = new();
+            FileErrorLog log = CreateLog(new FakeClock(), display);
+            Thread[] threads = new Thread[3];
+
+            for (int i = 0; i < threads.Length; i++)
+            {
+                string origin = "fil" + i.ToString();
+                threads[i] = new Thread(() =>
+                {
+                    for (int j = 0; j < 5; j++)
+                    {
+                        log.Record(origin, new InvalidOperationException("bogue" + j.ToString() + "."));
+                    }
+                });
+            }
+
+            foreach (Thread thread in threads)
+            {
+                thread.Start();
+            }
+
+            foreach (Thread thread in threads)
+            {
+                thread.Join();
+            }
+
+            string text = log.Read();
+            string[] lines = text.Split('\n');
+            Assert.IsFalse(display.WasCalledByTwoThreadsAtOnce);
+            Assert.AreEqual(16, lines.Length, text);
+
+            for (int i = 0; i < 15; i++)
+            {
+                Assert.StartsWith("#1 +0s ERREUR fil", lines[i]);
+            }
+
+            for (int i = 0; i < threads.Length; i++)
+            {
+                for (int j = 0; j < 5; j++)
+                {
+                    Assert.Contains("fil" + i.ToString() + " : System.InvalidOperationException : bogue" + j.ToString() + ".", text);
+                }
+            }
+        }
+
+        /// <summary>
         /// The log is there to help, not to add a failure: when nothing can be written, the device goes on and the
         /// console says it once.
         /// </summary>
@@ -163,15 +363,22 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual(4, display.Count, display.AllMessages);
         }
 
+        private static void AssertGoesOnAfterEight(string context)
+        {
+            FileErrorLog log = CreateLog(new FakeClock());
+            log.RecordStart("c");
+
+            Assert.AreEqual("#7 +0s DÉMARRAGE a\n#8 +0s ARRÊT b\n#9 +0s DÉMARRAGE c\n", log.Read(), context);
+        }
+
         /// <summary>Called by each test: a [Setup] method runs once for the whole class.</summary>
-        [Cleanup]
-        public void DeleteFiles()
+        private static void DeleteFiles()
         {
             File.Delete(CurrentPath);
             File.Delete(PreviousPath);
         }
 
-        private static FileErrorLog CreateLog(FakeClock clock, RecordingStatusDisplay? display = null)
+        private static FileErrorLog CreateLog(FakeClock clock, IStatusDisplay? display = null)
         {
             return new FileErrorLog(CurrentPath, PreviousPath, clock, display ?? new RecordingStatusDisplay());
         }

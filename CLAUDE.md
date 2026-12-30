@@ -22,7 +22,7 @@ The index of the tests is in `tests/README.md`. Read it before looking for a tes
 - No generics, `Nullable<T>`, LINQ, `async` or `record`. The compiler may accept them; the device will not.
 - `Array.IndexOf` crashes the runtime on a `string[]` that contains null. Use a loop.
 - Dependency injection silently fills `int`, `string` and `TimeSpan` constructor parameters with defaults. Wrap them in an options class.
-- Test classes have no instance fields: test methods run without an instance.
+- Test classes have no instance fields: test methods run without an instance. `[Setup]` and `[Cleanup]` run once per class, not per test, and are counted as tests.
 - The test assembly must be named `NFUnitTest`. Build tests in Debug, and check the number of tests run, not only the exit code.
 
 ## Working rules
@@ -35,6 +35,7 @@ The index of the tests is in `tests/README.md`. Read it before looking for a tes
 - A comment above a function, tests included, is a `/// <summary>`, never `//`. The build script refuses the rest.
 - Explicit types, never `var`. Braces always. `new()` when the type is already written on the left, `[a, b]` for arrays, `is not` instead of `!(x is y)`. The build script refuses the rest (IDE0008, IDE0011, IDE0090, IDE0300, IDE0083, set in `.editorconfig`). Check nulls that can really happen.
 - Code, commits and repository documentation in English. Console and script messages in French.
+- A thread catches what nobody expected, records it with `IErrorLog` and goes on. An expected failure, such as a silent shutter, is not recorded.
 - Errors shown to the user go through `ErrorMessageService`, in French and English. A new `ErrorCode` needs both sentences and an Alexa type.
 - One short branch per topic, one behaviour per commit, Conventional Commits.
 - Anything not run on the device is labelled "not tested on hardware".

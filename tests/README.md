@@ -46,6 +46,7 @@ Whole chains: the wiring of the device, real files on the virtual disk, and a fa
 | `Infrastructure/JsonSettingsRepositoryTests.cs` | Reading `settings.json`, mistakes included |
 | `Infrastructure/ZigbeeModuleFrameTests.cs` | Frames of the Zigbee module, damaged ones included |
 | `Infrastructure/UartShutterBusTests.cs` | Dialogue with the Zigbee module: orders, silences, restarts, unplugged cable |
+| `Infrastructure/FileErrorLogTests.cs` | Error log: size limit, repeated errors, missing or damaged file, encodings, threads |
 | `Infrastructure/SerialByteLinkTests.cs` | Serial port that cannot open. The virtual device has none, so nothing else is tested |
 | `Infrastructure/ZigbeeStatusTests.cs` | Zigbee statuses turned into causes |
 | `Infrastructure/AlexaErrorTypeTests.cs` | Causes turned into Alexa error types |
@@ -65,5 +66,7 @@ Whole chains: the wiring of the device, real files on the virtual disk, and a fa
 | `RecordingShutterBus` | Notes the last order, with a state or a failure chosen by the test |
 | `FakeClock` | Moves time forward without waiting |
 | `StateChangeRecorder` | Counts the signalled state changes |
-| `RecordingStatusDisplay` | Keeps the messages shown |
+| `RecordingStatusDisplay` | Keeps the messages shown, or throws like a bug |
+| `SlowStatusDisplay` | Makes threads meet, and notes when two are inside at once |
+| `RecordingErrorLog` | Keeps the errors recorded |
 | `StubConfigurationSource`, `StubScenarioRepository`, `StubShutterGroupRepository`, `StubSettingsRepository`, `StubErrorTexts` | Give a chosen content |
