@@ -1,11 +1,11 @@
-using System;
+using Shutters.Domain.Model;
 
 namespace Shutters.Domain.Exceptions
 {
-    public class ShutterGroupNotFoundException : Exception
+    public class ShutterGroupNotFoundException : ShutterErrorException
     {
         public ShutterGroupNotFoundException(string name)
-            : base("Le groupe « " + name + " » n'est pas configuré.")
+            : base(ErrorCode.GroupNotFound, name, "Le groupe « " + name + " » n'est pas configuré.")
         {
         }
     }

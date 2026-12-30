@@ -99,7 +99,7 @@ namespace Shutters.Tests.Application
             RecordingShutterBus bus = new RecordingShutterBus();
             IShutterService service = CreateService(bus);
 
-            Assert.ThrowsException(typeof(InvalidOperationException), () => service.GoToFavorite(Id));
+            Assert.ThrowsException(typeof(NoFavoritePositionException), () => service.GoToFavorite(Id));
             Assert.AreEqual(0, bus.OrderCount);
         }
 
@@ -183,8 +183,8 @@ namespace Shutters.Tests.Application
             RecordingShutterBus bus = new RecordingShutterBus();
             IShutterService service = CreateService(bus);
 
-            Assert.AreEqual("Salon", service.RaiseAll(new MoveStep(10)).FailedShutters[0].Name);
-            Assert.AreEqual("Salon", service.LowerAll(new MoveStep(10)).FailedShutters[0].Name);
+            Assert.AreEqual("Salon", service.RaiseAll(new MoveStep(10)).Failures[0].Shutter.Name);
+            Assert.AreEqual("Salon", service.LowerAll(new MoveStep(10)).Failures[0].Shutter.Name);
             Assert.AreEqual(0, bus.OrderCount);
 
             bus.State = ShutterState.At(new Position(33), ShutterMovement.Stopped);
@@ -288,14 +288,29 @@ namespace Shutters.Tests.Application
 
             Assert.AreEqual(10, result.RequestedCount);
             Assert.IsFalse(result.IsComplete);
-            Assert.AreEqual(1, result.FailedShutters.Length);
-            Assert.AreEqual(shutters[4].Name, result.FailedShutters[0].Name);
+            Assert.AreEqual(1, result.Failures.Length);
+            Assert.AreEqual(shutters[4].Name, result.Failures[0].Shutter.Name);
             bus.SetReachable(ids[4], true);
 
             for (int i = 0; i < ids.Length; i++)
             {
                 Assert.AreEqual(i == 4 ? 100 : 0, service.ReadState(ids[i]).Position.Percent);
             }
+        }
+
+        // The result keeps the cause of each failure, not only the name of the shutter: a broken motor and a
+        // shutter out of reach do not call for the same advice.
+        [TestMethod]
+        public void GroupOrder_KeepsTheCauseOfEachFailure()
+        {
+            RecordingShutterBus bus = new RecordingShutterBus();
+            IShutterService service = CreateService(bus);
+
+            Assert.IsTrue(service.RaiseAll(new MoveStep(10)).Failures[0].Code == ErrorCode.PositionUnknown);
+
+            bus.IsFailing = true;
+            bus.FailureCode = ErrorCode.ShutterFault;
+            Assert.IsTrue(service.CloseAll().Failures[0].Code == ErrorCode.ShutterFault);
         }
 
         // Open all, stop all and go to all send the matching order, and report success when every shutter

@@ -193,11 +193,11 @@ namespace Shutters.Tests.Simulation
 
             bus.SetReachable(Id, false);
 
-            Assert.ThrowsException(typeof(ShutterUnreachableException), () => bus.Open(Id));
-            Assert.ThrowsException(typeof(ShutterUnreachableException), () => bus.Close(Id));
-            Assert.ThrowsException(typeof(ShutterUnreachableException), () => bus.Stop(Id));
-            Assert.ThrowsException(typeof(ShutterUnreachableException), () => bus.GoTo(Id, new Position(10)));
-            Assert.ThrowsException(typeof(ShutterUnreachableException), () => bus.ReadState(Id));
+            Assert.ThrowsException(typeof(ShutterCommandException), () => bus.Open(Id));
+            Assert.ThrowsException(typeof(ShutterCommandException), () => bus.Close(Id));
+            Assert.ThrowsException(typeof(ShutterCommandException), () => bus.Stop(Id));
+            Assert.ThrowsException(typeof(ShutterCommandException), () => bus.GoTo(Id, new Position(10)));
+            Assert.ThrowsException(typeof(ShutterCommandException), () => bus.ReadState(Id));
         }
 
         // Out of reach for the box only: the wall remote still moves the shutter, the box hears nothing, and

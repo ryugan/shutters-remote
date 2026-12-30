@@ -12,8 +12,8 @@ namespace Shutters.Application.Implementations
         /// <summary>A shutter that fails is reported and does not stop the others.</summary>
         public static GroupCommandResultDto Send(Shutter[] shutters, ShutterOrder order)
         {
-            Shutter[] failed = new Shutter[shutters.Length];
-            int failedCount = 0;
+            ShutterFailureDto[] failures = new ShutterFailureDto[shutters.Length];
+            int failureCount = 0;
 
             foreach (Shutter shutter in shutters)
             {
@@ -21,18 +21,14 @@ namespace Shutters.Application.Implementations
                 {
                     order(shutter);
                 }
-                catch (ShutterUnreachableException)
+                catch (ShutterErrorException error)
                 {
-                    failed[failedCount++] = shutter;
-                }
-                catch (ShutterPositionUnknownException)
-                {
-                    failed[failedCount++] = shutter;
+                    failures[failureCount++] = new ShutterFailureDto(shutter, error.Code);
                 }
             }
 
-            Shutter[] reported = new Shutter[failedCount];
-            Array.Copy(failed, reported, failedCount);
+            ShutterFailureDto[] reported = new ShutterFailureDto[failureCount];
+            Array.Copy(failures, reported, failureCount);
 
             return new GroupCommandResultDto(shutters.Length, reported);
         }

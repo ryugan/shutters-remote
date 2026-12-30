@@ -114,8 +114,8 @@ namespace Shutters.Tests.Application
             clock.AdvanceSeconds(20);
             bus.SetReachable(LivingRoom, true);
 
-            Assert.AreEqual(1, result.FailedShutters.Length);
-            Assert.AreEqual("Living room", result.FailedShutters[0].Name);
+            Assert.AreEqual(1, result.Failures.Length);
+            Assert.AreEqual("Living room", result.Failures[0].Shutter.Name);
             AssertPositions(bus, 100, 50, 100);
         }
 

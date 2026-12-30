@@ -48,8 +48,8 @@ namespace Shutters.Tests.Application
 
             Assert.AreEqual("Close 1, Close 2, Close 3, ", orders);
             Assert.AreEqual("0 50 0", house.GetPositionsAfter(20));
-            Assert.AreEqual(1, result.FailedShutters.Length);
-            Assert.AreEqual("Office", result.FailedShutters[0].Name);
+            Assert.AreEqual(1, result.Failures.Length);
+            Assert.AreEqual("Office", result.Failures[0].Shutter.Name);
         }
 
         // Sends the four orders to the "Upstairs" group. Only the bedroom and the office receive them: the
@@ -88,8 +88,8 @@ namespace Shutters.Tests.Application
             house.SetReachable(0, true);
 
             Assert.AreEqual("50 0 50", house.GetPositionsAfter(20));
-            Assert.AreEqual(1, result.FailedShutters.Length);
-            Assert.AreEqual("Bedroom", result.FailedShutters[0].Name);
+            Assert.AreEqual(1, result.Failures.Length);
+            Assert.AreEqual("Bedroom", result.Failures[0].Shutter.Name);
         }
 
         private static void AssertScenario(string name, string orders, string positions)

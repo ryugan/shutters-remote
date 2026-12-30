@@ -1,11 +1,11 @@
-using System;
+using Shutters.Domain.Model;
 
 namespace Shutters.Domain.Exceptions
 {
-    public class ScenarioNotFoundException : Exception
+    public class ScenarioNotFoundException : ShutterErrorException
     {
         public ScenarioNotFoundException(string name)
-            : base("Le scénario « " + name + " » n'est pas configuré.")
+            : base(ErrorCode.ScenarioNotFound, name, "Le scénario « " + name + " » n'est pas configuré.")
         {
         }
     }

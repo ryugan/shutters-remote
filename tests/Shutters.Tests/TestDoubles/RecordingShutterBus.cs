@@ -1,4 +1,5 @@
 using Shutters.Domain;
+using Shutters.Domain.Exceptions;
 using Shutters.Domain.Model;
 
 namespace Shutters.Tests.TestDoubles
@@ -6,6 +7,11 @@ namespace Shutters.Tests.TestDoubles
     public class RecordingShutterBus : IShutterBus
     {
         public event ShutterStateChangedHandler? StateChanged;
+
+        /// <summary>When set, every order fails with this code.</summary>
+        public bool IsFailing { get; set; }
+
+        public ErrorCode FailureCode { get; set; }
 
         public int OrderCount { get; private set; }
 
@@ -45,6 +51,11 @@ namespace Shutters.Tests.TestDoubles
 
         private void Record(string order, ShutterId id)
         {
+            if (IsFailing)
+            {
+                throw new ShutterCommandException(FailureCode, id);
+            }
+
             OrderCount++;
             LastOrder = order + " " + id.IeeeAddress.ToString();
         }

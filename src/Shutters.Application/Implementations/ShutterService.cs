@@ -58,7 +58,7 @@ namespace Shutters.Application.Implementations
 
             if (shutter.FavoritePosition == null)
             {
-                throw new InvalidOperationException("Le volet « " + shutter.Name + " » n'a pas de position favorite.");
+                throw new NoFavoritePositionException(shutter);
             }
 
             GoTo(shutter, shutter.FavoritePosition);

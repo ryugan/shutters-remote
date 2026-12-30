@@ -1,12 +1,11 @@
-using System;
 using Shutters.Domain.Model;
 
 namespace Shutters.Domain.Exceptions
 {
-    public class ShutterPositionUnknownException : Exception
+    public class ShutterPositionUnknownException : ShutterErrorException
     {
         public ShutterPositionUnknownException(Shutter shutter)
-            : base("La position du volet « " + shutter.Name + " » est inconnue.")
+            : base(ErrorCode.PositionUnknown, shutter.Name, "La position du volet « " + shutter.Name + " » est inconnue.")
         {
         }
     }

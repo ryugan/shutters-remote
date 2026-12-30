@@ -138,7 +138,7 @@ namespace Shutters.Simulation
 
             if (!motor.IsReachable)
             {
-                throw new ShutterUnreachableException(id);
+                throw new ShutterCommandException(ErrorCode.ShutterUnreachable, id);
             }
 
             return motor;
@@ -154,7 +154,7 @@ namespace Shutters.Simulation
                 }
             }
 
-            throw new ShutterUnreachableException(id);
+            throw new ShutterCommandException(ErrorCode.ShutterUnreachable, id);
         }
     }
 }

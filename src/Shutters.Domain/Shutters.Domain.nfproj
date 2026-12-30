@@ -32,7 +32,7 @@
     <Compile Include="ShutterStateChangedEventArgs.cs" />
     <Compile Include="ShutterStateChangedHandler.cs" />
     <Compile Include="IShutterBus.cs" />
-    <Compile Include="Exceptions\ShutterUnreachableException.cs" />
+    <Compile Include="Exceptions\ShutterCommandException.cs" />
     <Compile Include="IShutterRepository.cs" />
     <Compile Include="Exceptions\ShutterNotFoundException.cs" />
     <Compile Include="IStatusDisplay.cs" />
@@ -46,6 +46,9 @@
     <Compile Include="Exceptions\ShutterGroupNotFoundException.cs" />
     <Compile Include="Model\MoveStep.cs" />
     <Compile Include="Exceptions\ShutterPositionUnknownException.cs" />
+    <Compile Include="Model\ErrorCode.cs" />
+    <Compile Include="Exceptions\ShutterErrorException.cs" />
+    <Compile Include="Exceptions\NoFavoritePositionException.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="mscorlib">

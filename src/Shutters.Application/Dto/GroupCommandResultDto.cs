@@ -1,20 +1,17 @@
-using Shutters.Domain.Model;
-
 namespace Shutters.Application.Dto
 {
     public sealed class GroupCommandResultDto
     {
-        public GroupCommandResultDto(int requestedCount, Shutter[] failedShutters)
+        public GroupCommandResultDto(int requestedCount, ShutterFailureDto[] failures)
         {
             RequestedCount = requestedCount;
-            FailedShutters = failedShutters;
+            Failures = failures;
         }
 
         public int RequestedCount { get; }
 
-        /// <summary>Shutters out of reach, or with an unknown position when the order depends on it.</summary>
-        public Shutter[] FailedShutters { get; }
+        public ShutterFailureDto[] Failures { get; }
 
-        public bool IsComplete => FailedShutters.Length == 0;
+        public bool IsComplete => Failures.Length == 0;
     }
 }
