@@ -70,6 +70,7 @@ A second project, because the texts of one nanoFramework assembly are limited to
 | `AlexaErrorTypeTests.cs` | Causes turned into Alexa error types |
 | `InMemoryShutterRepositoryTests.cs` | Finding a shutter, refusing duplicates |
 | `ConfigurationTimeTests.cs` | From the times and minutes of the files to a `TimeSpan`, every minute of the day |
+| `DateRoundTripTests.cs` | Dates converted back and forth up to a thousand times: no tick is lost |
 | `FileConfigurationSourceTests.cs` | Reading a file on the virtual device |
 
 ## Test doubles, in `Shutters.Tests/TestDoubles/`
