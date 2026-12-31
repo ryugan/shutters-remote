@@ -14,6 +14,7 @@ Run everything with `./scripts/build-and-test.ps1`.
 | `Domain/ShutterStateTests.cs` | Known and unknown states |
 | `Domain/ShutterMoveTests.cs` | Deciding whether a shutter arrived, never moved, stopped early or was moved by someone else |
 | `Domain/HouseTimeZoneTests.cs` | From UTC to the time of the house and back, on the days of the time changes too |
+| `Domain/ScheduleTests.cs` | When a schedule leaves: days, midnight, time changes, random shift |
 | `Domain/ShutterTests.cs` | Defaults and name of a shutter |
 | `Domain/ScenarioTests.cs` | Scenarios and actions that make no sense |
 

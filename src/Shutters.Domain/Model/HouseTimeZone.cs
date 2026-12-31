@@ -9,8 +9,9 @@ namespace Shutters.Domain.Model
     public sealed class HouseTimeZone
     {
         public static readonly HouseTimeZone Paris = new("Europe/Paris", 1, true);
+        public static readonly HouseTimeZone Utc = new("UTC", 0, false);
 
-        private static readonly HouseTimeZone[] All = [Paris, new("Europe/London", 0, true), new("UTC", 0, false)];
+        private static readonly HouseTimeZone[] All = [Paris, new("Europe/London", 0, true), Utc];
 
         private readonly int _winterHours;
         private readonly bool _hasSummerTime;
