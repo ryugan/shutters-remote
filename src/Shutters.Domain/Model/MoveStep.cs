@@ -2,7 +2,7 @@ using System;
 
 namespace Shutters.Domain.Model
 {
-    /// <summary>How much to raise or lower a shutter from where it is. Above 100, it is a full travel.</summary>
+    /// <summary>How much to raise or lower a device from where it is. Above 100, it is a full travel.</summary>
     public sealed class MoveStep
     {
         public const int MinPercent = 1;

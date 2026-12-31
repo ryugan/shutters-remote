@@ -232,6 +232,67 @@ namespace Shutters.Tests.Application
         }
 
         /// <summary>
+        /// The box checks every 20 seconds. As long as nothing can leave, it does not compute the sun again: once after
+        /// the first check, then around the departure.
+        /// </summary>
+        [TestMethod]
+        public void QuietHours_AreNotComputedAgain()
+        {
+            FakeClock clock = new();
+            StubScheduleRepository schedules = new([Create("Morning", "07:30")]);
+            IScheduleService service = CreateService(clock, schedules);
+            clock.Set("2027-01-15 04:00");
+            service.TakeDue();
+            clock.Set("2027-01-15 04:01");
+            service.TakeDue();
+            int readCount = schedules.ReadCount;
+
+            Assert.AreEqual("", TakeDueDuring(service, clock, 60 * 60));
+            Assert.AreEqual(readCount, schedules.ReadCount);
+
+            clock.Set("2027-01-15 06:30");
+            Assert.AreEqual("Morning, ", TakeDue(service));
+        }
+
+        /// <summary>
+        /// The clock was a week ahead, then is corrected. The quiet hours computed with the wrong time are forgotten,
+        /// and the schedule of the day leaves.
+        /// </summary>
+        [TestMethod]
+        public void QuietHours_AreForgottenWhenTheClockGoesBack()
+        {
+            FakeClock clock = new();
+            IScheduleService service = CreateService(clock, [Create("Morning", "07:30")]);
+            clock.Set("2027-01-22 05:00");
+            service.TakeDue();
+            clock.Set("2027-01-22 05:01");
+            service.TakeDue();
+
+            clock.Set("2027-01-15 06:29");
+            service.TakeDue();
+            Assert.AreEqual("Morning, ", TakeDueDuring(service, clock, 5 * 60));
+        }
+
+        /// <summary>
+        /// The house becomes empty during the quiet hours: the schedule of the empty house still leaves, since the
+        /// quiet hours do not depend on the mode.
+        /// </summary>
+        [TestMethod]
+        public void QuietHours_DoNotHideAChangeOfMode()
+        {
+            FakeClock clock = new();
+            IScheduleService service = CreateService(clock, [Create("Away", "07:30", true, SchedulePresence.Away)]);
+            clock.Set("2027-01-15 05:00");
+            service.TakeDue();
+            clock.Set("2027-01-15 05:01");
+            service.TakeDue();
+
+            service.SetAway(true);
+            clock.Set("2027-01-15 06:30");
+            Assert.AreEqual("Away, ", TakeDue(service));
+        }
+
+        /// <summary>
         /// The earliest schedule that applies is announced, in the time of the house. Nothing is announced while
         /// suspended, without the time, or without any schedule.
         /// </summary>
@@ -311,7 +372,7 @@ namespace Shutters.Tests.Application
                 Thread.Sleep(100);
                 clock.Set("2027-01-15 06:30");
                 WaitUntil(() => scenarios.Names == "Run Broken, Run Good, ");
-                Assert.AreEqual("Programmations : bogue, ", errors.Errors);
+                Assert.AreEqual("ScheduleWatch : bogue, ", errors.Errors);
 
                 clock.Set("2027-01-16 06:29");
                 Thread.Sleep(100);
@@ -401,8 +462,13 @@ namespace Shutters.Tests.Application
 
         private static IScheduleService CreateService(IClock clock, Schedule[] schedules, IScheduleStateRepository? states = null)
         {
+            return CreateService(clock, new StubScheduleRepository(schedules), states);
+        }
+
+        private static IScheduleService CreateService(IClock clock, IScheduleRepository schedules, IScheduleStateRepository? states = null)
+        {
             return new ScheduleService(
-                new StubScheduleRepository(schedules),
+                schedules,
                 new StubSettingsRepository(Language.English),
                 states ?? new RecordingScheduleStateRepository(),
                 clock);
@@ -419,7 +485,7 @@ namespace Shutters.Tests.Application
                 scenarios,
                 new ErrorMessageService(
                     new StubSettingsRepository(Language.English),
-                    new InMemoryShutterRepository([]),
+                    new InMemoryDeviceRepository([]),
                     new ErrorTexts()),
                 display,
                 errors,

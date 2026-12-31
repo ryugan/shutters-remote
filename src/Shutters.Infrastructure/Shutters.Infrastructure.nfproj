@@ -21,31 +21,43 @@
   <Import Project="$(NanoFrameworkProjectSystemPath)NFProjectSystem.props" Condition="Exists('$(NanoFrameworkProjectSystemPath)NFProjectSystem.props')" />
   <ItemGroup>
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="InMemoryShutterRepository.cs" />
+    <Compile Include="InMemoryDeviceRepository.cs" />
     <Compile Include="DebugStatusDisplay.cs" />
+    <Compile Include="TraceLine.cs" />
+    <Compile Include="IResourceMeter.cs" />
+    <Compile Include="ResourceMeter.cs" />
+    <Compile Include="ResourceUsage.cs" />
+    <Compile Include="ResourceWatch.cs" />
     <Compile Include="SystemClock.cs" />
     <Compile Include="IConfigurationSource.cs" />
-    <Compile Include="Dto\ShutterEntryDto.cs" />
-    <Compile Include="JsonShutterRepository.cs" />
+    <Compile Include="Dto\DeviceEntryDto.cs" />
+    <Compile Include="JsonDeviceRepository.cs" />
     <Compile Include="FileConfigurationSource.cs" />
     <Compile Include="ConfigurationText.cs" />
     <Compile Include="ConfigurationTime.cs" />
-    <Compile Include="JsonShutterGroupRepository.cs" />
+    <Compile Include="JsonDeviceGroupRepository.cs" />
     <Compile Include="JsonScenarioRepository.cs" />
     <Compile Include="JsonScheduleRepository.cs" />
     <Compile Include="JsonScheduleStateRepository.cs" />
     <Compile Include="ZigbeeStatus.cs" />
     <Compile Include="AlexaErrorType.cs" />
     <Compile Include="JsonSettingsRepository.cs" />
+    <Compile Include="JsonTechnicalSettingsRepository.cs" />
     <Compile Include="ZigbeeModule\ZigbeeModuleFrame.cs" />
     <Compile Include="ZigbeeModule\ZigbeeModuleFrameReader.cs" />
     <Compile Include="ZigbeeModule\IByteLink.cs" />
     <Compile Include="ZigbeeModule\ZigbeeModuleLinkOptions.cs" />
     <Compile Include="ZigbeeModule\ZigbeeModuleRequest.cs" />
+    <Compile Include="ZigbeeModule\RequestWindow.cs" />
+    <Compile Include="ZigbeeModule\ZigbeeGroup.cs" />
+    <Compile Include="ZigbeeModule\ZigbeeGroups.cs" />
+    <Compile Include="ZigbeeModule\NetworkScan.cs" />
     <Compile Include="ZigbeeModule\ZigbeeModuleFields.cs" />
-    <Compile Include="ZigbeeModule\UartShutterBus.cs" />
+    <Compile Include="ZigbeeModule\UartDeviceBus.cs" />
     <Compile Include="ZigbeeModule\SerialLinkOptions.cs" />
     <Compile Include="ZigbeeModule\SerialByteLink.cs" />
+    <Compile Include="ZigbeeModule\ISerialPins.cs" />
+    <Compile Include="ZigbeeModule\Esp32SerialPins.cs" />
     <Compile Include="FileErrorLog.cs" />
   </ItemGroup>
   <ItemGroup>
@@ -55,8 +67,14 @@
     <Reference Include="System.Diagnostics.Stopwatch">
       <HintPath>..\..\packages\nanoFramework.System.Diagnostics.Stopwatch.1.2.862\lib\System.Diagnostics.Stopwatch.dll</HintPath>
     </Reference>
+    <Reference Include="nanoFramework.Hardware.Esp32">
+      <HintPath>..\..\packages\nanoFramework.Hardware.Esp32.1.6.42\lib\nanoFramework.Hardware.Esp32.dll</HintPath>
+    </Reference>
     <Reference Include="nanoFramework.Runtime.Native">
       <HintPath>..\..\packages\nanoFramework.Runtime.Native.1.7.11\lib\nanoFramework.Runtime.Native.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Math">
+      <HintPath>..\..\packages\nanoFramework.System.Math.1.5.116\lib\System.Math.dll</HintPath>
     </Reference>
     <Reference Include="System.IO.FileSystem">
       <HintPath>..\..\packages\nanoFramework.System.IO.FileSystem.1.1.96\lib\System.IO.FileSystem.dll</HintPath>

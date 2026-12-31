@@ -20,24 +20,25 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void Container_ResolvesTheServiceWithTheSimulatedBus()
         {
-            Shutter[] shutters = DemoShutters.Create();
+            Device[] devices = DemoShutters.Create();
             SimulationOptions options = new(
-                [shutters[0].Id],
+                [devices[0].Id],
                 Position.Open,
                 SimulationOptions.DefaultFullTravelTime);
 
             using (ServiceProvider provider = new ServiceCollection()
                 .AddSingleton(typeof(IClock), typeof(SystemClock))
                 .AddSingleton(typeof(SimulationOptions), options)
-                .AddSingleton(typeof(IShutterRepository), new InMemoryShutterRepository(shutters))
-                .AddSingleton(typeof(IShutterBus), typeof(SimulatedShutterBus))
-                .AddSingleton(typeof(IShutterService), typeof(ShutterService))
+                .AddSingleton(typeof(IDeviceRepository), new InMemoryDeviceRepository(devices))
+                .AddSingleton(typeof(IDeviceBus), typeof(SimulatedDeviceBus))
+                .AddSingleton(typeof(GroupSendingOptions), new GroupSendingOptions())
+                .AddSingleton(typeof(IDeviceService), typeof(DeviceService))
                 .BuildServiceProvider())
             {
-                IShutterService service = (IShutterService)provider.GetService(typeof(IShutterService));
+                IDeviceService service = (IDeviceService)provider.GetService(typeof(IDeviceService));
 
-                Assert.AreEqual(100, service.ReadState(shutters[0].Id).Position.Percent);
-                Assert.IsTrue(service == provider.GetService(typeof(IShutterService)));
+                Assert.AreEqual(100, service.ReadState(devices[0].Id).Position.Percent);
+                Assert.IsTrue(service == provider.GetService(typeof(IDeviceService)));
             }
         }
     }

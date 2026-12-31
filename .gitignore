@@ -13,13 +13,18 @@
 *.coverage
 _ReSharper*/
 
-# Local configuration: never commit the real shutters, groups and scenarios
+# Local configuration: never commit the real devices, groups and scenarios
+config/devices.json
 config/shutters.json
 config/groups.json
 config/scenarios.json
 config/schedules.json
 config/settings.json
+config/technical.json
 config/*.local.json
+
+# Emulator and firmware, see docs/VIRTUAL-CHIP.md
+.virtual-chip/
 
 # Logs
 *.log

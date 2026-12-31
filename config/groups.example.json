@@ -4,7 +4,7 @@
   "groups": [
     {
       "name": "Upstairs",
-      "shutters": ["Bedroom", "Office"]
+      "devices": ["Bedroom", "Office"]
     }
   ]
 }

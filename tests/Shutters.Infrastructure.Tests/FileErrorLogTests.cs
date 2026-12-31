@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading;
 using nanoFramework.TestFramework;
 using Shutters.Domain;
+using Shutters.Domain.Model;
 using Shutters.Infrastructure;
 using Shutters.Tests.TestDoubles;
 
@@ -16,6 +17,23 @@ namespace Shutters.Tests.Infrastructure
         private const string PreviousPath = @"I:\test-errors.old.log";
 
         /// <summary>
+        /// Once the device has the time, each line gives the date in UTC, to compare it with what happened in the
+        /// house. The elapsed time stays: it does not jump when the date arrives.
+        /// </summary>
+        [TestMethod]
+        public void Lines_AreDatedOnceTheTimeIsKnown()
+        {
+            FakeClock clock = FakeClock.WithoutTime();
+            FileErrorLog log = CreateLog(clock);
+            log.RecordStart("a");
+            clock.AdvanceSeconds(90);
+            clock.Set("2027-01-01 06:30");
+            log.RecordStop(LogLevel.Information, "b");
+
+            Assert.AreEqual("#1 [+0.000s][INFORMATION][FileErrorLog] : DÉMARRAGE a\n#1 [+90.000s 2027-01-01 06:30:00Z][INFORMATION][FileErrorLog] : ARRÊT b\n", log.Read());
+        }
+
+        /// <summary>
         /// Each start has its number, found again in the file: without a clock, it is what puts the lines in order.
         /// A start that does not follow a stop means that the power was cut or that the device crashed.
         /// </summary>
@@ -23,17 +41,17 @@ namespace Shutters.Tests.Infrastructure
         public void StartsAndStops_AreNumberedAcrossRestarts()
         {
             DeleteFiles();
-            FakeClock clock = new();
+            FakeClock clock = FakeClock.WithoutTime();
             FileErrorLog log = CreateLog(clock);
             log.RecordStart("0.1.31");
             clock.AdvanceSeconds(90);
-            log.RecordStop("redémarrage demandé");
+            log.RecordStop(LogLevel.Information, "redémarrage demandé");
 
             FileErrorLog afterRestart = CreateLog(clock);
             afterRestart.RecordStart("0.1.32");
 
             Assert.AreEqual(
-                "#1 +0s DÉMARRAGE 0.1.31\n#1 +90s ARRÊT redémarrage demandé\n#2 +0s DÉMARRAGE 0.1.32\n",
+                "#1 [+0.000s][INFORMATION][FileErrorLog] : DÉMARRAGE 0.1.31\n#1 [+90.000s][INFORMATION][FileErrorLog] : ARRÊT redémarrage demandé\n#2 [+0.000s][INFORMATION][FileErrorLog] : DÉMARRAGE 0.1.32\n",
                 afterRestart.Read());
         }
 
@@ -46,13 +64,13 @@ namespace Shutters.Tests.Infrastructure
         {
             DeleteFiles();
             RecordingStatusDisplay display = new();
-            FileErrorLog log = CreateLog(new FakeClock(), display);
+            FileErrorLog log = CreateLog(FakeClock.WithoutTime(), display);
             log.RecordStart("0.1.31");
             log.Record("lecture", new InvalidOperationException("première\r\nseconde"));
 
-            string text = CreateLog(new FakeClock()).Read();
+            string text = CreateLog(FakeClock.WithoutTime()).Read();
 
-            Assert.Contains("#1 +0s ERREUR lecture : System.InvalidOperationException : première  seconde", text);
+            Assert.Contains("#1 [+0.000s][ERROR][lecture] : System.InvalidOperationException : première  seconde", text);
             Assert.AreEqual(3, text.Split('\n').Length, text);
             Assert.Contains("première  seconde", display.LastMessage);
         }
@@ -65,7 +83,7 @@ namespace Shutters.Tests.Infrastructure
         public void RepeatedError_IsCountedInsteadOfWritten()
         {
             DeleteFiles();
-            FileErrorLog log = CreateLog(new FakeClock());
+            FileErrorLog log = CreateLog(FakeClock.WithoutTime());
             log.RecordStart("0.1.31");
 
             for (int i = 0; i < 1000; i++)
@@ -75,7 +93,7 @@ namespace Shutters.Tests.Infrastructure
 
             string text = log.Read();
             Assert.AreEqual(6, text.Split('\n').Length, text);
-            Assert.Contains("ERREUR répétée 1000 fois : boucle", text);
+            Assert.Contains("[ERROR][boucle] : Répétée 1000 fois : ", text);
         }
 
         /// <summary>
@@ -86,7 +104,7 @@ namespace Shutters.Tests.Infrastructure
         public void DifferentErrors_AreLimitedPerStart()
         {
             DeleteFiles();
-            FileErrorLog log = CreateLog(new FakeClock());
+            FileErrorLog log = CreateLog(FakeClock.WithoutTime());
             log.RecordStart("0.1.31");
 
             for (int i = 0; i < 100; i++)
@@ -109,7 +127,7 @@ namespace Shutters.Tests.Infrastructure
         public void Log_NeverTakesMoreThanSixteenKilobytes()
         {
             DeleteFiles();
-            FakeClock clock = new();
+            FakeClock clock = FakeClock.WithoutTime();
             string longMessage = new('é', 2000);
             FileErrorLog log = CreateLog(clock);
 
@@ -125,9 +143,9 @@ namespace Shutters.Tests.Infrastructure
 
             Assert.IsTrue(File.Exists(PreviousPath));
             string text = log.Read();
-            Assert.Contains("#40 +0s DÉMARRAGE", text);
-            Assert.Contains("#39 +0s DÉMARRAGE", text);
-            Assert.DoesNotContains("#1 +0s DÉMARRAGE", text);
+            Assert.Contains("#40 [+0.000s][INFORMATION][FileErrorLog] : DÉMARRAGE", text);
+            Assert.Contains("#39 [+0.000s][INFORMATION][FileErrorLog] : DÉMARRAGE", text);
+            Assert.DoesNotContains("#1 [+0.000s][INFORMATION][FileErrorLog] : DÉMARRAGE", text);
         }
 
         /// <summary>The power was cut in the middle of a line: the next one starts on its own line.</summary>
@@ -136,11 +154,11 @@ namespace Shutters.Tests.Infrastructure
         {
             DeleteFiles();
             File.WriteAllText(CurrentPath, "#7 +0s DÉMARRAGE 0.1.31\n#7 +5s ERR");
-            FileErrorLog log = CreateLog(new FakeClock());
+            FileErrorLog log = CreateLog(FakeClock.WithoutTime());
 
             log.RecordStart("0.1.31");
 
-            Assert.AreEqual("#7 +0s DÉMARRAGE 0.1.31\n#7 +5s ERR\n#8 +0s DÉMARRAGE 0.1.31\n", log.Read());
+            Assert.AreEqual("#7 +0s DÉMARRAGE 0.1.31\n#7 +5s ERR\n#8 [+0.000s][INFORMATION][FileErrorLog] : DÉMARRAGE 0.1.31\n", log.Read());
         }
 
         /// <summary>
@@ -151,14 +169,14 @@ namespace Shutters.Tests.Infrastructure
         public void MissingFile_IsCreatedByTheFirstLine()
         {
             DeleteFiles();
-            FileErrorLog log = CreateLog(new FakeClock());
+            FileErrorLog log = CreateLog(FakeClock.WithoutTime());
             Assert.AreEqual("", log.Read());
 
             log.Record("lecture", new InvalidOperationException("bogue"));
 
             Assert.IsTrue(File.Exists(CurrentPath));
             Assert.IsFalse(File.Exists(PreviousPath));
-            Assert.StartsWith("#1 +0s ERREUR lecture", log.Read());
+            Assert.StartsWith("#1 [+0.000s][ERROR][lecture]", log.Read());
         }
 
         /// <summary>
@@ -170,12 +188,12 @@ namespace Shutters.Tests.Infrastructure
         {
             DeleteFiles();
             File.WriteAllText(PreviousPath, "#7 +0s DÉMARRAGE a\n");
-            CreateLog(new FakeClock()).RecordStart("b");
-            Assert.AreEqual("#7 +0s DÉMARRAGE a\n#8 +0s DÉMARRAGE b\n", CreateLog(new FakeClock()).Read());
+            CreateLog(FakeClock.WithoutTime()).RecordStart("b");
+            Assert.AreEqual("#7 +0s DÉMARRAGE a\n#8 [+0.000s][INFORMATION][FileErrorLog] : DÉMARRAGE b\n", CreateLog(FakeClock.WithoutTime()).Read());
 
             File.WriteAllText(CurrentPath, "");
-            CreateLog(new FakeClock()).RecordStart("c");
-            Assert.AreEqual("#7 +0s DÉMARRAGE a\n#8 +0s DÉMARRAGE c\n", CreateLog(new FakeClock()).Read());
+            CreateLog(FakeClock.WithoutTime()).RecordStart("c");
+            Assert.AreEqual("#7 +0s DÉMARRAGE a\n#8 [+0.000s][INFORMATION][FileErrorLog] : DÉMARRAGE c\n", CreateLog(FakeClock.WithoutTime()).Read());
         }
 
         /// <summary>
@@ -264,10 +282,10 @@ namespace Shutters.Tests.Infrastructure
             }
 
             File.WriteAllBytes(CurrentPath, bytes);
-            FileErrorLog log = CreateLog(new FakeClock());
+            FileErrorLog log = CreateLog(FakeClock.WithoutTime());
             log.RecordStart("c");
 
-            Assert.EndsWith("\n#1 +0s DÉMARRAGE c\n", log.Read());
+            Assert.EndsWith("\n#1 [+0.000s][INFORMATION][FileErrorLog] : DÉMARRAGE c\n", log.Read());
         }
 
         /// <summary>
@@ -280,11 +298,11 @@ namespace Shutters.Tests.Infrastructure
             DeleteFiles();
             File.WriteAllBytes(CurrentPath, new byte[20000]);
             File.WriteAllBytes(PreviousPath, new byte[20000]);
-            FileErrorLog log = CreateLog(new FakeClock());
+            FileErrorLog log = CreateLog(FakeClock.WithoutTime());
 
             log.RecordStart("c");
 
-            Assert.AreEqual("#1 +0s DÉMARRAGE c\n", log.Read());
+            Assert.AreEqual("#1 [+0.000s][INFORMATION][FileErrorLog] : DÉMARRAGE c\n", log.Read());
             Assert.IsFalse(File.Exists(PreviousPath));
         }
 
@@ -297,7 +315,7 @@ namespace Shutters.Tests.Infrastructure
         {
             DeleteFiles();
             SlowStatusDisplay display = new();
-            FileErrorLog log = CreateLog(new FakeClock(), display);
+            FileErrorLog log = CreateLog(FakeClock.WithoutTime(), display);
             Thread[] threads = new Thread[3];
 
             for (int i = 0; i < threads.Length; i++)
@@ -329,14 +347,14 @@ namespace Shutters.Tests.Infrastructure
 
             for (int i = 0; i < 15; i++)
             {
-                Assert.StartsWith("#1 +0s ERREUR fil", lines[i]);
+                Assert.StartsWith("#1 [+0.000s][ERROR][fil", lines[i]);
             }
 
             for (int i = 0; i < threads.Length; i++)
             {
                 for (int j = 0; j < 5; j++)
                 {
-                    Assert.Contains("fil" + i.ToString() + " : System.InvalidOperationException : bogue" + j.ToString() + ".", text);
+                    Assert.Contains("fil" + i.ToString() + "] : System.InvalidOperationException : bogue" + j.ToString() + ".", text);
                 }
             }
         }
@@ -350,11 +368,11 @@ namespace Shutters.Tests.Infrastructure
         {
             DeleteFiles();
             RecordingStatusDisplay display = new();
-            FileErrorLog log = new(@"Z:\errors.log", @"Z:\errors.old.log", new FakeClock(), display);
+            FileErrorLog log = new(@"Z:\errors.log", @"Z:\errors.old.log", FakeClock.WithoutTime(), display);
 
             log.RecordStart("0.1.31");
             log.Record("lecture", new InvalidOperationException("perdu"));
-            log.RecordStop("fin");
+            log.RecordStop(LogLevel.Information, "fin");
 
             Assert.AreEqual("", log.Read());
             Assert.Contains("perdu", display.AllMessages);
@@ -365,10 +383,10 @@ namespace Shutters.Tests.Infrastructure
 
         private static void AssertGoesOnAfterEight(string context)
         {
-            FileErrorLog log = CreateLog(new FakeClock());
+            FileErrorLog log = CreateLog(FakeClock.WithoutTime());
             log.RecordStart("c");
 
-            Assert.AreEqual("#7 +0s DÉMARRAGE a\n#8 +0s ARRÊT b\n#9 +0s DÉMARRAGE c\n", log.Read(), context);
+            Assert.AreEqual("#7 +0s DÉMARRAGE a\n#8 +0s ARRÊT b\n#9 [+0.000s][INFORMATION][FileErrorLog] : DÉMARRAGE c\n", log.Read(), context);
         }
 
         /// <summary>Called by each test: a [Setup] method runs once for the whole class.</summary>

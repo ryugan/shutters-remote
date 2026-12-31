@@ -28,7 +28,7 @@ namespace Shutters.Tests.Application
         /// favorite.
         /// </summary>
         [TestMethod]
-        public void Scenarios_SendTheirOrdersAndMoveTheShutters()
+        public void Scenarios_SendTheirOrdersAndMoveTheDevices()
         {
             AssertScenario("Good morning", "Open 1, Open 2, Open 3, ", "100 100 100");
             AssertScenario("Good night", "Close 1, Close 2, Close 3, ", "0 0 0");
@@ -43,7 +43,7 @@ namespace Shutters.Tests.Application
         /// With the office out of reach, "Good night" still closes the two others, and the result names the office.
         /// </summary>
         [TestMethod]
-        public void Scenario_WithAnUnreachableShutter_MovesTheOthersAndReportsIt()
+        public void Scenario_WithAnUnreachableDevice_MovesTheOthersAndReportsIt()
         {
             ExampleHouse house = new();
             house.SetReachable(1, false);
@@ -55,7 +55,7 @@ namespace Shutters.Tests.Application
             Assert.AreEqual("Close 1, Close 2, Close 3, ", orders);
             Assert.AreEqual("0 50 0", house.GetPositionsAfter(20));
             Assert.AreEqual(1, result.Failures.Length);
-            Assert.AreEqual("Office", result.Failures[0].Shutter.Name);
+            Assert.AreEqual("Office", result.Failures[0].Device.Name);
         }
 
         /// <summary>
@@ -63,7 +63,7 @@ namespace Shutters.Tests.Application
         /// stays at 50 %.
         /// </summary>
         [TestMethod]
-        public void Group_SendsItsOrdersAndMovesOnlyItsShutters()
+        public void Group_SendsItsOrdersAndMovesOnlyItsDevices()
         {
             ExampleHouse house = new();
 
@@ -88,7 +88,7 @@ namespace Shutters.Tests.Application
         /// With the bedroom out of reach, closing "Upstairs" still closes the office, and the result names the bedroom.
         /// </summary>
         [TestMethod]
-        public void Group_WithAnUnreachableShutter_MovesTheOthersAndReportsIt()
+        public void Group_WithAnUnreachableDevice_MovesTheOthersAndReportsIt()
         {
             ExampleHouse house = new();
             house.SetReachable(0, false);
@@ -98,7 +98,7 @@ namespace Shutters.Tests.Application
 
             Assert.AreEqual("50 0 50", house.GetPositionsAfter(20));
             Assert.AreEqual(1, result.Failures.Length);
-            Assert.AreEqual("Bedroom", result.Failures[0].Shutter.Name);
+            Assert.AreEqual("Bedroom", result.Failures[0].Device.Name);
         }
 
         private static void AssertScenario(string name, string orders, string positions)

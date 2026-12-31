@@ -13,6 +13,22 @@ namespace Shutters.Infrastructure
         private const int SupportedSchemaVersion = 1;
         private const char ByteOrderMark = '\uFEFF';
 
+        /// <summary>The sentence for a value that means nothing: the box goes on, but the trace says with what.</summary>
+        /// <param name="setting">Its name in the file, with what was read when it can be shown.</param>
+        /// <param name="usedValue">The default value.</param>
+        public static string DescribeDefault(string setting, string usedValue, string expected)
+        {
+            return "Attention : le paramétrage de " + setting + " était inconnu, passage sur la valeur par défaut « " + usedValue
+                + " » pour la continuité de service. Attendu : " + expected + ".";
+        }
+
+        /// <summary>The same for a whole file.</summary>
+        public static string DescribeDefaults(string fileName, string usedValues, string reason)
+        {
+            return "Attention : " + fileName + " était illisible, passage sur les valeurs par défaut (" + usedValues
+                + ") pour la continuité de service : " + reason + ".";
+        }
+
         /// <summary>Returns the reason of the failure, or null when the list was read.</summary>
         public static string? TryReadList(string text, string listName, out ArrayList? entries)
         {
@@ -101,28 +117,50 @@ namespace Shutters.Infrastructure
                     + " au maximum (un accent compte pour 2)";
         }
 
-        public static bool AreSameNames(string first, string second)
+        /// <summary>Two names that a person would take for the same one give the same text.</summary>
+        public static string Normalize(string name)
         {
-            return first.Trim().ToLower() == second.Trim().ToLower();
+            return name.Trim().ToLower();
         }
 
-        /// <summary>True when another entry of the list has the same name, even if that entry is invalid.</summary>
-        public static bool IsNameDuplicated(ArrayList entries, int index)
+        /// <summary>Tells which entries have the name of another one, even if that other entry is invalid.</summary>
+        public static bool[] FindDuplicatedNames(ArrayList entries)
         {
-            string name = (string)((Hashtable)entries[index]!)["name"]!;
+            string[] names = new string[entries.Count];
 
-            for (int i = 0; i < entries.Count; i++)
+            for (int i = 0; i < names.Length; i++)
             {
-                if (i != index
-                    && entries[i] is Hashtable other
-                    && other["name"] is string otherName
-                    && AreSameNames(name, otherName))
+                names[i] = entries[i] is Hashtable fields && fields["name"] is string name ? Normalize(name) : "";
+            }
+
+            return FindDuplicates(names);
+        }
+
+        /// <summary>Tells the texts given more than once, the first one included. An empty text is a refused device.</summary>
+        public static bool[] FindDuplicates(string[] texts)
+        {
+            bool[] isDuplicate = new bool[texts.Length];
+            Hashtable places = [];
+
+            for (int i = 0; i < texts.Length; i++)
+            {
+                if (texts[i].Length == 0)
                 {
-                    return true;
+                    continue;
+                }
+
+                if (places.Contains(texts[i]))
+                {
+                    isDuplicate[(int)places[texts[i]]!] = true;
+                    isDuplicate[i] = true;
+                }
+                else
+                {
+                    places.Add(texts[i], i);
                 }
             }
 
-            return false;
+            return isDuplicate;
         }
     }
 }

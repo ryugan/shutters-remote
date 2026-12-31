@@ -16,7 +16,7 @@ namespace Shutters.Application
             Period = period;
         }
 
-        /// <summary>Time given to a shutter to reach its position before it is asked.</summary>
+        /// <summary>Time given to a device to reach its position before it is asked.</summary>
         public TimeSpan Silence { get; }
 
         /// <summary>Milliseconds between two checks, as the wait of the system expects.</summary>

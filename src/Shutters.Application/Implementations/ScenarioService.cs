@@ -6,83 +6,98 @@ using Shutters.Domain.Model;
 
 namespace Shutters.Application.Implementations
 {
+    /// <summary>
+    /// Everything is found at construction: which device each scenario moves, and with which order. The configuration
+    /// only changes at a restart.
+    /// </summary>
     public class ScenarioService : IScenarioService
     {
-        private readonly IScenarioRepository _scenarios;
-        private readonly IShutterRepository _shutters;
-        private readonly IShutterService _shutterService;
+        private readonly IDeviceService _deviceService;
+        private readonly Scenario[] _scenarios;
 
-        public ScenarioService(IScenarioRepository scenarios, IShutterRepository shutters, IShutterService shutterService)
+        // At the place of each scenario.
+        private readonly PreparedCommand[] _commands;
+
+        public ScenarioService(IScenarioRepository scenarios, IDeviceRepository devices, IDeviceService deviceService)
         {
-            _scenarios = scenarios ?? throw new ArgumentNullException(nameof(scenarios));
-            _shutters = shutters ?? throw new ArgumentNullException(nameof(shutters));
-            _shutterService = shutterService ?? throw new ArgumentNullException(nameof(shutterService));
+            _scenarios = scenarios == null ? throw new ArgumentNullException(nameof(scenarios)) : scenarios.GetAll();
+            Device[] house = devices == null ? throw new ArgumentNullException(nameof(devices)) : devices.GetAll();
+            _deviceService = deviceService ?? throw new ArgumentNullException(nameof(deviceService));
+            DeviceIndex index = DeviceIndex.Of(house);
+            _commands = new PreparedCommand[_scenarios.Length];
+
+            for (int i = 0; i < _commands.Length; i++)
+            {
+                _commands[i] = Prepare(_scenarios[i], house, index);
+            }
         }
 
         public GroupCommandResultDto Run(string name)
         {
-            Scenario scenario = _scenarios.FindByName(name) ?? throw new ScenarioNotFoundException(name);
-            Shutter[] targets = FindTargets(scenario);
+            for (int i = 0; i < _scenarios.Length; i++)
+            {
+                if (_scenarios[i].Name == name)
+                {
+                    return _deviceService.Send(_commands[i]);
+                }
+            }
 
-            return GroupCommand.Send(targets, shutter => Send(FindLastAction(scenario, shutter)!, shutter.Id));
+            throw new ScenarioNotFoundException(name);
         }
 
-        private Shutter[] FindTargets(Scenario scenario)
+        private PreparedCommand Prepare(Scenario scenario, Device[] house, DeviceIndex index)
         {
-            Shutter[] shutters = _shutters.GetAll();
-            Shutter[] targets = new Shutter[shutters.Length];
+            ScenarioAction?[] lastActions = FindLastActions(scenario, house, index);
+            int count = Count(lastActions);
+            Device[] targets = new Device[count];
+            DeviceOrder[] orders = new DeviceOrder[count];
+            count = 0;
+
+            for (int i = 0; i < lastActions.Length; i++)
+            {
+                ScenarioAction? action = lastActions[i];
+
+                if (action != null)
+                {
+                    targets[count] = house[i];
+                    orders[count++] = action.Order;
+                }
+            }
+
+            return _deviceService.Prepare(targets, orders);
+        }
+
+        /// <summary>At the place of each device. Null for a device that has nothing to do.</summary>
+        private static ScenarioAction?[] FindLastActions(Scenario scenario, Device[] house, DeviceIndex index)
+        {
+            ScenarioAction?[] lastActions = new ScenarioAction?[house.Length];
+
+            foreach (ScenarioAction action in scenario.Actions)
+            {
+                foreach (Device target in action.Targets ?? house)
+                {
+                    int place = index.Find(target.Id);
+
+                    if (place >= 0 && action.CanMove(house[place]))
+                    {
+                        lastActions[place] = action;
+                    }
+                }
+            }
+
+            return lastActions;
+        }
+
+        private static int Count(ScenarioAction?[] actions)
+        {
             int count = 0;
 
-            foreach (Shutter shutter in shutters)
+            foreach (ScenarioAction? action in actions)
             {
-                if (FindLastAction(scenario, shutter) != null)
-                {
-                    targets[count++] = shutter;
-                }
+                count += action != null ? 1 : 0;
             }
 
-            Shutter[] found = new Shutter[count];
-            Array.Copy(targets, found, count);
-
-            return found;
-        }
-
-        private static ScenarioAction? FindLastAction(Scenario scenario, Shutter shutter)
-        {
-            for (int i = scenario.Actions.Length - 1; i >= 0; i--)
-            {
-                if (scenario.Actions[i].AppliesTo(shutter))
-                {
-                    return scenario.Actions[i];
-                }
-            }
-
-            return null;
-        }
-
-        private void Send(ScenarioAction action, ShutterId id)
-        {
-            switch (action.Type)
-            {
-                case ScenarioActionType.Open:
-                    _shutterService.Open(id);
-                    break;
-                case ScenarioActionType.Close:
-                    _shutterService.Close(id);
-                    break;
-                case ScenarioActionType.GoTo:
-                    _shutterService.GoTo(id, action.Position!);
-                    break;
-                case ScenarioActionType.Raise:
-                    _shutterService.Raise(id, action.Step!);
-                    break;
-                case ScenarioActionType.Lower:
-                    _shutterService.Lower(id, action.Step!);
-                    break;
-                default:
-                    _shutterService.GoToFavorite(id);
-                    break;
-            }
+            return count;
         }
     }
 }

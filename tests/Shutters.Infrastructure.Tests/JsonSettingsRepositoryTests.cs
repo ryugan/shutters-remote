@@ -39,7 +39,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void EmptyOrUnreadableFile_MeansEnglishAndSaysWhy()
         {
-            const string Prefix = "Réglages illisibles, anglais et Europe/Paris utilisés : ";
+            const string Prefix = "Attention : settings.json était illisible, passage sur les valeurs par défaut (en, Europe/Paris, sans position) pour la continuité de service : ";
 
             AssertLanguage(Language.English, "", Prefix + "JSON invalide.\n");
             AssertLanguage(Language.English, "   ", Prefix + "JSON invalide.\n");
@@ -81,15 +81,16 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void UnknownTimeZone_MeansParisAndSaysWhy()
         {
-            const string Suffix = " », Europe/Paris utilisé. Fuseaux possibles : Europe/Paris, Europe/London, UTC.\n";
+            const string Prefix = "Attention : le paramétrage de timeZone (« ";
+            const string Suffix = " ») était inconnu, passage sur la valeur par défaut « Europe/Paris » pour la continuité de service. Attendu : Europe/Paris, Europe/London ou UTC.\n";
 
-            AssertTimeZone("Europe/Paris", "{\"schemaVersion\":1,\"timeZone\":\"Mars\"}", "Fuseau inconnu « Mars" + Suffix);
-            AssertTimeZone("Europe/Paris", "{\"schemaVersion\":1,\"timeZone\":2}", "Fuseau inconnu « 2" + Suffix);
-            AssertTimeZone("Europe/Paris", "{\"schemaVersion\":1,\"timeZone\":null}", "Fuseau inconnu « " + Suffix);
+            AssertTimeZone("Europe/Paris", "{\"schemaVersion\":1,\"timeZone\":\"Mars\"}", Prefix + "Mars" + Suffix);
+            AssertTimeZone("Europe/Paris", "{\"schemaVersion\":1,\"timeZone\":2}", Prefix + "2" + Suffix);
+            AssertTimeZone("Europe/Paris", "{\"schemaVersion\":1,\"timeZone\":null}", Prefix + Suffix);
             AssertLanguage(
                 Language.French,
                 "{\"schemaVersion\":1,\"language\":\"fr\",\"timeZone\":\"Mars\"}",
-                "Fuseau inconnu « Mars" + Suffix);
+                Prefix + "Mars" + Suffix);
         }
 
         /// <summary>
@@ -130,7 +131,7 @@ namespace Shutters.Tests.Infrastructure
                 Assert.IsNull(
                     Load(
                         "{\"schemaVersion\":1,\"location\":" + value + "}",
-                        "Position « location » invalide, ignorée : latitude de -90 à 90 et longitude de -180 à 180 attendues.\n").Location,
+                        "Attention : le paramétrage de location était inconnu, passage sur la valeur par défaut « sans position » pour la continuité de service. Attendu : latitude de -90 à 90 et longitude de -180 à 180.\n").Location,
                     value);
             }
         }
@@ -168,7 +169,8 @@ namespace Shutters.Tests.Infrastructure
             AssertLanguage(
                 Language.English,
                 "{\"schemaVersion\":1,\"language\":" + value + "}",
-                "Langue inconnue « " + shown + " », anglais utilisé. Langues possibles : fr, en.\n");
+                "Attention : le paramétrage de language (« " + shown
+                    + " ») était inconnu, passage sur la valeur par défaut « en » pour la continuité de service. Attendu : fr ou en.\n");
         }
 
         private static void AssertLanguage(Language expected, string? text, string messages)

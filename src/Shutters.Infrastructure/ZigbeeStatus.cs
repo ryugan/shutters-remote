@@ -3,7 +3,7 @@ using Shutters.Domain.Model;
 namespace Shutters.Infrastructure
 {
     /// <summary>
-    /// Statuses that a shutter answers to an order (Zigbee Cluster Library). Other Zigbee layers reuse the same
+    /// Statuses that a device answers to an order (Zigbee Cluster Library). Other Zigbee layers reuse the same
     /// numbers with another meaning: only pass the status of an answer to an order or to a reading.
     /// </summary>
     public static class ZigbeeStatus
@@ -33,20 +33,20 @@ namespace Shutters.Infrastructure
             switch (status)
             {
                 case Timeout:
-                    return ErrorCode.ShutterUnreachable;
+                    return ErrorCode.DeviceUnreachable;
                 case UnsupportedCommand:
                 case UnsupportedGeneralCommand:
                 case UnsupportedManufacturerClusterCommand:
                 case UnsupportedManufacturerGeneralCommand:
                 case UnsupportedAttribute:
                 case UnsupportedCluster:
-                    return ErrorCode.ShutterNotSupported;
+                    return ErrorCode.DeviceNotSupported;
                 case HardwareFailure:
                 case SoftwareFailure:
                 case CalibrationError:
-                    return ErrorCode.ShutterFault;
+                    return ErrorCode.DeviceFault;
                 default:
-                    return ErrorCode.ShutterRefused;
+                    return ErrorCode.DeviceRefused;
             }
         }
     }

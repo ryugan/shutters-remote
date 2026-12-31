@@ -15,28 +15,28 @@ namespace Shutters.Infrastructure.ZigbeeModule
             return TryReadNumber(text, out number) && number >= 1 && number <= MaxRequestNumber;
         }
 
-        public static bool TryReadAddress(string text, out ShutterId? id)
+        public static bool TryReadAddress(string text, out DeviceId? id)
         {
-            return ShutterId.TryParse("0x" + text, out id);
+            return DeviceId.TryParseDigits(text, 0, out id);
         }
 
         public static bool IsNetwork(string text)
         {
-            return text == NoNetwork || TryReadAddress(text, out ShutterId? _);
+            return text == NoNetwork || TryReadAddress(text, out DeviceId? _);
         }
 
-        public static bool TryReadState(string position, string movement, out ShutterState? state)
+        public static bool TryReadState(string position, string movement, out DeviceState? state)
         {
             state = null;
 
-            if (!TryReadMovement(movement, out ShutterMovement readMovement))
+            if (!TryReadMovement(movement, out DeviceMovement readMovement))
             {
                 return false;
             }
 
             if (position == Unknown)
             {
-                state = ShutterState.WithUnknownPosition(readMovement);
+                state = DeviceState.WithUnknownPosition(readMovement);
                 return true;
             }
 
@@ -45,7 +45,7 @@ namespace Shutters.Infrastructure.ZigbeeModule
                 return false;
             }
 
-            state = ShutterState.At(new Position(percent), readMovement);
+            state = DeviceState.At(new Position(percent), readMovement);
             return true;
         }
 
@@ -54,32 +54,32 @@ namespace Shutters.Infrastructure.ZigbeeModule
             switch (fields[2])
             {
                 case "UNREACH":
-                    return ErrorCode.ShutterUnreachable;
+                    return ErrorCode.DeviceUnreachable;
                 case "NONET":
                     return ErrorCode.NetworkUnavailable;
                 case "REFUSED":
                     return fields.Length > 3 && TryReadHexadecimalByte(fields[3], out int status)
                         ? ZigbeeStatus.ToErrorCode(status)
-                        : ErrorCode.ShutterRefused;
+                        : ErrorCode.DeviceRefused;
                 default:
                     return ErrorCode.Unexpected;
             }
         }
 
-        private static bool TryReadMovement(string text, out ShutterMovement movement)
+        private static bool TryReadMovement(string text, out DeviceMovement movement)
         {
-            movement = ShutterMovement.Unknown;
+            movement = DeviceMovement.Unknown;
 
             switch (text)
             {
                 case "O":
-                    movement = ShutterMovement.Opening;
+                    movement = DeviceMovement.Opening;
                     return true;
                 case "C":
-                    movement = ShutterMovement.Closing;
+                    movement = DeviceMovement.Closing;
                     return true;
                 case "S":
-                    movement = ShutterMovement.Stopped;
+                    movement = DeviceMovement.Stopped;
                     return true;
                 default:
                     return text == Unknown;
@@ -87,7 +87,7 @@ namespace Shutters.Infrastructure.ZigbeeModule
         }
 
         /// <summary>One to three digits, without a sign.</summary>
-        private static bool TryReadNumber(string text, out int number)
+        public static bool TryReadNumber(string text, out int number)
         {
             number = 0;
 

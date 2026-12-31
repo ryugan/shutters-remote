@@ -28,10 +28,10 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void ToErrorCode_GroupsTheStatusesByCause()
         {
-            AssertCode(ErrorCode.ShutterUnreachable, 0x94);
-            AssertCode(ErrorCode.ShutterNotSupported, 0x81, 0x82, 0x83, 0x84, 0x86, 0xC3);
-            AssertCode(ErrorCode.ShutterFault, 0xC0, 0xC1, 0xC2);
-            AssertCode(ErrorCode.ShutterRefused, 0x01, 0x7E, 0x80, 0x85, 0x87, 0x93);
+            AssertCode(ErrorCode.DeviceUnreachable, 0x94);
+            AssertCode(ErrorCode.DeviceNotSupported, 0x81, 0x82, 0x83, 0x84, 0x86, 0xC3);
+            AssertCode(ErrorCode.DeviceFault, 0xC0, 0xC1, 0xC2);
+            AssertCode(ErrorCode.DeviceRefused, 0x01, 0x7E, 0x80, 0x85, 0x87, 0x93);
         }
 
         /// <summary>
@@ -40,7 +40,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void ToErrorCode_UnknownStatus_IsARefusal()
         {
-            AssertCode(ErrorCode.ShutterRefused, 0x42, 0xFF, -1, 1000);
+            AssertCode(ErrorCode.DeviceRefused, 0x42, 0xFF, -1, 1000);
         }
 
         private static void AssertCode(ErrorCode expected, params int[] statuses)

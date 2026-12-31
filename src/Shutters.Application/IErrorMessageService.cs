@@ -8,7 +8,7 @@ namespace Shutters.Application
     {
         string Describe(Exception error);
 
-        /// <summary>Empty when every shutter took the order.</summary>
+        /// <summary>Empty when every device took the order.</summary>
         string DescribeResult(GroupCommandResultDto result);
 
         string DescribeBlocked(ShutterBlockedEventArgs blocked);

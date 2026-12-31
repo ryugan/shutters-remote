@@ -13,12 +13,12 @@ namespace Shutters.Tests.TestDoubles
                 return language == Language.English ? "Unexpected" : null;
             }
 
-            if (code == ErrorCode.ShutterUnreachable)
+            if (code == ErrorCode.DeviceUnreachable)
             {
                 return language == Language.English ? name + " unreachable" : name + " injoignable";
             }
 
-            return code == ErrorCode.ShutterFault && language == Language.English ? name + " fault" : null;
+            return code == ErrorCode.DeviceFault && language == Language.English ? name + " fault" : null;
         }
 
         /// <summary>Only English has this sentence.</summary>

@@ -21,26 +21,32 @@
   <Import Project="$(NanoFrameworkProjectSystemPath)NFProjectSystem.props" Condition="Exists('$(NanoFrameworkProjectSystemPath)NFProjectSystem.props')" />
   <ItemGroup>
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="IShutterService.cs" />
+    <Compile Include="IDeviceService.cs" />
     <Compile Include="ShutterBlockedEventArgs.cs" />
     <Compile Include="ShutterBlockedHandler.cs" />
     <Compile Include="MoveWatchOptions.cs" />
+    <Compile Include="GroupSendingOptions.cs" />
+    <Compile Include="PreparedCommand.cs" />
+    <Compile Include="PreparedGroup.cs" />
     <Compile Include="IScheduleService.cs" />
     <Compile Include="Dto\NextDepartureDto.cs" />
     <Compile Include="ScheduleWatchOptions.cs" />
     <Compile Include="Implementations\ScheduleService.cs" />
     <Compile Include="Implementations\ScheduleWatch.cs" />
     <Compile Include="Implementations\MoveWatch.cs" />
-    <Compile Include="Implementations\ShutterService.cs" />
+    <Compile Include="Implementations\DeviceService.cs" />
     <Compile Include="Dto\GroupCommandResultDto.cs" />
+    <Compile Include="INetworkCheck.cs" />
+    <Compile Include="Implementations\NetworkCheck.cs" />
     <Compile Include="IStatusService.cs" />
     <Compile Include="Implementations\StatusService.cs" />
     <Compile Include="IScenarioService.cs" />
     <Compile Include="Implementations\ScenarioService.cs" />
-    <Compile Include="IShutterGroupService.cs" />
+    <Compile Include="IDeviceGroupService.cs" />
     <Compile Include="Implementations\GroupCommand.cs" />
-    <Compile Include="Implementations\ShutterGroupService.cs" />
-    <Compile Include="Dto\ShutterFailureDto.cs" />
+    <Compile Include="Implementations\OrderWorkers.cs" />
+    <Compile Include="Implementations\DeviceGroupService.cs" />
+    <Compile Include="Dto\DeviceFailureDto.cs" />
     <Compile Include="IErrorMessageService.cs" />
     <Compile Include="Implementations\ErrorMessageService.cs" />
     <Compile Include="IErrorTexts.cs" />

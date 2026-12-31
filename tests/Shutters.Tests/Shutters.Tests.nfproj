@@ -30,18 +30,25 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="SmokeTests.cs" />
     <Compile Include="Domain\PositionTests.cs" />
-    <Compile Include="Domain\ShutterIdTests.cs" />
-    <Compile Include="Domain\ShutterStateTests.cs" />
+    <Compile Include="Domain\DeviceIdTests.cs" />
+    <Compile Include="Domain\DeviceIndexTests.cs" />
+    <Compile Include="Domain\DeviceStateTests.cs" />
     <Compile Include="Domain\ShutterMoveTests.cs" />
     <Compile Include="Domain\CalibrationTests.cs" />
+    <Compile Include="Domain\LightTests.cs" />
     <Compile Include="Domain\ShutterTests.cs" />
     <Compile Include="TestDoubles\FakeClock.cs" />
-    <Compile Include="Simulation\SimulatedShutterBusTests.cs" />
+    <Compile Include="Simulation\SimulatedDeviceBusTests.cs" />
     <Compile Include="TestDoubles\StateChangeRecorder.cs" />
-    <Compile Include="TestDoubles\RecordingShutterBus.cs" />
-    <Compile Include="Application\ShutterServiceTests.cs" />
+    <Compile Include="TestDoubles\RecordingDeviceBus.cs" />
+    <Compile Include="TestDoubles\RecordingGroupBus.cs" />
+    <Compile Include="TestDoubles\MeetingDeviceBus.cs" />
+    <Compile Include="Application\GroupSendingTests.cs" />
+    <Compile Include="Application\DeviceServiceTests.cs" />
     <Compile Include="Application\BlockedShutterTests.cs" />
-    <Compile Include="Application\SilentShutterTests.cs" />
+    <Compile Include="Application\NetworkCheckTests.cs" />
+    <Compile Include="Application\DeviceTypeTests.cs" />
+    <Compile Include="Application\SilentDeviceTests.cs" />
     <Compile Include="TestDoubles\RecordingStatusDisplay.cs" />
     <Compile Include="Application\StatusServiceTests.cs" />
     <Compile Include="Application\ContainerTests.cs" />
@@ -49,9 +56,9 @@
     <Compile Include="TestDoubles\StubScenarioRepository.cs" />
     <Compile Include="Application\ScenarioServiceTests.cs" />
     <Compile Include="Domain\ScenarioTests.cs" />
-    <Compile Include="Application\ShutterGroupServiceTests.cs" />
-    <Compile Include="TestDoubles\StubShutterGroupRepository.cs" />
-    <Compile Include="TestDoubles\SpyShutterBus.cs" />
+    <Compile Include="Application\DeviceGroupServiceTests.cs" />
+    <Compile Include="TestDoubles\StubDeviceGroupRepository.cs" />
+    <Compile Include="TestDoubles\SpyDeviceBus.cs" />
     <Compile Include="TestDoubles\ExampleHouse.cs" />
     <Compile Include="Application\ExampleConfigurationTests.cs" />
     <Compile Include="TestDoubles\StubSettingsRepository.cs" />
@@ -62,7 +69,9 @@
     <Compile Include="TestDoubles\InstalledBox.cs" />
     <Compile Include="Integration\ApplicationChainTests.cs" />
     <Compile Include="TestDoubles\RecordingErrorLog.cs" />
+    <Compile Include="TestDoubles\LimitedDeviceRepository.cs" />
     <Compile Include="TestDoubles\BlockedShutterRecorder.cs" />
+    <Compile Include="TestDoubles\StubDeviceNetwork.cs" />
     <Compile Include="TestDoubles\SlowStatusDisplay.cs" />
     <Compile Include="Domain\SunCalculatorTests.cs" />
     <Compile Include="TestDoubles\RecordingScheduleStateRepository.cs" />
@@ -72,7 +81,7 @@
     <Compile Include="Domain\ScheduleTests.cs" />
     <Compile Include="Domain\HouseTimeZoneTests.cs" />
     <Compile Include="TestDoubles\TestTime.cs" />
-    <Compile Include="..\..\src\Shutters.Device\CompositionRoot.cs">
+    <Compile Include="..\..\src\Shutters.Box\CompositionRoot.cs">
       <Link>Integration\CompositionRoot.cs</Link>
     </Compile>
   </ItemGroup>
@@ -85,6 +94,9 @@
     </Reference>
     <Reference Include="System.Diagnostics.Stopwatch">
       <HintPath>..\..\packages\nanoFramework.System.Diagnostics.Stopwatch.1.2.862\lib\System.Diagnostics.Stopwatch.dll</HintPath>
+    </Reference>
+    <Reference Include="nanoFramework.Hardware.Esp32">
+      <HintPath>..\..\packages\nanoFramework.Hardware.Esp32.1.6.42\lib\nanoFramework.Hardware.Esp32.dll</HintPath>
     </Reference>
     <Reference Include="nanoFramework.Runtime.Native">
       <HintPath>..\..\packages\nanoFramework.Runtime.Native.1.7.11\lib\nanoFramework.Runtime.Native.dll</HintPath>

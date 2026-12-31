@@ -13,8 +13,8 @@ namespace Shutters.Tests.Application
     [TestClass]
     public class ErrorMessageServiceTests
     {
-        private static readonly Shutter Bedroom = new(new ShutterId(1), "Bedroom");
-        private static readonly Shutter Office = new(new ShutterId(2), "Office");
+        private static readonly Shutter Bedroom = new(new DeviceId(1), "Bedroom");
+        private static readonly Shutter Office = new(new DeviceId(2), "Office");
 
         /// <summary>
         /// The same failure is explained in the language of the settings, with the name of the shutter and not its
@@ -23,7 +23,7 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void Describe_SpeaksTheLanguageOfTheSettings()
         {
-            Exception error = new ShutterCommandException(ErrorCode.ShutterUnreachable, Bedroom.Id);
+            Exception error = new DeviceCommandException(ErrorCode.DeviceUnreachable, Bedroom.Id);
 
             Assert.AreEqual(
                 "Bedroom ne répond pas. Vérifiez son alimentation, puis réessayez.",
@@ -42,8 +42,8 @@ namespace Shutters.Tests.Application
         {
             IErrorMessageService service = CreateService(Language.French, new StubErrorTexts());
 
-            Assert.AreEqual("Bedroom injoignable", service.Describe(new ShutterCommandException(ErrorCode.ShutterUnreachable, Bedroom.Id)));
-            Assert.AreEqual("Bedroom fault", service.Describe(new ShutterCommandException(ErrorCode.ShutterFault, Bedroom.Id)));
+            Assert.AreEqual("Bedroom injoignable", service.Describe(new DeviceCommandException(ErrorCode.DeviceUnreachable, Bedroom.Id)));
+            Assert.AreEqual("Bedroom fault", service.Describe(new DeviceCommandException(ErrorCode.DeviceFault, Bedroom.Id)));
         }
 
         /// <summary>Missing in both languages: the general English sentence, never an empty answer.</summary>
@@ -52,7 +52,7 @@ namespace Shutters.Tests.Application
         {
             IErrorMessageService service = CreateService(Language.French, new StubErrorTexts());
 
-            Assert.AreEqual("Unexpected", service.Describe(new ShutterCommandException(ErrorCode.ShutterRefused, Bedroom.Id)));
+            Assert.AreEqual("Unexpected", service.Describe(new DeviceCommandException(ErrorCode.DeviceRefused, Bedroom.Id)));
         }
 
         /// <summary>A language number that has no sentence at all behaves like a missing sentence: English.</summary>
@@ -61,19 +61,19 @@ namespace Shutters.Tests.Application
         {
             Assert.AreEqual(
                 "Bedroom reports a fault.",
-                CreateService((Language)99).Describe(new ShutterCommandException(ErrorCode.ShutterFault, Bedroom.Id)));
+                CreateService((Language)99).Describe(new DeviceCommandException(ErrorCode.DeviceFault, Bedroom.Id)));
         }
 
         /// <summary>The errors of the application name what the person asked for.</summary>
         [TestMethod]
-        public void Describe_NamesTheGroupTheScenarioOrTheShutter()
+        public void Describe_NamesTheGroupTheScenarioOrTheDevice()
         {
             IErrorMessageService service = CreateService(Language.English);
 
-            Assert.AreEqual("The group Garage does not exist.", service.Describe(new ShutterGroupNotFoundException("Garage")));
+            Assert.AreEqual("The group Garage does not exist.", service.Describe(new DeviceGroupNotFoundException("Garage")));
             Assert.AreEqual("The scenario Party does not exist.", service.Describe(new ScenarioNotFoundException("Party")));
             Assert.AreEqual("Bedroom has no favorite position.", service.Describe(new NoFavoritePositionException(Bedroom)));
-            Assert.AreEqual("This shutter is not configured.", service.Describe(new ShutterNotFoundException(new ShutterId(99))));
+            Assert.AreEqual("This device is not configured.", service.Describe(new DeviceNotFoundException(new DeviceId(99))));
         }
 
         /// <summary>
@@ -104,8 +104,8 @@ namespace Shutters.Tests.Application
                 "Bedroom reports a fault. Office refused the order.",
                 service.DescribeResult(new GroupCommandResultDto(2,
                 [
-                    new(Bedroom, ErrorCode.ShutterFault),
-                    new(Office, ErrorCode.ShutterRefused),
+                    new(Bedroom, ErrorCode.DeviceFault),
+                    new(Office, ErrorCode.DeviceRefused),
                 ])));
         }
 
@@ -129,18 +129,18 @@ namespace Shutters.Tests.Application
         /// that none can be reached. Only that is said, but a fault reported by a shutter is still worth hearing.
         /// </summary>
         [TestMethod]
-        public void DescribeResult_NoShutterReachable_ReplacesTheUnreachableOnes()
+        public void DescribeResult_NoDeviceReachable_ReplacesTheUnreachableOnes()
         {
             string text = CreateService(Language.French).DescribeResult(new GroupCommandResultDto(3,
             [
-                new(Bedroom, ErrorCode.ShutterFault),
-                new(Bedroom, ErrorCode.ShutterUnreachable),
-                new(Office, ErrorCode.NoShutterReachable),
+                new(Bedroom, ErrorCode.DeviceFault),
+                new(Bedroom, ErrorCode.DeviceUnreachable),
+                new(Office, ErrorCode.NoDeviceReachable),
             ]));
 
             Assert.AreEqual(
-                "Bedroom signale une panne. Aucun volet ne répond. Débranchez puis rebranchez le boîtier. "
-                + "Si rien ne change, vérifiez l'alimentation des volets.",
+                "Bedroom signale une panne. Aucun appareil ne répond. Débranchez puis rebranchez le boîtier. "
+                + "Si rien ne change, vérifiez l'alimentation des appareils.",
                 text);
         }
 
@@ -191,7 +191,7 @@ namespace Shutters.Tests.Application
         {
             return new ErrorMessageService(
                 new StubSettingsRepository(language),
-                new InMemoryShutterRepository([Bedroom, Office]),
+                new InMemoryDeviceRepository([Bedroom, Office]),
                 texts ?? new ErrorTexts());
         }
     }

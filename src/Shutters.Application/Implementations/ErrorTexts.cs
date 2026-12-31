@@ -46,27 +46,27 @@ namespace Shutters.Application.Implementations
         {
             switch (code)
             {
-                case ErrorCode.ShutterUnreachable:
+                case ErrorCode.DeviceUnreachable:
                     return name + " ne répond pas. Vérifiez son alimentation, puis réessayez.";
-                case ErrorCode.ShutterRefused:
+                case ErrorCode.DeviceRefused:
                     return name + " a refusé l'ordre.";
-                case ErrorCode.ShutterNotSupported:
+                case ErrorCode.DeviceNotSupported:
                     return name + " ne sait pas exécuter cet ordre.";
-                case ErrorCode.ShutterFault:
+                case ErrorCode.DeviceFault:
                     return name + " signale une panne.";
                 case ErrorCode.NetworkUnavailable:
-                    return "Le boîtier n'est pas connecté au réseau des volets.";
+                    return "Le boîtier n'est pas connecté au réseau Zigbee.";
                 case ErrorCode.ModuleUnreachable:
                     return "Le module Zigbee du boîtier ne répond pas. Redémarrez le boîtier.";
-                case ErrorCode.NoShutterReachable:
-                    return "Aucun volet ne répond. Débranchez puis rebranchez le boîtier. "
-                        + "Si rien ne change, vérifiez l'alimentation des volets.";
+                case ErrorCode.NoDeviceReachable:
+                    return "Aucun appareil ne répond. Débranchez puis rebranchez le boîtier. "
+                        + "Si rien ne change, vérifiez l'alimentation des appareils.";
                 case ErrorCode.PositionUnknown:
-                    return "La position de " + name + " est inconnue. Ouvrez ou fermez ce volet entièrement, puis réessayez.";
+                    return "La position de " + name + " est inconnue. Demandez 0 % ou 100 %, puis réessayez.";
                 case ErrorCode.NoFavoritePosition:
                     return name + " n'a pas de position favorite.";
-                case ErrorCode.ShutterNotFound:
-                    return "Ce volet n'est pas configuré.";
+                case ErrorCode.DeviceNotFound:
+                    return "Cet appareil n'est pas configuré.";
                 case ErrorCode.GroupNotFound:
                     return "Le groupe " + name + " n'existe pas.";
                 case ErrorCode.ScenarioNotFound:
@@ -82,27 +82,27 @@ namespace Shutters.Application.Implementations
         {
             switch (code)
             {
-                case ErrorCode.ShutterUnreachable:
+                case ErrorCode.DeviceUnreachable:
                     return name + " is not responding. Check its power, then try again.";
-                case ErrorCode.ShutterRefused:
+                case ErrorCode.DeviceRefused:
                     return name + " refused the order.";
-                case ErrorCode.ShutterNotSupported:
+                case ErrorCode.DeviceNotSupported:
                     return name + " cannot carry out this order.";
-                case ErrorCode.ShutterFault:
+                case ErrorCode.DeviceFault:
                     return name + " reports a fault.";
                 case ErrorCode.NetworkUnavailable:
-                    return "The box is not connected to the shutter network.";
+                    return "The box is not connected to the Zigbee network.";
                 case ErrorCode.ModuleUnreachable:
                     return "The Zigbee module of the box is not responding. Restart the box.";
-                case ErrorCode.NoShutterReachable:
-                    return "No shutter is responding. Unplug the box, then plug it back in. "
-                        + "If nothing changes, check the power of the shutters.";
+                case ErrorCode.NoDeviceReachable:
+                    return "No device is responding. Unplug the box, then plug it back in. "
+                        + "If nothing changes, check the power of the devices.";
                 case ErrorCode.PositionUnknown:
-                    return "The position of " + name + " is unknown. Fully open or close this shutter, then try again.";
+                    return "The position of " + name + " is unknown. Ask for 0% or 100%, then try again.";
                 case ErrorCode.NoFavoritePosition:
                     return name + " has no favorite position.";
-                case ErrorCode.ShutterNotFound:
-                    return "This shutter is not configured.";
+                case ErrorCode.DeviceNotFound:
+                    return "This device is not configured.";
                 case ErrorCode.GroupNotFound:
                     return "The group " + name + " does not exist.";
                 case ErrorCode.ScenarioNotFound:

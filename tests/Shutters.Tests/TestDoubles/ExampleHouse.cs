@@ -12,47 +12,49 @@ namespace Shutters.Tests.TestDoubles
     public class ExampleHouse
     {
         private readonly FakeClock _clock = new();
-        private readonly Shutter[] _shutters;
-        private readonly SimulatedShutterBus _simulator;
+        private readonly Device[] _devices;
+        private readonly SimulatedDeviceBus _simulator;
 
         public ExampleHouse()
         {
-            IShutterRepository shutters = new JsonShutterRepository(
-                new StubConfigurationSource(ExampleConfiguration.Shutters),
-                Display);
-            IShutterGroupRepository groups = new JsonShutterGroupRepository(
+            IDeviceRepository devices = new JsonDeviceRepository(
+                new StubConfigurationSource(ExampleConfiguration.Devices),
+                Display,
+                new RecordingErrorLog(),
+                TechnicalSettings.DefaultMaxDevices);
+            IDeviceGroupRepository groups = new JsonDeviceGroupRepository(
                 new StubConfigurationSource(ExampleConfiguration.Groups),
-                shutters,
+                devices,
                 Display);
             ScenarioRepository = new JsonScenarioRepository(
                 new StubConfigurationSource(ExampleConfiguration.Scenarios),
-                shutters,
+                devices,
                 groups,
                 Display);
-            _shutters = shutters.GetAll();
-            ShutterId[] ids = new ShutterId[_shutters.Length];
+            _devices = devices.GetAll();
+            DeviceId[] ids = new DeviceId[_devices.Length];
 
             for (int i = 0; i < ids.Length; i++)
             {
-                ids[i] = _shutters[i].Id;
+                ids[i] = _devices[i].Id;
             }
 
-            _simulator = new SimulatedShutterBus(
+            _simulator = new SimulatedDeviceBus(
                 _clock,
                 new SimulationOptions(ids, new Position(50), TimeSpan.FromSeconds(20)));
-            Bus = new SpyShutterBus(_simulator);
-            IShutterService shutterService = new ShutterService(shutters, Bus, _clock);
-            Groups = new ShutterGroupService(groups, shutterService);
-            Scenarios = new ScenarioService(ScenarioRepository, shutters, shutterService);
+            Bus = new SpyDeviceBus(_simulator);
+            IDeviceService deviceService = new DeviceService(devices, Bus, _clock);
+            Groups = new DeviceGroupService(groups, deviceService);
+            Scenarios = new ScenarioService(ScenarioRepository, devices, deviceService);
         }
 
         public RecordingStatusDisplay Display { get; } = new RecordingStatusDisplay();
 
-        public SpyShutterBus Bus { get; }
+        public SpyDeviceBus Bus { get; }
 
         public IScenarioRepository ScenarioRepository { get; }
 
-        public IShutterGroupService Groups { get; }
+        public IDeviceGroupService Groups { get; }
 
         public IScenarioService Scenarios { get; }
 
@@ -62,9 +64,9 @@ namespace Shutters.Tests.TestDoubles
             _clock.AdvanceSeconds(seconds);
             string positions = "";
 
-            foreach (Shutter shutter in _shutters)
+            foreach (Device device in _devices)
             {
-                positions += _simulator.ReadState(shutter.Id).Position.Percent.ToString() + " ";
+                positions += _simulator.ReadState(device.Id).Position.Percent.ToString() + " ";
             }
 
             return positions.Trim();
@@ -72,7 +74,7 @@ namespace Shutters.Tests.TestDoubles
 
         public void SetReachable(int index, bool isReachable)
         {
-            _simulator.SetReachable(_shutters[index].Id, isReachable);
+            _simulator.SetReachable(_devices[index].Id, isReachable);
         }
     }
 }

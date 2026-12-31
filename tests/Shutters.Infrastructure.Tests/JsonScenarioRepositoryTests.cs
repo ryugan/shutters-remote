@@ -47,7 +47,7 @@ namespace Shutters.Tests.Infrastructure
         /// through its group, is there once.
         /// </summary>
         [TestMethod]
-        public void ListOfTargets_MixesShuttersAndGroups()
+        public void ListOfTargets_MixesDevicesAndGroups()
         {
             Assert.AreEqual("Bedroom, Kitchen, ", LoadTargets("\"target\":[\"Bedroom\",\"Kitchen\"]"));
             Assert.AreEqual("Bedroom, Office, Kitchen, ", LoadTargets("\"target\":[\"Bedroom\",\"Upstairs\",\"Kitchen\"]"));
@@ -60,7 +60,7 @@ namespace Shutters.Tests.Infrastructure
         /// exception that removes nothing is not a mistake: the group may change later.
         /// </summary>
         [TestMethod]
-        public void Except_RemovesShutters()
+        public void Except_RemovesDevices()
         {
             Assert.AreEqual("Office, Kitchen, ", LoadTargets("\"target\":\"*\",\"except\":\"Bedroom\""));
             Assert.AreEqual("Kitchen, ", LoadTargets("\"target\":\"*\",\"except\":\"Upstairs\""));
@@ -104,8 +104,8 @@ namespace Shutters.Tests.Infrastructure
             AssertActionIsRefused("{\"target\":\"*\",\"except\":\"\",\"do\":\"open\"}", "exception inconnue «  »");
             AssertActionIsRefused("{\"target\":\"*\",\"except\":null,\"do\":\"open\"}", "exception inconnue «  »");
             AssertActionIsRefused("{\"target\":\"*\",\"except\":[],\"do\":\"open\"}", "la liste « except » est vide");
-            AssertActionIsRefused("{\"target\":\"*\",\"except\":\"*\",\"do\":\"open\"}", "l'exception ne laisse aucun volet");
-            AssertActionIsRefused("{\"target\":\"Bedroom\",\"except\":\"Upstairs\",\"do\":\"open\"}", "l'exception ne laisse aucun volet");
+            AssertActionIsRefused("{\"target\":\"*\",\"except\":\"*\",\"do\":\"open\"}", "l'exception ne laisse aucun appareil");
+            AssertActionIsRefused("{\"target\":\"Bedroom\",\"except\":\"Upstairs\",\"do\":\"open\"}", "l'exception ne laisse aucun appareil");
         }
 
         /// <summary>
@@ -260,9 +260,9 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual("", display.AllMessages);
             string names = "";
 
-            foreach (Shutter shutter in scenario!.Actions[0].Targets!)
+            foreach (Device device in scenario!.Actions[0].Targets!)
             {
-                names += shutter.Name + ", ";
+                names += device.Name + ", ";
             }
 
             return names;
@@ -297,6 +297,31 @@ namespace Shutters.Tests.Infrastructure
                 "action n° 2, " + reason);
         }
 
+        /// <summary>
+        /// A scenario that names an ignored shutter still moves the others, and an exception for such a
+        /// shutter changes nothing. An action with nobody left is refused.
+        /// </summary>
+        [TestMethod]
+        public void IgnoredDevice_IsSkippedAndTheScenarioIsKept()
+        {
+            RecordingStatusDisplay display = new();
+            Shutter office = new(new DeviceId(2), "Office");
+
+            Scenario[] scenarios = new JsonScenarioRepository(
+                new StubConfigurationSource("{\"schemaVersion\":1,\"scenarios\":["
+                    + "{\"name\":\"List\",\"actions\":[{\"target\":[\"Garage\",\"Office\"],\"do\":\"open\"}]},"
+                    + "{\"name\":\"Except\",\"actions\":[{\"target\":\"*\",\"except\":\"Garage\",\"do\":\"open\"}]},"
+                    + "{\"name\":\"Alone\",\"actions\":[{\"target\":\"Garage\",\"do\":\"open\"}]}]}"),
+                new LimitedDeviceRepository("Garage", office),
+                new StubDeviceGroupRepository(new DeviceGroup("Upstairs", [office])),
+                display).GetAll();
+
+            Assert.AreEqual(2, scenarios.Length);
+            Assert.AreEqual(1, scenarios[0].Actions[0].Targets!.Length);
+            Assert.AreEqual(1, scenarios[1].Actions[0].Targets!.Length);
+            Assert.AreEqual("Scénario n° 3 refusé : action n° 1, aucun appareil à piloter.\n", display.AllMessages);
+        }
+
         private static void AssertIsRefused(string entry, string reason)
         {
             RecordingStatusDisplay display = new();
@@ -318,16 +343,16 @@ namespace Shutters.Tests.Infrastructure
 
         private static IScenarioRepository LoadText(string? text, RecordingStatusDisplay display)
         {
-            Shutter bedroom = new(new ShutterId(1), "Bedroom");
-            Shutter office = new(new ShutterId(2), "Office", "", new Position(40));
-            IShutterRepository shutters = new InMemoryShutterRepository(
-                [bedroom, office, new(new ShutterId(3), "Kitchen")]);
-            ShutterGroup upstairs = new("Upstairs", [bedroom, office]);
+            Shutter bedroom = new(new DeviceId(1), "Bedroom");
+            Shutter office = new(new DeviceId(2), "Office", "", new Position(40));
+            IDeviceRepository devices = new InMemoryDeviceRepository(
+                [bedroom, office, new Shutter(new DeviceId(3), "Kitchen")]);
+            DeviceGroup upstairs = new("Upstairs", [bedroom, office]);
 
             return new JsonScenarioRepository(
                 new StubConfigurationSource(text),
-                shutters,
-                new StubShutterGroupRepository(upstairs),
+                devices,
+                new StubDeviceGroupRepository(upstairs),
                 display);
         }
     }

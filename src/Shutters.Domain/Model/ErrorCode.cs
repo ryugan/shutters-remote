@@ -4,16 +4,16 @@ namespace Shutters.Domain.Model
     public enum ErrorCode
     {
         Unexpected,
-        ShutterUnreachable,
-        ShutterRefused,
-        ShutterNotSupported,
-        ShutterFault,
+        DeviceUnreachable,
+        DeviceRefused,
+        DeviceNotSupported,
+        DeviceFault,
         NetworkUnavailable,
         ModuleUnreachable,
-        NoShutterReachable,
+        NoDeviceReachable,
         PositionUnknown,
         NoFavoritePosition,
-        ShutterNotFound,
+        DeviceNotFound,
         GroupNotFound,
         ScenarioNotFound,
     }

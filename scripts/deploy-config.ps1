@@ -1,10 +1,10 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-Checks shutters.json, groups.json, scenarios.json, schedules.json and settings.json in config/, and sends them to the device.
+Checks devices.json, groups.json, scenarios.json, schedules.json, settings.json and technical.json in config/, and sends them to the device.
 
 .DESCRIPTION
-Only shutters.json is required. Sending is not tested on hardware.
+Only devices.json is required. Sending is not tested on hardware.
 
 .EXAMPLE
 ./scripts/deploy-config.ps1 -ValidateOnly
@@ -28,7 +28,14 @@ $ErrorActionPreference = 'Stop'
 
 $SupportedSchemaVersion = 1
 $MaxNameBytes = 32
-$FileNames = 'shutters.json', 'groups.json', 'scenarios.json', 'schedules.json', 'settings.json'
+
+# As in TechnicalSettings, when technical.json does not say it: the box leaves out the next ones.
+$DefaultMaxDevices = 200
+
+$DeviceTypes = 'shutter', 'light'
+$FileNames = 'devices.json', 'groups.json', 'scenarios.json', 'schedules.json', 'settings.json', 'technical.json'
+$ChipSpeeds = 0, 125, 250
+$SendingModes = 'oneByOne', 'severalAtOnce', 'group'
 $MaxRandomMinutes = 120
 $MaxOffsetMinutes = 240
 $TimePattern = '\A([01][0-9]|2[0-3]):[0-5][0-9]\z'
@@ -76,6 +83,10 @@ function Get-EntryError([object] $Entry) {
         $errors += 'description invalide, texte attendu'
     }
 
+    if ($Entry.Contains('type') -and $DeviceTypes -cnotcontains $Entry['type']) {
+        $errors += "type inconnu « $($Entry['type']) », types possibles : $($DeviceTypes -join ', ')"
+    }
+
     if ($Entry.Contains('favoritePosition')) {
         $favorite = $Entry['favoritePosition']
         if (-not (Test-WholeNumber $favorite)) {
@@ -86,7 +97,7 @@ function Get-EntryError([object] $Entry) {
     return $errors
 }
 
-function Get-GroupError([object] $Group, [object[]] $Shutters) {
+function Get-GroupError([object] $Group, [object[]] $Devices) {
     if ($Group -isnot [System.Collections.IDictionary]) {
         return 'ce n''est pas un objet JSON'
     }
@@ -98,45 +109,45 @@ function Get-GroupError([object] $Group, [object[]] $Shutters) {
         if ($name -eq '*') {
             '« * » est réservé'
         }
-        elseif (@($Shutters | ForEach-Object { "$($_['name'])".Trim() }) -contains $name) {
-            'ce nom est déjà celui d''un volet'
+        elseif (@($Devices | ForEach-Object { "$($_['name'])".Trim() }) -contains $name) {
+            'ce nom est déjà celui d''un appareil'
         }
     }
 
-    if ($Group['shutters'] -isnot [array] -or $Group['shutters'].Count -eq 0) {
-        return 'la liste « shutters » est absente ou vide'
+    if ($Group['devices'] -isnot [array] -or $Group['devices'].Count -eq 0) {
+        return 'la liste « devices » est absente ou vide'
     }
 
-    $knownNames = @($Shutters | ForEach-Object { $_['name'] })
+    $knownNames = @($Devices | ForEach-Object { $_['name'] })
     $seenNames = @()
-    foreach ($name in $Group['shutters']) {
+    foreach ($name in $Group['devices']) {
         if ($name -isnot [string] -or $knownNames -cnotcontains $name) {
-            "volet inconnu « $name »"
+            "appareil inconnu « $name »"
         }
         elseif ($seenNames -ccontains $name) {
-            "volet cité deux fois « $name »"
+            "appareil cité deux fois « $name »"
         }
         $seenNames += $name
     }
 }
 
-# Names of the shutters that a name or a list of names stands for. Adds an error for each unknown name.
-function Resolve-ShutterName([object] $Names, [string] $Field, [string] $Unknown, [object[]] $Shutters, [object[]] $Groups, [System.Collections.Generic.List[string]] $Errors) {
+# Names of the devices that a name or a list of names stands for. Adds an error for each unknown name.
+function Resolve-DeviceName([object] $Names, [string] $Field, [string] $Unknown, [object[]] $Devices, [object[]] $Groups, [System.Collections.Generic.List[string]] $Errors) {
     if ($Names -is [array] -and $Names.Count -eq 0) {
         $Errors.Add("la liste « $Field » est vide")
     }
 
-    $shutterNames = @($Shutters | ForEach-Object { $_['name'] })
+    $deviceNames = @($Devices | ForEach-Object { $_['name'] })
     foreach ($name in @(, $Names | ForEach-Object { $_ })) {
         $group = $Groups | Where-Object { $name -is [string] -and $_['name'] -ceq $name } | Select-Object -First 1
         if ($name -is [string] -and $name -ceq '*') {
-            $shutterNames
+            $deviceNames
         }
-        elseif ($name -is [string] -and $shutterNames -ccontains $name) {
+        elseif ($name -is [string] -and $deviceNames -ccontains $name) {
             $name
         }
         elseif ($group) {
-            $group['shutters']
+            $group['devices']
         }
         else {
             $Errors.Add("$Unknown « $name »")
@@ -144,12 +155,12 @@ function Resolve-ShutterName([object] $Names, [string] $Field, [string] $Unknown
     }
 }
 
-function Get-ActionError([object] $Action, [object[]] $Shutters, [object[]] $Groups) {
+function Get-ActionError([object] $Action, [object[]] $Devices, [object[]] $Groups) {
     if ($Action -isnot [System.Collections.IDictionary]) {
         return 'ce n''est pas un objet JSON'
     }
 
-    # A misspelled "except" would move the shutter that had to stay still.
+    # A misspelled "except" would move the device that had to stay still.
     foreach ($field in $Action.Keys) {
         if (@('target', 'except', 'do', 'position', 'by') -cnotcontains $field) {
             "champ inconnu « $field »"
@@ -157,12 +168,12 @@ function Get-ActionError([object] $Action, [object[]] $Shutters, [object[]] $Gro
     }
 
     $nameErrors = [System.Collections.Generic.List[string]]::new()
-    $targetNames = @(Resolve-ShutterName $Action['target'] 'target' 'cible inconnue' $Shutters $Groups $nameErrors)
+    $targetNames = @(Resolve-DeviceName $Action['target'] 'target' 'cible inconnue' $Devices $Groups $nameErrors)
     if ($Action.Contains('except')) {
-        $exceptNames = @(Resolve-ShutterName $Action['except'] 'except' 'exception inconnue' $Shutters $Groups $nameErrors)
+        $exceptNames = @(Resolve-DeviceName $Action['except'] 'except' 'exception inconnue' $Devices $Groups $nameErrors)
         $targetNames = @($targetNames | Where-Object { $exceptNames -cnotcontains $_ })
         if ($nameErrors.Count -eq 0 -and $targetNames.Count -eq 0) {
-            $nameErrors.Add('l''exception ne laisse aucun volet')
+            $nameErrors.Add('l''exception ne laisse aucun appareil')
         }
     }
     $nameErrors
@@ -193,15 +204,15 @@ function Get-ActionError([object] $Action, [object[]] $Shutters, [object[]] $Gro
 
     # For "*", those without a favorite are skipped.
     if ($Action['do'] -ceq 'favorite' -and -not ($Action['target'] -is [string] -and $Action['target'] -ceq '*')) {
-        foreach ($shutter in $Shutters) {
-            if ($targetNames -ccontains $shutter['name'] -and -not $shutter.Contains('favoritePosition')) {
-                "« $($shutter['name']) » n'a pas de position favorite"
+        foreach ($device in $Devices) {
+            if ($targetNames -ccontains $device['name'] -and -not $device.Contains('favoritePosition')) {
+                "« $($device['name']) » n'a pas de position favorite"
             }
         }
     }
 }
 
-function Get-ScenarioError([object] $Scenario, [object[]] $Shutters, [object[]] $Groups) {
+function Get-ScenarioError([object] $Scenario, [object[]] $Devices, [object[]] $Groups) {
     if ($Scenario -isnot [System.Collections.IDictionary]) {
         return 'ce n''est pas un objet JSON'
     }
@@ -213,7 +224,7 @@ function Get-ScenarioError([object] $Scenario, [object[]] $Shutters, [object[]] 
     }
 
     for ($i = 0; $i -lt $Scenario['actions'].Count; $i++) {
-        foreach ($actionError in Get-ActionError $Scenario['actions'][$i] $Shutters $Groups) {
+        foreach ($actionError in Get-ActionError $Scenario['actions'][$i] $Devices $Groups) {
             "action n° $($i + 1), $actionError"
         }
     }
@@ -224,7 +235,7 @@ function Get-ScheduleError([object] $Schedule, [object[]] $Scenarios, [bool] $Ha
         return 'ce n''est pas un objet JSON'
     }
 
-    # A misspelled "enabled" or "days" would move the shutters at the wrong time.
+    # A misspelled "enabled" or "days" would move the devices at the wrong time.
     foreach ($field in $Schedule.Keys) {
         if (@('name', 'scenario', 'at', 'offset', 'notBefore', 'notAfter', 'days', 'random', 'when', 'enabled') -cnotcontains $field) {
             "champ inconnu « $field »"
@@ -365,11 +376,28 @@ function Read-List([string] $Name, [System.Collections.Generic.List[string]] $Er
 
 function Get-ConfigurationError {
     $fileErrors = [System.Collections.Generic.List[string]]::new()
-    $shutters = Read-List 'shutters' $fileErrors
+    $devices = Read-List 'devices' $fileErrors
     $groups = Read-List 'groups' $fileErrors
     $scenarios = Read-List 'scenarios' $fileErrors
     $schedules = Read-List 'schedules' $fileErrors
     $settings = Read-Configuration 'settings' $fileErrors
+    $technical = Read-Configuration 'technical' $fileErrors
+
+    if ($null -ne $technical -and $null -ne $technical['maxDevices'] -and $technical['maxDevices'] -cne '*' -and -not ((Test-WholeNumber $technical['maxDevices']) -and $technical['maxDevices'] -ge 1)) {
+        $fileErrors.Add('technical.json : réglage « maxDevices » invalide, nombre entier à partir de 1 ou « * » attendu')
+    }
+
+    if ($null -ne $technical -and $technical.Contains('debug') -and $technical['debug'] -isnot [bool]) {
+        $fileErrors.Add('technical.json : réglage « debug » invalide, true ou false attendu')
+    }
+
+    if ($null -ne $technical -and $technical.Contains('sendingMode') -and $SendingModes -cnotcontains $technical['sendingMode']) {
+        $fileErrors.Add("technical.json : réglage « sendingMode » invalide, $($SendingModes -join ', ') attendu")
+    }
+
+    if ($null -ne $technical -and $technical.Contains('virtualChipSpeed') -and $ChipSpeeds -notcontains $technical['virtualChipSpeed']) {
+        $fileErrors.Add("technical.json : réglage « virtualChipSpeed » invalide, valeurs possibles : $($ChipSpeeds -join ', ')")
+    }
 
     if ($null -ne $settings -and $settings.Contains('language') -and $Languages -cnotcontains $settings['language']) {
         $fileErrors.Add("settings.json : langue inconnue « $($settings['language']) », langues possibles : $($Languages -join ', ')")
@@ -393,24 +421,24 @@ function Get-ConfigurationError {
     }
 
     # Only objects can be looked up by name: the others are reported below.
-    $knownShutters = @($shutters | Where-Object { $_ -is [System.Collections.IDictionary] })
+    $knownDevices = @($devices | Where-Object { $_ -is [System.Collections.IDictionary] })
     $knownScenarios = @($scenarios | Where-Object { $_ -is [System.Collections.IDictionary] })
     $knownGroups = @($groups | Where-Object { $_ -is [System.Collections.IDictionary] })
 
-    for ($i = 0; $i -lt $shutters.Count; $i++) {
-        foreach ($entryError in Get-EntryError $shutters[$i]) {
-            "volet n° $($i + 1) : $entryError"
+    for ($i = 0; $i -lt $devices.Count; $i++) {
+        foreach ($entryError in Get-EntryError $devices[$i]) {
+            "appareil n° $($i + 1) : $entryError"
         }
     }
 
     for ($i = 0; $i -lt $groups.Count; $i++) {
-        foreach ($groupError in Get-GroupError $groups[$i] $knownShutters) {
+        foreach ($groupError in Get-GroupError $groups[$i] $knownDevices) {
             "groupe n° $($i + 1) : $groupError"
         }
     }
 
     for ($i = 0; $i -lt $scenarios.Count; $i++) {
-        foreach ($scenarioError in Get-ScenarioError $scenarios[$i] $knownShutters $knownGroups) {
+        foreach ($scenarioError in Get-ScenarioError $scenarios[$i] $knownDevices $knownGroups) {
             "scénario n° $($i + 1) : $scenarioError"
         }
     }
@@ -421,8 +449,8 @@ function Get-ConfigurationError {
         }
     }
 
-    Get-DuplicateError $shutters 'address' 'adresse' 'volets'
-    Get-DuplicateError $shutters 'name' 'nom' 'volets'
+    Get-DuplicateError $devices 'address' 'adresse' 'appareils'
+    Get-DuplicateError $devices 'name' 'nom' 'appareils'
     Get-DuplicateError $groups 'name' 'nom' 'groupes'
     Get-DuplicateError $scenarios 'name' 'nom' 'scénarios'
     Get-DuplicateError $schedules 'name' 'nom' 'programmations'
@@ -434,7 +462,7 @@ function Send-Configuration([string[]] $Names, [string] $SerialPort) {
         serialport = $SerialPort
         files      = @($Names | ForEach-Object { @{ DestinationFilePath = "I:\$_"; SourceFilePath = (Join-Path $directory $_) } })
     }
-    $deploymentPath = Join-Path ([System.IO.Path]::GetTempPath()) "shutters-deploy-$([guid]::NewGuid()).json"
+    $deploymentPath = Join-Path ([System.IO.Path]::GetTempPath()) "devices-deploy-$([guid]::NewGuid()).json"
 
     # The local tool manifest is only found from inside the repository.
     Push-Location (Join-Path $PSScriptRoot '..')
@@ -457,9 +485,9 @@ function Send-Configuration([string[]] $Names, [string] $SerialPort) {
     }
 }
 
-if (-not (Test-Path -LiteralPath (Join-Path $ConfigDirectory 'shutters.json') -PathType Leaf)) {
-    Write-Host "Fichier introuvable : $(Join-Path $ConfigDirectory 'shutters.json')" -ForegroundColor Red
-    Write-Host 'Copiez config/shutters.example.json vers config/shutters.json, puis remplacez les volets par les vôtres.'
+if (-not (Test-Path -LiteralPath (Join-Path $ConfigDirectory 'devices.json') -PathType Leaf)) {
+    Write-Host "Fichier introuvable : $(Join-Path $ConfigDirectory 'devices.json')" -ForegroundColor Red
+    Write-Host 'Copiez config/devices.example.json vers config/devices.json, puis remplacez les volets par les vôtres.'
     exit 1
 }
 
@@ -474,6 +502,19 @@ if ($configurationErrors.Count -gt 0) {
 }
 
 Write-Host 'Configuration valide.' -ForegroundColor Green
+
+$allDevices = Read-List 'devices' ([System.Collections.Generic.List[string]]::new())
+$technical = Read-Configuration 'technical' ([System.Collections.Generic.List[string]]::new())
+$maxDevices = $null -eq $technical ? $DefaultMaxDevices : $technical['maxDevices'] ?? $DefaultMaxDevices
+if ($maxDevices -eq '*') {
+    $maxDevices = [int]::MaxValue
+}
+
+$ignoredDevices = @($allDevices | Select-Object -Skip $maxDevices)
+if ($ignoredDevices.Count -gt 0) {
+    $names = ($ignoredDevices | ForEach-Object { "« $($_['name']) »" }) -join ', '
+    Write-Host "Attention, $maxDevices appareils au maximum. Le boîtier ignorera : $names." -ForegroundColor Yellow
+}
 
 $presentNames = @()
 foreach ($fileName in $FileNames) {

@@ -2,7 +2,7 @@ namespace Shutters.Application.Dto
 {
     public sealed class GroupCommandResultDto
     {
-        public GroupCommandResultDto(int requestedCount, ShutterFailureDto[] failures)
+        public GroupCommandResultDto(int requestedCount, DeviceFailureDto[] failures)
         {
             RequestedCount = requestedCount;
             Failures = failures;
@@ -10,7 +10,7 @@ namespace Shutters.Application.Dto
 
         public int RequestedCount { get; }
 
-        public ShutterFailureDto[] Failures { get; }
+        public DeviceFailureDto[] Failures { get; }
 
         public bool IsComplete => Failures.Length == 0;
     }

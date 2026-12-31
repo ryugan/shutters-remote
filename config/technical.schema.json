@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Réglages techniques, facultatifs",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "maxDevices": {
+      "description": "Nombre d'appareils acceptés : les suivants de devices.json sont ignorés. Rien : 200, le maximum testé, sur la puce simulée seulement. « * » : sans limite.",
+      "anyOf": [{ "type": "integer", "minimum": 1 }, { "enum": ["*", null] }],
+      "default": 200
+    },
+    "debug": {
+      "description": "Mode debug : traces détaillées et relevé de la mémoire, du disque et du processeur. Non par défaut.",
+      "type": "boolean",
+      "default": false
+    },
+    "sendingMode": {
+      "description": "Envoi d'un ordre à plusieurs appareils. oneByOne, par défaut : chaque ordre attend la réponse du précédent. severalAtOnce : 4 ordres en même temps. group : un seul message pour tous les appareils ou un groupe de groups.json ; chaque appareil garde alors dans sa mémoire les groupes dont il est membre. Aucun n'est testé sur le matériel.",
+      "enum": ["oneByOne", "severalAtOnce", "group"],
+      "default": "oneByOne"
+    },
+    "virtualChipSpeed": {
+      "description": "Puce simulée seulement : millions d'instructions par seconde. 0 : la vitesse du PC, par défaut. Le vrai boîtier l'ignore.",
+      "enum": [0, 125, 250],
+      "default": 0
+    }
+  }
+}

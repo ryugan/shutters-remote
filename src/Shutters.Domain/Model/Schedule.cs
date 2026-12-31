@@ -114,6 +114,11 @@ namespace Shutters.Domain.Model
         /// </summary>
         private TimeSpan GetShift(DateTime day)
         {
+            if (_randomShift == TimeSpan.Zero)
+            {
+                return TimeSpan.Zero;
+            }
+
             // FNV-1a, a well-known hash: the hash codes of nanoFramework may change with its version.
             uint hash = 2166136261;
 

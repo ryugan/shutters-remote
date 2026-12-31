@@ -38,7 +38,7 @@ namespace Shutters.Infrastructure
 
             if (root == null)
             {
-                _display.ShowMessage("Réglages illisibles, anglais et Europe/Paris utilisés : " + error + ".");
+                _display.ShowMessage(LogLevel.Warning, nameof(JsonSettingsRepository), ConfigurationText.DescribeDefaults("settings.json", "en, Europe/Paris, sans position", error!));
                 return new Settings(Language.English, HouseTimeZone.Paris);
             }
 
@@ -60,7 +60,8 @@ namespace Shutters.Infrastructure
                     return Language.English;
                 default:
                     _display.ShowMessage(
-                        "Langue inconnue « " + root["language"] + " », anglais utilisé. Langues possibles : fr, en.");
+                        LogLevel.Warning, nameof(JsonSettingsRepository),
+                        ConfigurationText.DescribeDefault("language (« " + root["language"] + " »)", "en", "fr ou en"));
                     return Language.English;
             }
         }
@@ -82,7 +83,8 @@ namespace Shutters.Infrastructure
 
             // The values are private: they are not shown.
             _display.ShowMessage(
-                "Position « location » invalide, ignorée : latitude de -90 à 90 et longitude de -180 à 180 attendues.");
+                LogLevel.Warning, nameof(JsonSettingsRepository),
+                ConfigurationText.DescribeDefault("location", "sans position", "latitude de -90 à 90 et longitude de -180 à 180"));
             return null;
         }
 
@@ -98,8 +100,8 @@ namespace Shutters.Infrastructure
             if (zone == null)
             {
                 _display.ShowMessage(
-                    "Fuseau inconnu « " + root["timeZone"]
-                    + " », Europe/Paris utilisé. Fuseaux possibles : Europe/Paris, Europe/London, UTC.");
+                    LogLevel.Warning, nameof(JsonSettingsRepository),
+                    ConfigurationText.DescribeDefault("timeZone (« " + root["timeZone"] + " »)", "Europe/Paris", "Europe/Paris, Europe/London ou UTC"));
             }
 
             return zone ?? HouseTimeZone.Paris;

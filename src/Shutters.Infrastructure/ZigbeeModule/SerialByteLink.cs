@@ -5,27 +5,34 @@ using System.Threading;
 namespace Shutters.Infrastructure.ZigbeeModule
 {
     /// <summary>
-    /// The serial port of the Zigbee module, opened at the first call and again after a failure. Not tested on
-    /// hardware.
+    /// The serial port of the Zigbee module, opened on its pins at the first call and again after a failure. Not
+    /// tested on hardware.
     /// </summary>
     public sealed class SerialByteLink : IByteLink
     {
-        // 115 bytes at most arrive meanwhile at 115200 baud, and the port keeps 256.
         private const int EmptyDelay = 10;
 
+        // The port keeps 256 bytes by default, 22 ms at 115200 baud, while a busy box can make this thread wait 150 ms.
+        // Enough here for 350 ms without reading at 115,200 bauds, whatever the number of devices.
+        private const int ReceptionBufferSize = 4096;
+
         private readonly SerialPort _port;
+        private readonly SerialLinkOptions _options;
+        private readonly ISerialPins _pins;
 
         // One thread must not close the port while the other uses it.
         private readonly object _lock = new();
 
-        public SerialByteLink(SerialLinkOptions options)
+        public SerialByteLink(SerialLinkOptions options, ISerialPins pins)
         {
             if (options == null)
             {
                 throw new ArgumentNullException(nameof(options));
             }
 
-            _port = new SerialPort(options.PortName, options.BaudRate);
+            _options = options;
+            _pins = pins ?? throw new ArgumentNullException(nameof(pins));
+            _port = new SerialPort(options.PortName, options.BaudRate) { ReadBufferSize = ReceptionBufferSize };
         }
 
         public void Write(byte[] data)
@@ -84,6 +91,8 @@ namespace Shutters.Infrastructure.ZigbeeModule
         {
             if (!_port.IsOpen)
             {
+                // By default, nanoFramework puts both directions on pin 0 without a word.
+                _pins.Assign(_options);
                 _port.Open();
             }
         }

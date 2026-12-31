@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Text;
 using Shutters.Domain;
+using Shutters.Domain.Model;
 
 namespace Shutters.Infrastructure
 {
@@ -46,27 +47,29 @@ namespace Shutters.Infrastructure
                 DeleteIfOversized(_previousPath);
                 DeleteIfOversized(_path);
                 _startNumber = FindLastStartNumber(Read()) + 1;
-                Write("DÉMARRAGE " + version);
+                Write(LogLevel.Information, nameof(FileErrorLog), "DÉMARRAGE " + version);
             }
         }
 
-        public void RecordStop(string reason)
+        public void RecordStop(LogLevel level, string reason)
         {
             lock (_lock)
             {
-                Write("ARRÊT " + reason);
+                Write(level, nameof(FileErrorLog), "ARRÊT " + reason);
             }
         }
 
-        public void Record(string origin, Exception error)
+        public void Record(string source, Exception error)
         {
-            string text = ToOneLine(origin + " : " + error.GetType().FullName + " : " + error.Message + " " + error.StackTrace);
+            string text = ToOneLine(error.GetType().FullName + " : " + error.Message + " " + error.StackTrace);
+
+            string key = source + " " + text;
 
             lock (_lock)
             {
                 int index = 0;
 
-                while (index < _errorCount && _errors[index] != text)
+                while (index < _errorCount && _errors[index] != key)
                 {
                     index++;
                 }
@@ -76,7 +79,10 @@ namespace Shutters.Infrastructure
                     if (!_isLimitReported)
                     {
                         _isLimitReported = true;
-                        Write("Trop d'erreurs différentes : les suivantes ne sont plus notées jusqu'au prochain démarrage.");
+                        Write(
+                            LogLevel.Warning,
+                            nameof(FileErrorLog),
+                            "Trop d'erreurs différentes : les suivantes ne sont plus notées jusqu'au prochain démarrage.");
                     }
 
                     return;
@@ -84,7 +90,7 @@ namespace Shutters.Infrastructure
 
                 if (index == _errorCount)
                 {
-                    _errors[index] = text;
+                    _errors[index] = key;
                     _errorCount++;
                 }
 
@@ -92,11 +98,11 @@ namespace Shutters.Infrastructure
 
                 if (_counts[index] == 1)
                 {
-                    Write("ERREUR " + text);
+                    Write(LogLevel.Error, source, text);
                 }
                 else if (IsPowerOfTen(_counts[index]))
                 {
-                    Write("ERREUR répétée " + _counts[index].ToString() + " fois : " + text);
+                    Write(LogLevel.Error, source, "Répétée " + _counts[index].ToString() + " fois : " + text);
                 }
             }
         }
@@ -242,14 +248,15 @@ namespace Shutters.Infrastructure
             }
         }
 
-        private void Write(string text)
+        private void Write(LogLevel level, string source, string text)
         {
-            _display.ShowMessage(text);
+            _display.ShowMessage(level, source, text);
 
             try
             {
-                long seconds = (_clock.Uptime - _startTime).Ticks / TimeSpan.TicksPerSecond;
-                string line = "#" + _startNumber.ToString() + " +" + seconds.ToString() + "s " + text + "\n";
+                // The number of the start comes first, because the elapsed time begins again at each one.
+                string line = "#" + _startNumber.ToString() + " "
+                    + TraceLine.Format(_clock.Uptime - _startTime, _clock.UtcNow, level, source, text) + "\n";
 
                 if (IsLastLineCut())
                 {
@@ -268,11 +275,11 @@ namespace Shutters.Infrastructure
             }
             catch (Exception error)
             {
-                // A full or broken storage must not stop the shutters.
+                // A full or broken storage must not stop the devices.
                 if (!_isFailureReported)
                 {
                     _isFailureReported = true;
-                    _display.ShowMessage("Journal des erreurs inutilisable : " + error.Message);
+                    _display.ShowMessage(LogLevel.Error, nameof(FileErrorLog), "Journal des erreurs inutilisable : " + error.Message);
                 }
             }
         }

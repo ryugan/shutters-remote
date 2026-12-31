@@ -12,21 +12,21 @@ namespace Shutters.Infrastructure
         {
             switch (code)
             {
-                case ErrorCode.ShutterUnreachable:
+                case ErrorCode.DeviceUnreachable:
                     return "ENDPOINT_UNREACHABLE";
                 case ErrorCode.NetworkUnavailable:
                 case ErrorCode.ModuleUnreachable:
-                case ErrorCode.NoShutterReachable:
+                case ErrorCode.NoDeviceReachable:
                     return "BRIDGE_UNREACHABLE";
-                case ErrorCode.ShutterFault:
+                case ErrorCode.DeviceFault:
                     return "HARDWARE_MALFUNCTION";
-                case ErrorCode.ShutterNotSupported:
+                case ErrorCode.DeviceNotSupported:
                     return "INVALID_DIRECTIVE";
                 case ErrorCode.NoFavoritePosition:
                     return "INVALID_VALUE";
                 case ErrorCode.PositionUnknown:
                     return "NOT_CALIBRATED";
-                case ErrorCode.ShutterNotFound:
+                case ErrorCode.DeviceNotFound:
                 case ErrorCode.GroupNotFound:
                 case ErrorCode.ScenarioNotFound:
                     return "NO_SUCH_ENDPOINT";

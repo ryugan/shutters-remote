@@ -13,7 +13,7 @@ Project("{11A8DD76-328B-46DF-9F39-F559912D0360}") = "Shutters.Infrastructure", "
 EndProject
 Project("{11A8DD76-328B-46DF-9F39-F559912D0360}") = "Shutters.Application", "src\Shutters.Application\Shutters.Application.nfproj", "{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A05}"
 EndProject
-Project("{11A8DD76-328B-46DF-9F39-F559912D0360}") = "Shutters.Device", "src\Shutters.Device\Shutters.Device.nfproj", "{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A06}"
+Project("{11A8DD76-328B-46DF-9F39-F559912D0360}") = "Shutters.Box", "src\Shutters.Box\Shutters.Box.nfproj", "{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A06}"
 EndProject
 Project("{11A8DD76-328B-46DF-9F39-F559912D0360}") = "Shutters.Infrastructure.Tests", "tests\Shutters.Infrastructure.Tests\Shutters.Infrastructure.Tests.nfproj", "{6D0B1F0C-52B7-4C1C-9C39-0A6E3D5B1A07}"
 EndProject

@@ -9,8 +9,6 @@ namespace Shutters.Application.Implementations
     /// <summary>Runs the scenarios of the schedules when they leave, in its own thread.</summary>
     public sealed class ScheduleWatch : IDisposable
     {
-        private const string Origin = "Programmations";
-
         private readonly IScheduleService _schedules;
         private readonly IScenarioService _scenarios;
         private readonly IErrorMessageService _messages;
@@ -59,7 +57,7 @@ namespace Shutters.Application.Implementations
                     if (!isWaitingForTime && !_schedules.IsTimeKnown)
                     {
                         isWaitingForTime = true;
-                        _display.ShowMessage("Heure inconnue : aucune programmation ne partira avant de la recevoir.");
+                        _display.ShowMessage(LogLevel.Warning, nameof(ScheduleWatch), "Heure inconnue : aucune programmation ne partira avant de la recevoir.");
                     }
 
                     Schedule[] due = _schedules.TakeDue();
@@ -75,13 +73,13 @@ namespace Shutters.Application.Implementations
                     if (_schedules.IsTimeKnown && (due.Length > 0 || situation != shownSituation))
                     {
                         shownSituation = situation;
-                        _display.ShowMessage(DescribeNext());
+                        _display.ShowMessage(LogLevel.Information, nameof(ScheduleWatch), DescribeNext());
                     }
                 }
                 catch (Exception error)
                 {
                     // Without this thread, no schedule would ever leave again.
-                    _errors.Record(Origin, error);
+                    _errors.Record(nameof(ScheduleWatch), error);
                 }
 
                 _stop.WaitOne(_options.Period, false);
@@ -108,17 +106,17 @@ namespace Shutters.Application.Implementations
         {
             try
             {
-                _display.ShowMessage("Programmation « " + schedule.Name + " » : « " + schedule.ScenarioName + " ».");
+                _display.ShowMessage(LogLevel.Information, nameof(ScheduleWatch), "Programmation « " + schedule.Name + " » : « " + schedule.ScenarioName + " ».");
                 string message = _messages.DescribeResult(_scenarios.Run(schedule.ScenarioName));
 
                 if (message.Length > 0)
                 {
-                    _display.ShowMessage(message);
+                    _display.ShowMessage(LogLevel.Warning, nameof(ScheduleWatch), message);
                 }
             }
             catch (Exception error)
             {
-                _errors.Record(Origin, error);
+                _errors.Record(nameof(ScheduleWatch), error);
             }
         }
     }

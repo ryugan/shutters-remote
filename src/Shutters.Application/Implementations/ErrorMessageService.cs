@@ -9,26 +9,26 @@ namespace Shutters.Application.Implementations
     public class ErrorMessageService : IErrorMessageService
     {
         private readonly ISettingsRepository _settings;
-        private readonly IShutterRepository _shutters;
+        private readonly IDeviceRepository _devices;
         private readonly IErrorTexts _texts;
 
-        public ErrorMessageService(ISettingsRepository settings, IShutterRepository shutters, IErrorTexts texts)
+        public ErrorMessageService(ISettingsRepository settings, IDeviceRepository devices, IErrorTexts texts)
         {
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
-            _shutters = shutters ?? throw new ArgumentNullException(nameof(shutters));
+            _devices = devices ?? throw new ArgumentNullException(nameof(devices));
             _texts = texts ?? throw new ArgumentNullException(nameof(texts));
         }
 
         public string Describe(Exception error)
         {
-            if (error is ShutterCommandException commandError)
+            if (error is DeviceCommandException commandError)
             {
                 // The bus only knows addresses.
-                Shutter? shutter = _shutters.FindById(commandError.ShutterId);
-                return GetText(commandError.Code, shutter == null ? commandError.Subject : shutter.Name);
+                Device? device = _devices.FindById(commandError.DeviceId);
+                return GetText(commandError.Code, device == null ? commandError.Subject : device.Name);
             }
 
-            return error is ShutterErrorException expected
+            return error is DeviceErrorException expected
                 ? GetText(expected.Code, expected.Subject)
                 : GetText(ErrorCode.Unexpected, "");
         }
@@ -37,14 +37,14 @@ namespace Shutters.Application.Implementations
         {
             string[] sentences = new string[result.Failures.Length];
             string text = "";
-            bool isNoShutterReachable = Contains(result.Failures, ErrorCode.NoShutterReachable);
+            bool isNoDeviceReachable = Contains(result.Failures, ErrorCode.NoDeviceReachable);
 
             for (int i = 0; i < sentences.Length; i++)
             {
-                sentences[i] = GetText(result.Failures[i].Code, result.Failures[i].Shutter.Name);
+                sentences[i] = GetText(result.Failures[i].Code, result.Failures[i].Device.Name);
 
-                // A cause common to several shutters is said once. When none can be reached, naming each one adds nothing.
-                bool isCovered = isNoShutterReachable && result.Failures[i].Code == ErrorCode.ShutterUnreachable;
+                // A cause common to several devices is said once. When none can be reached, naming each one adds nothing.
+                bool isCovered = isNoDeviceReachable && result.Failures[i].Code == ErrorCode.DeviceUnreachable;
 
                 if (!isCovered && !IsAlreadySaid(sentences, i))
                 {
@@ -62,9 +62,9 @@ namespace Shutters.Application.Implementations
                 ?? "";
         }
 
-        private static bool Contains(ShutterFailureDto[] failures, ErrorCode code)
+        private static bool Contains(DeviceFailureDto[] failures, ErrorCode code)
         {
-            foreach (ShutterFailureDto failure in failures)
+            foreach (DeviceFailureDto failure in failures)
             {
                 if (failure.Code == code)
                 {

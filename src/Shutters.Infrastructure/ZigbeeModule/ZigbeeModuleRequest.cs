@@ -2,22 +2,22 @@ using Shutters.Domain.Model;
 
 namespace Shutters.Infrastructure.ZigbeeModule
 {
-    /// <summary>The request in progress, and its answer once received.</summary>
+    /// <summary>A request in progress, and its answer once received.</summary>
     internal sealed class ZigbeeModuleRequest
     {
-        public ZigbeeModuleRequest(int number, string replyType, ShutterId? shutterId)
+        public ZigbeeModuleRequest(int number, string replyType, DeviceId? deviceId)
         {
             Number = number;
             ReplyType = replyType;
-            ShutterId = shutterId;
+            DeviceId = deviceId;
         }
 
         public int Number { get; }
 
         public string ReplyType { get; }
 
-        /// <summary>Null for a request that concerns no shutter.</summary>
-        public ShutterId? ShutterId { get; }
+        /// <summary>Null for a request whose answer comes from no device: the module itself, or a group.</summary>
+        public DeviceId? DeviceId { get; }
 
         public bool HasReply { get; set; }
 

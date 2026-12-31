@@ -34,7 +34,7 @@ namespace Shutters.Tests.Infrastructure
         public void DamagedFile_MeansTheDefaults()
         {
             const string Message =
-                "État des programmations illisible : elles sont actives et la maison est considérée occupée.\n";
+                "Attention : l'état des programmations était illisible, passage sur l'état par défaut (programmations actives, maison occupée) pour la continuité de service.\n";
 
             AssertDefault("", Message);
             AssertDefault("{\"schemaVersion\":1,\"isSusp", Message);

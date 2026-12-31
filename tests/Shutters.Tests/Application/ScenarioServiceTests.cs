@@ -15,16 +15,16 @@ namespace Shutters.Tests.Application
     [TestClass]
     public class ScenarioServiceTests
     {
-        private static readonly ShutterId Bedroom = new(1);
-        private static readonly ShutterId LivingRoom = new(2);
-        private static readonly ShutterId Kitchen = new(3);
+        private static readonly DeviceId Bedroom = new(1);
+        private static readonly DeviceId LivingRoom = new(2);
+        private static readonly DeviceId Kitchen = new(3);
 
         /// <summary>An action without a target, written "*" in the file, closes every shutter of the house.</summary>
         [TestMethod]
-        public void Run_WithoutTarget_ActsOnEveryShutter()
+        public void Run_WithoutTarget_ActsOnEveryDevice()
         {
             FakeClock clock = new();
-            SimulatedShutterBus bus = CreateBus(clock);
+            SimulatedDeviceBus bus = CreateBus(clock);
 
             GroupCommandResultDto result = Run(bus, new ScenarioAction(ScenarioActionType.Close));
             clock.AdvanceSeconds(20);
@@ -39,10 +39,10 @@ namespace Shutters.Tests.Application
         /// goes straight to 30 %.
         /// </summary>
         [TestMethod]
-        public void Run_LastActionOfAShutterWins()
+        public void Run_LastActionOfADeviceWins()
         {
             FakeClock clock = new();
-            SimulatedShutterBus bus = CreateBus(clock);
+            SimulatedDeviceBus bus = CreateBus(clock);
             StateChangeRecorder recorder = new(bus);
 
             GroupCommandResultDto result = Run(
@@ -61,7 +61,7 @@ namespace Shutters.Tests.Application
         public void Run_RaiseAndLower_MoveFromTheCurrentPosition()
         {
             FakeClock clock = new();
-            SimulatedShutterBus bus = CreateBus(clock);
+            SimulatedDeviceBus bus = CreateBus(clock);
 
             GroupCommandResultDto result = Run(
                 bus,
@@ -78,10 +78,10 @@ namespace Shutters.Tests.Application
         /// An action that targets the kitchen moves the kitchen only, and counts one shutter in the result.
         /// </summary>
         [TestMethod]
-        public void Run_ForOneShutter_LeavesTheOthersAlone()
+        public void Run_ForOneDevice_LeavesTheOthersAlone()
         {
             FakeClock clock = new();
-            SimulatedShutterBus bus = CreateBus(clock);
+            SimulatedDeviceBus bus = CreateBus(clock);
 
             GroupCommandResultDto result = Run(bus, new ScenarioAction(ScenarioActionType.Close, Only(Kitchen)));
             clock.AdvanceSeconds(20);
@@ -95,10 +95,10 @@ namespace Shutters.Tests.Application
         /// result does not count them.
         /// </summary>
         [TestMethod]
-        public void Run_FavoriteOfEveryShutter_SkipsThoseWithoutOne()
+        public void Run_FavoriteOfEveryDevice_SkipsThoseWithoutOne()
         {
             FakeClock clock = new();
-            SimulatedShutterBus bus = CreateBus(clock);
+            SimulatedDeviceBus bus = CreateBus(clock);
 
             GroupCommandResultDto result = Run(bus, new ScenarioAction(ScenarioActionType.GoToFavorite));
             clock.AdvanceSeconds(20);
@@ -111,10 +111,10 @@ namespace Shutters.Tests.Application
         /// A shutter out of reach does not stop the scenario: the others open, and the result names the missing one.
         /// </summary>
         [TestMethod]
-        public void Run_ReportsTheUnreachableShutterAndMovesTheOthers()
+        public void Run_ReportsTheUnreachableDeviceAndMovesTheOthers()
         {
             FakeClock clock = new();
-            SimulatedShutterBus bus = CreateBus(clock);
+            SimulatedDeviceBus bus = CreateBus(clock);
             bus.SetReachable(LivingRoom, false);
 
             GroupCommandResultDto result = Run(bus, new ScenarioAction(ScenarioActionType.Open));
@@ -122,7 +122,7 @@ namespace Shutters.Tests.Application
             bus.SetReachable(LivingRoom, true);
 
             Assert.AreEqual(1, result.Failures.Length);
-            Assert.AreEqual("Living room", result.Failures[0].Shutter.Name);
+            Assert.AreEqual("Living room", result.Failures[0].Device.Name);
             AssertPositions(bus, 100, 50, 100);
         }
 
@@ -139,38 +139,38 @@ namespace Shutters.Tests.Application
             Assert.ThrowsException(typeof(ScenarioNotFoundException), () => service.Run(null!));
         }
 
-        private static Shutter[] Only(ShutterId id)
+        private static Device[] Only(DeviceId id)
         {
-            return [new(id, "Target")];
+            return [new Shutter(id, "Target")];
         }
 
-        private static GroupCommandResultDto Run(IShutterBus bus, params ScenarioAction[] actions)
+        private static GroupCommandResultDto Run(IDeviceBus bus, params ScenarioAction[] actions)
         {
             return CreateService(bus, actions).Run("Test");
         }
 
-        private static IScenarioService CreateService(IShutterBus bus, ScenarioAction[] actions)
+        private static IScenarioService CreateService(IDeviceBus bus, ScenarioAction[] actions)
         {
-            IShutterRepository shutters = new InMemoryShutterRepository(
+            IDeviceRepository devices = new InMemoryDeviceRepository(
             [
-                new(Bedroom, "Bedroom"),
-                new(LivingRoom, "Living room", "", new Position(40)),
-                new(Kitchen, "Kitchen"),
+                new Shutter(Bedroom, "Bedroom"),
+                new Shutter(LivingRoom, "Living room", "", new Position(40)),
+                new Shutter(Kitchen, "Kitchen"),
             ]);
 
             return new ScenarioService(
                 new StubScenarioRepository(new Scenario("Test", actions)),
-                shutters,
-                new ShutterService(shutters, bus, new FakeClock()));
+                devices,
+                new DeviceService(devices, bus, new FakeClock()));
         }
 
-        private static SimulatedShutterBus CreateBus(FakeClock clock)
+        private static SimulatedDeviceBus CreateBus(FakeClock clock)
         {
-            ShutterId[] ids = [Bedroom, LivingRoom, Kitchen];
-            return new SimulatedShutterBus(clock, new SimulationOptions(ids, new Position(50), TimeSpan.FromSeconds(20)));
+            DeviceId[] ids = [Bedroom, LivingRoom, Kitchen];
+            return new SimulatedDeviceBus(clock, new SimulationOptions(ids, new Position(50), TimeSpan.FromSeconds(20)));
         }
 
-        private static void AssertPositions(SimulatedShutterBus bus, int bedroom, int livingRoom, int kitchen)
+        private static void AssertPositions(SimulatedDeviceBus bus, int bedroom, int livingRoom, int kitchen)
         {
             Assert.AreEqual(bedroom, bus.ReadState(Bedroom).Position.Percent);
             Assert.AreEqual(livingRoom, bus.ReadState(LivingRoom).Position.Percent);

@@ -1,23 +1,24 @@
 # Configuration
 
-What the box needs to know about your house. No `.cs` file changes when you add or rename a shutter.
+What the box needs to know about your house. No `.cs` file changes when you add or rename a device.
 
-Each subject has its own file, with an example and a schema that guides the editor. Your files are ignored by Git, and only `shutters.json` is required.
+Each subject has its own file, with an example and a schema that guides the editor. Your files are ignored by Git, and only `devices.json` is required.
 
 | Your file | Example to copy | Content |
 |---|---|---|
-| [`shutters.json`](#shutters) | `shutters.example.json` | Address and name of each shutter |
-| [`groups.json`](#groups) | `groups.example.json` | Groups of shutters, such as a floor |
+| [`devices.json`](#devices) | `devices.example.json` | Address, name and type of each device |
+| [`groups.json`](#groups) | `groups.example.json` | Groups of devices, such as a floor |
 | [`scenarios.json`](#scenarios) | `scenarios.example.json` | Orders sent together |
 | [`schedules.json`](#schedules) | `schedules.example.json` | Scenarios run at a fixed time or with the sun |
 | [`settings.json`](#settings) | `settings.example.json` | Language, time zone and position of the house |
+| [`technical.json`](#technical-settings) | `technical.example.json` | How many devices the box accepts, debug mode, ways to send orders, and speed of the emulated chip |
 
 ## Steps
 
 Requires PowerShell 7 and the .NET SDK. Sending is not tested on hardware. Run the commands from the root of the repository.
 
 1. Copy the examples and remove `.example` from their names.
-2. Replace the shutters with yours, then adapt the groups, the scenarios and the schedules.
+2. Replace the devices with yours, then adapt the groups, the scenarios and the schedules.
 3. Check the files: `./scripts/deploy-config.ps1 -ValidateOnly`
 4. Send them: `./scripts/deploy-config.ps1 -Port COM5`
 5. Restart the device: the files are only read at startup.
@@ -26,31 +27,61 @@ The script refuses everything if one entry is wrong, and spots a misspelled fiel
 
 A name is at most 32 bytes long, and an accent counts for 2.
 
-## Shutters
+### When a value makes no sense
+
+A box that stops because of a typo leaves the house without its shutters. So a mistake that is not serious never stops the service: **the box goes on with the default value, and leaves a warning** that names the setting and the value used.
+
+```text
+Attention : le paramétrage de language (« de ») était inconnu, passage sur la valeur par défaut « en » pour la continuité de service. Attendu : fr ou en.
+```
+
+The warning is not only for the person who wrote the file: it can reveal a bad technical choice, or something to fix in the program.
+
+- This covers `settings.json`, `technical.json` and the saved state of the schedules. A missing optional field is not a mistake: its default applies without a warning.
+- What could move the wrong shutter is never guessed. A device, a group, a scenario or a schedule with an error is refused and reported, and the others still work.
+
+## Devices
 
 ```json
-"shutters": [
+"devices": [
   { "address": "0x00124B0000000001", "name": "Bedroom" },
-  { "address": "0x00124B0000000003", "name": "Living room", "favoritePosition": 30 }
+  { "address": "0x00124B0000000003", "name": "Living room", "favoritePosition": 30 },
+  { "address": "0x00124B0000000004", "name": "Lamp", "type": "light" }
 ]
 ```
 
 | Field | Meaning |
 |---|---|
-| `address` | Zigbee address: `0x` and 16 hexadecimal digits. Unique |
-| `name` | Name of the shutter. Unique |
+| `address` | Zigbee address: `0x` and 16 hexadecimal digits. Unique. The box can [list them](../docs/TROUBLESHOOTING.md#finding-the-devices-of-the-network) |
+| `name` | Name of the device. Unique |
+| `type` | Optional: `shutter` (default) or `light`, see below |
 | `description` | Optional note, for you |
-| `favoritePosition` | Optional, from 0 (closed) to 100 (open) |
+| `favoritePosition` | Optional, from 0 (closed or off) to 100 (open or full brightness) |
+
+### Hardware handled
+
+| Type | Orders | What 0 and 100 mean | Tried on |
+|---|---|---|---|
+| `shutter` | Open, close, stop, position, favorite, raise, lower. A shutter that stops on the way is reported | Closed, open | Simulated only |
+| `light` | The same orders: `open` switches on at full brightness, `close` switches off | Off, full brightness | Simulated Zigbee lights only |
+
+- **No real hardware has been tried yet**, not even a shutter.
+- The color of a light is not handled, even when it has one.
+- A real light would first have to join the same Zigbee network as the shutters. Not tried.
+- Any other type is ignored, with a message, and the rest of the house works. The PC script refuses it, to catch a typing mistake.
+- `*` in a scenario means every device, lights included. Use a group or `except` to leave them alone.
+
+**At most 200 devices**, unless `maxDevices` in [the technical settings](#technical-settings) says otherwise. The next ones are ignored, with a message and a line in the error log, and the groups go on without them.
 
 ## Groups
 
 ```json
 "groups": [
-  { "name": "Upstairs", "shutters": ["Bedroom", "Office"] }
+  { "name": "Upstairs", "devices": ["Bedroom", "Office"] }
 ]
 ```
 
-`shutters` takes the exact names. A group cannot have the name of a shutter.
+`devices` takes the exact names. A group cannot have the name of a device.
 
 ## Scenarios
 
@@ -69,8 +100,8 @@ A name is at most 32 bytes long, and an accent counts for 2.
 
 | Field of an action | Meaning |
 |---|---|
-| `target` | `*` for every shutter, the exact name of a shutter or a group, or a list of names: `["Bedroom", "Kitchen"]` |
-| `except` | Optional. Takes the same names and leaves these shutters alone: `{ "target": "*", "except": "Bedroom", "do": "open" }` |
+| `target` | `*` for every device, the exact name of a device or a group, or a list of names: `["Bedroom", "Kitchen"]` |
+| `except` | Optional. Takes the same names and leaves these devices alone: `{ "target": "*", "except": "Bedroom", "do": "open" }` |
 | `do` | `open`, `close`, `goto`, `favorite`, `raise` or `lower` |
 | `position` | For `goto`, from 0 (closed) to 100 (open) |
 | `by` | For `raise` and `lower`, a percentage of the full travel, above 0 |
@@ -124,3 +155,14 @@ The example comes with `Good morning`, `Good night`, `Heat wave`, `More light` a
 | `location` | Optional: `{ "latitude": 48.86, "longitude": 2.35 }`, positive in the north and in the east. Needed by the schedules that follow the sun. Two decimals are enough |
 
 The device itself counts in UTC. The time zone only serves to read the schedules. The position stays in your file and on the device: it is never shown.
+
+## Technical settings
+
+Most houses do not need this file. Without it, or without a field, the default value applies.
+
+| Field | Values |
+|---|---|
+| `maxDevices` | How many devices the box accepts: a number, or `"*"` for no limit. 200 by default, **the most tested, and only on the [emulated chip](../docs/VIRTUAL-CHIP.md)**. The tables of the Zigbee module have to follow, see [the limits](../docs/LIMITS.md#zigbee-chip-esp32-h2-in-the-unit-gateway-h2) |
+| `debug` | `true` traces the details and what the program uses of the chip, see [Debug mode](../docs/TROUBLESHOOTING.md#debug-mode). `false` by default |
+| `sendingMode` | How an order for several devices leaves. **None of the three is tested on hardware yet**, and an unknown one is explained in the traces, then replaced by the default one.<br>`"oneByOne"` (default): each order waits for the answer to the previous one.<br>`"severalAtOnce"`: four orders wait for their answer at the same time. The Zigbee module has to accept it.<br>`"group"`: one message for all the devices, or for a group of `groups.json`. Each device keeps its membership in its own memory. Nobody confirms such a message: a device that did not hear it is asked after 60 seconds of silence |
+| `virtualChipSpeed` | Only for the [emulated chip](../docs/VIRTUAL-CHIP.md): `125` or `250` million instructions per second, or `0` (default) for the speed of the PC. The real box ignores it. Its durations are not reliable yet: the emulator makes the writes to files far too long, and it froze once |

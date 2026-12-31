@@ -14,11 +14,11 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void Encode_GivesTheFramesOfTheProtocol()
         {
-            Assert.AreEqual("$123456789*29B1\n", ZigbeeModuleFrame.Encode("123456789"));
-            Assert.AreEqual("$BOOT*312B\n", ZigbeeModuleFrame.Encode("BOOT"));
-            Assert.AreEqual("$HELLO 1 1*AF90\n", ZigbeeModuleFrame.Encode("HELLO 1 1"));
-            Assert.AreEqual("$GOTO 3 00124B0000000001 33*EBB7\n", ZigbeeModuleFrame.Encode("GOTO 3 00124B0000000001 33"));
-            Assert.AreEqual("$ERR 4 UNREACH*041E\n", ZigbeeModuleFrame.Encode("ERR 4 UNREACH"));
+            Assert.AreEqual("$123456789*29B1\n", Encode("123456789"));
+            Assert.AreEqual("$BOOT*312B\n", Encode("BOOT"));
+            Assert.AreEqual("$HELLO 1 1*AF90\n", Encode("HELLO 1 1"));
+            Assert.AreEqual("$GOTO 3 00124B0000000001 33*EBB7\n", Encode("GOTO 3 00124B0000000001 33"));
+            Assert.AreEqual("$ERR 4 UNREACH*041E\n", Encode("ERR 4 UNREACH"));
         }
 
         /// <summary>
@@ -100,10 +100,16 @@ namespace Shutters.Tests.Infrastructure
             ZigbeeModuleFrameReader reader = new();
             string longest = new('A', 57);
 
-            Assert.AreEqual(64, ZigbeeModuleFrame.Encode(longest).Length);
-            Assert.AreEqual(longest + "|", Read(reader, ZigbeeModuleFrame.Encode(longest)));
-            Assert.AreEqual("", Read(reader, ZigbeeModuleFrame.Encode(longest + "A")));
+            Assert.AreEqual(64, Encode(longest).Length);
+            Assert.AreEqual(longest + "|", Read(reader, Encode(longest)));
+            Assert.AreEqual("", Read(reader, Encode(longest + "A")));
             Assert.AreEqual(1, reader.IgnoredCount);
+        }
+
+        private static string Encode(string content)
+        {
+            byte[] frame = ZigbeeModuleFrame.Encode(content);
+            return Encoding.UTF8.GetString(frame, 0, frame.Length);
         }
 
         private static string Read(ZigbeeModuleFrameReader reader, string text)

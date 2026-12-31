@@ -53,20 +53,21 @@ namespace Shutters.Infrastructure
 
             if (entries == null)
             {
-                _display.ShowMessage("Programmations illisibles, aucune programmation chargée : " + listError + ".");
+                _display.ShowMessage(LogLevel.Warning, nameof(JsonScheduleRepository), "Programmations illisibles, aucune programmation chargée : " + listError + ".");
                 return [];
             }
 
             Schedule[] schedules = new Schedule[entries.Count];
+            bool[] isNameTaken = ConfigurationText.FindDuplicatedNames(entries);
             int count = 0;
 
             for (int i = 0; i < entries.Count; i++)
             {
-                string? error = TryConvert(entries, i, out Schedule? schedule);
+                string? error = TryConvert(entries, i, isNameTaken, out Schedule? schedule);
 
                 if (schedule == null)
                 {
-                    _display.ShowMessage("Programmation n° " + (i + 1).ToString() + " refusée : " + error + ".");
+                    _display.ShowMessage(LogLevel.Warning, nameof(JsonScheduleRepository), "Programmation n° " + (i + 1).ToString() + " refusée : " + error + ".");
                     continue;
                 }
 
@@ -80,7 +81,7 @@ namespace Shutters.Infrastructure
         }
 
         /// <summary>Returns the reason of the refusal, or null when the schedule is valid.</summary>
-        private string? TryConvert(ArrayList entries, int index, out Schedule? schedule)
+        private string? TryConvert(ArrayList entries, int index, bool[] isNameTaken, out Schedule? schedule)
         {
             schedule = null;
 
@@ -97,7 +98,7 @@ namespace Shutters.Infrastructure
                 return error;
             }
 
-            if (ConfigurationText.IsNameDuplicated(entries, index))
+            if (isNameTaken[index])
             {
                 return "nom en double";
             }

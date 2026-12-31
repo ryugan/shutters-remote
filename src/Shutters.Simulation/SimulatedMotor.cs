@@ -12,7 +12,7 @@ namespace Shutters.Simulation
         private TimeSpan _startedAt;
         private bool _endIsPending;
 
-        public SimulatedMotor(ShutterId id, Position initialPosition, TimeSpan fullTravelTime)
+        public SimulatedMotor(DeviceId id, Position initialPosition, TimeSpan fullTravelTime)
         {
             Id = id;
             _fullTravelTicks = fullTravelTime.Ticks;
@@ -20,7 +20,7 @@ namespace Shutters.Simulation
             _targetTicks = _startTicks;
         }
 
-        public ShutterId Id { get; }
+        public DeviceId Id { get; }
 
         public bool IsReachable { get; set; } = true;
 
@@ -51,22 +51,22 @@ namespace Shutters.Simulation
             return true;
         }
 
-        public ShutterState GetState(TimeSpan now)
+        public DeviceState GetState(TimeSpan now)
         {
             long ticks = GetTicks(now);
             int percent = (int)(((2 * ticks * Position.MaxPercent) + _fullTravelTicks) / (2 * _fullTravelTicks));
 
-            return ShutterState.At(new Position(percent), GetMovement(ticks));
+            return DeviceState.At(new Position(percent), GetMovement(ticks));
         }
 
-        private ShutterMovement GetMovement(long ticks)
+        private DeviceMovement GetMovement(long ticks)
         {
             if (ticks == _targetTicks)
             {
-                return ShutterMovement.Stopped;
+                return DeviceMovement.Stopped;
             }
 
-            return ticks < _targetTicks ? ShutterMovement.Opening : ShutterMovement.Closing;
+            return ticks < _targetTicks ? DeviceMovement.Opening : DeviceMovement.Closing;
         }
 
         private long GetTicks(TimeSpan now)

@@ -8,16 +8,16 @@ namespace Shutters.Simulation
         private const int Count = 10;
         private const ulong FirstAddress = 0x00124B0000000001;
 
-        public static Shutter[] Create()
+        public static Device[] Create()
         {
-            Shutter[] shutters = new Shutter[Count];
+            Device[] devices = new Device[Count];
 
             for (int i = 0; i < Count; i++)
             {
-                shutters[i] = new Shutter(new ShutterId(FirstAddress + (ulong)i), "Volet simulé " + (i + 1).ToString());
+                devices[i] = new Shutter(new DeviceId(FirstAddress + (ulong)i), "Volet simulé " + (i + 1).ToString());
             }
 
-            return shutters;
+            return devices;
         }
     }
 }

@@ -39,7 +39,7 @@ namespace Shutters.Infrastructure
                 || ticks < DateTime.MinValue.Ticks
                 || ticks > DateTime.MaxValue.Ticks)
             {
-                _display.ShowMessage("État des programmations illisible : elles sont actives et la maison est considérée occupée.");
+                _display.ShowMessage(LogLevel.Warning, nameof(JsonScheduleStateRepository), "Attention : l'état des programmations était illisible, passage sur l'état par défaut (programmations actives, maison occupée) pour la continuité de service.");
                 return new ScheduleState(false, false, DateTime.MinValue);
             }
 
@@ -59,7 +59,7 @@ namespace Shutters.Infrastructure
             }
             catch (Exception error)
             {
-                _display.ShowMessage("État des programmations non enregistré : " + error.Message);
+                _display.ShowMessage(LogLevel.Warning, nameof(JsonScheduleStateRepository), "État des programmations non enregistré : " + error.Message);
             }
         }
 

@@ -1,16 +1,17 @@
 using System;
 using System.Threading;
 using Shutters.Domain;
+using Shutters.Domain.Model;
 
 namespace Shutters.Application.Implementations
 {
     /// <summary>
-    /// Asks the shutters that gave no news after an order, in its own thread: a shutter that lost its power on the way
+    /// Asks the devices that gave no news after an order, in its own thread: a device that lost its power on the way
     /// says nothing by itself.
     /// </summary>
     public sealed class MoveWatch : IDisposable
     {
-        private readonly IShutterService _shutters;
+        private readonly IDeviceService _devices;
         private readonly IErrorMessageService _messages;
         private readonly IStatusDisplay _display;
         private readonly IErrorLog _errors;
@@ -19,13 +20,13 @@ namespace Shutters.Application.Implementations
         private bool _isDisposed;
 
         public MoveWatch(
-            IShutterService shutters,
+            IDeviceService devices,
             IErrorMessageService messages,
             IStatusDisplay display,
             IErrorLog errors,
             MoveWatchOptions options)
         {
-            _shutters = shutters ?? throw new ArgumentNullException(nameof(shutters));
+            _devices = devices ?? throw new ArgumentNullException(nameof(devices));
             _messages = messages ?? throw new ArgumentNullException(nameof(messages));
             _display = display ?? throw new ArgumentNullException(nameof(display));
             _errors = errors ?? throw new ArgumentNullException(nameof(errors));
@@ -49,17 +50,17 @@ namespace Shutters.Application.Implementations
             {
                 try
                 {
-                    string message = _messages.DescribeResult(_shutters.ReadSilentShutters(_options.Silence));
+                    string message = _messages.DescribeResult(_devices.ReadSilentDevices(_options.Silence));
 
                     if (message.Length > 0)
                     {
-                        _display.ShowMessage(message);
+                        _display.ShowMessage(LogLevel.Warning, nameof(MoveWatch), message);
                     }
                 }
                 catch (Exception error)
                 {
-                    // Without this thread, a silent shutter would never be noticed again.
-                    _errors.Record("Surveillance des volets silencieux", error);
+                    // Without this thread, a silent device would never be noticed again.
+                    _errors.Record(nameof(MoveWatch), error);
                 }
 
                 _stop.WaitOne(_options.Period, false);

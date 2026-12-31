@@ -1,5 +1,6 @@
 using System.Threading;
 using Shutters.Domain;
+using Shutters.Domain.Model;
 
 namespace Shutters.Tests.TestDoubles
 {
@@ -10,7 +11,9 @@ namespace Shutters.Tests.TestDoubles
 
         public bool WasCalledByTwoThreadsAtOnce { get; private set; }
 
-        public void ShowMessage(string message)
+        public bool ShowsDetails { get; set; }
+
+        public void ShowMessage(LogLevel level, string source, string message)
         {
             if (_isBusy)
             {

@@ -12,8 +12,11 @@ namespace Shutters.Tests.TestDoubles
             _schedules = schedules;
         }
 
+        public int ReadCount { get; private set; }
+
         public Schedule[] GetAll()
         {
+            ReadCount++;
             return _schedules;
         }
     }

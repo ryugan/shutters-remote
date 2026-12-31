@@ -1,5 +1,6 @@
 using System;
 using Shutters.Domain;
+using Shutters.Domain.Model;
 
 namespace Shutters.Application.Implementations
 {
@@ -14,7 +15,7 @@ namespace Shutters.Application.Implementations
 
         public void ShowStartup()
         {
-            _display.ShowMessage("Hello World");
+            _display.ShowMessage(LogLevel.Information, nameof(StatusService), "Hello World");
         }
     }
 }

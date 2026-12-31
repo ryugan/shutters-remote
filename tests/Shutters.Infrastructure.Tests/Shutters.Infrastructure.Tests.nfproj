@@ -28,19 +28,27 @@
   <Import Project="$(NanoFrameworkProjectSystemPath)NFProjectSystem.props" Condition="Exists('$(NanoFrameworkProjectSystemPath)NFProjectSystem.props')" />
   <ItemGroup>
     <Compile Include="Properties\AssemblyInfo.cs" />
-    <Compile Include="InMemoryShutterRepositoryTests.cs" />
-    <Compile Include="JsonShutterRepositoryTests.cs" />
+    <Compile Include="InMemoryDeviceRepositoryTests.cs" />
+    <Compile Include="JsonDeviceRepositoryTests.cs" />
     <Compile Include="FileConfigurationSourceTests.cs" />
-    <Compile Include="JsonShutterGroupRepositoryTests.cs" />
+    <Compile Include="JsonDeviceGroupRepositoryTests.cs" />
     <Compile Include="JsonScenarioRepositoryTests.cs" />
     <Compile Include="ZigbeeStatusTests.cs" />
     <Compile Include="JsonSettingsRepositoryTests.cs" />
+    <Compile Include="JsonTechnicalSettingsRepositoryTests.cs" />
     <Compile Include="AlexaErrorTypeTests.cs" />
     <Compile Include="ConfigurationTimeTests.cs" />
     <Compile Include="DateRoundTripTests.cs" />
     <Compile Include="ZigbeeModuleFrameTests.cs" />
-    <Compile Include="UartShutterBusTests.cs" />
+    <Compile Include="RequestWindowTests.cs" />
+    <Compile Include="ZigbeeGroupsTests.cs" />
+    <Compile Include="TraceLineTests.cs" />
+    <Compile Include="DebugStatusDisplayTests.cs" />
+    <Compile Include="ResourceWatchTests.cs" />
+    <Compile Include="UartDeviceBusTests.cs" />
+    <Compile Include="UartDeviceNetworkTests.cs" />
     <Compile Include="SerialByteLinkTests.cs" />
+    <Compile Include="Esp32SerialPinsTests.cs" />
     <Compile Include="FileErrorLogTests.cs" />
     <Compile Include="JsonScheduleStateRepositoryTests.cs" />
     <Compile Include="JsonScheduleRepositoryTests.cs" />
@@ -56,8 +64,14 @@
     <Compile Include="..\Shutters.Tests\TestDoubles\FakeZigbeeModule.cs">
       <Link>TestDoubles\FakeZigbeeModule.cs</Link>
     </Compile>
+    <Compile Include="..\Shutters.Tests\TestDoubles\LimitedDeviceRepository.cs">
+      <Link>TestDoubles\LimitedDeviceRepository.cs</Link>
+    </Compile>
     <Compile Include="..\Shutters.Tests\TestDoubles\RecordingErrorLog.cs">
       <Link>TestDoubles\RecordingErrorLog.cs</Link>
+    </Compile>
+    <Compile Include="..\Shutters.Tests\TestDoubles\RecordingSerialPins.cs">
+      <Link>TestDoubles\RecordingSerialPins.cs</Link>
     </Compile>
     <Compile Include="..\Shutters.Tests\TestDoubles\RecordingStatusDisplay.cs">
       <Link>TestDoubles\RecordingStatusDisplay.cs</Link>
@@ -65,8 +79,8 @@
     <Compile Include="..\Shutters.Tests\TestDoubles\SlowStatusDisplay.cs">
       <Link>TestDoubles\SlowStatusDisplay.cs</Link>
     </Compile>
-    <Compile Include="..\Shutters.Tests\TestDoubles\SpyShutterBus.cs">
-      <Link>TestDoubles\SpyShutterBus.cs</Link>
+    <Compile Include="..\Shutters.Tests\TestDoubles\SpyDeviceBus.cs">
+      <Link>TestDoubles\SpyDeviceBus.cs</Link>
     </Compile>
     <Compile Include="..\Shutters.Tests\TestDoubles\StateChangeRecorder.cs">
       <Link>TestDoubles\StateChangeRecorder.cs</Link>
@@ -80,8 +94,8 @@
     <Compile Include="..\Shutters.Tests\TestDoubles\StubSettingsRepository.cs">
       <Link>TestDoubles\StubSettingsRepository.cs</Link>
     </Compile>
-    <Compile Include="..\Shutters.Tests\TestDoubles\StubShutterGroupRepository.cs">
-      <Link>TestDoubles\StubShutterGroupRepository.cs</Link>
+    <Compile Include="..\Shutters.Tests\TestDoubles\StubDeviceGroupRepository.cs">
+      <Link>TestDoubles\StubDeviceGroupRepository.cs</Link>
     </Compile>
     <Compile Include="..\Shutters.Tests\TestDoubles\TestTime.cs">
       <Link>TestDoubles\TestTime.cs</Link>
@@ -96,6 +110,9 @@
     </Reference>
     <Reference Include="System.Diagnostics.Stopwatch">
       <HintPath>..\..\packages\nanoFramework.System.Diagnostics.Stopwatch.1.2.862\lib\System.Diagnostics.Stopwatch.dll</HintPath>
+    </Reference>
+    <Reference Include="nanoFramework.Hardware.Esp32">
+      <HintPath>..\..\packages\nanoFramework.Hardware.Esp32.1.6.42\lib\nanoFramework.Hardware.Esp32.dll</HintPath>
     </Reference>
     <Reference Include="nanoFramework.Runtime.Native">
       <HintPath>..\..\packages\nanoFramework.Runtime.Native.1.7.11\lib\nanoFramework.Runtime.Native.dll</HintPath>

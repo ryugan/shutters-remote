@@ -56,16 +56,23 @@ namespace Shutters.Domain.Model
 
         private static Position Interpolate(Position position, int[] from, int[] to)
         {
+            // No measured point: both positions are the same.
+            if (from.Length == 2)
+            {
+                return position;
+            }
+
+            int percent = position.Percent;
             int upper = 1;
 
-            while (position.Percent > from[upper])
+            while (percent > from[upper])
             {
                 upper++;
             }
 
             int fromWidth = from[upper] - from[upper - 1];
             int toWidth = to[upper] - to[upper - 1];
-            int offset = position.Percent - from[upper - 1];
+            int offset = percent - from[upper - 1];
 
             // Integer rounding to the nearest percent.
             return new Position(to[upper - 1] + (((2 * offset * toWidth) + fromWidth) / (2 * fromWidth)));

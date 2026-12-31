@@ -5,16 +5,16 @@ namespace Shutters.Tests.TestDoubles
 {
     public class StateChangeRecorder
     {
-        public StateChangeRecorder(IShutterBus bus)
+        public StateChangeRecorder(IDeviceBus bus)
         {
             bus.StateChanged += OnStateChanged;
         }
 
         public int Count { get; private set; }
 
-        public ShutterState? Last { get; private set; }
+        public DeviceState? Last { get; private set; }
 
-        private void OnStateChanged(object sender, ShutterStateChangedEventArgs e)
+        private void OnStateChanged(object sender, DeviceStateChangedEventArgs e)
         {
             Count++;
             Last = e.MotorState;

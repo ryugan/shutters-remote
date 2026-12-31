@@ -1,15 +1,16 @@
+using System.Text;
+
 namespace Shutters.Infrastructure.ZigbeeModule
 {
     /// <summary>Finds the frames in the received bytes. Used by one thread only.</summary>
     public class ZigbeeModuleFrameReader
     {
-        private const int CrcLength = 4;
         private const byte CarriageReturn = 0x0D;
         private const byte FirstPrintable = 0x20;
         private const byte LastPrintable = 0x7E;
 
         // From "$", excluded, to the end of the line, excluded.
-        private readonly char[] _line = new char[ZigbeeModuleFrame.MaxLength - 2];
+        private readonly byte[] _line = new byte[ZigbeeModuleFrame.MaxLength - 2];
         private int _length;
         private bool _isInFrame;
         private bool _isDamaged;
@@ -57,22 +58,30 @@ namespace Shutters.Infrastructure.ZigbeeModule
                 return null;
             }
 
-            _line[_length++] = (char)received;
+            _line[_length++] = received;
             return null;
         }
 
         private string? GetContent()
         {
-            int contentLength = _length - CrcLength - 1;
+            int contentLength = _length - ZigbeeModuleFrame.CrcLength - 1;
 
             if (contentLength <= 0 || _line[contentLength] != ZigbeeModuleFrame.CrcSeparator)
             {
                 return null;
             }
 
-            string content = new(_line, 0, contentLength);
+            int crc = ZigbeeModuleFrame.ComputeCrc(_line, contentLength);
 
-            return new string(_line, contentLength + 1, CrcLength) == ZigbeeModuleFrame.ComputeCrc(content) ? content : null;
+            for (int i = 0; i < ZigbeeModuleFrame.CrcLength; i++)
+            {
+                if (_line[contentLength + 1 + i] != ZigbeeModuleFrame.GetCrcDigit(crc, i))
+                {
+                    return null;
+                }
+            }
+
+            return Encoding.UTF8.GetString(_line, 0, contentLength);
         }
     }
 }

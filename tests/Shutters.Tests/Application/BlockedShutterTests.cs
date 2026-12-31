@@ -14,8 +14,8 @@ namespace Shutters.Tests.Application
     [TestClass]
     public class BlockedShutterTests
     {
-        private static readonly ShutterId Bedroom = new(1);
-        private static readonly ShutterId Office = new(2);
+        private static readonly DeviceId Bedroom = new(1);
+        private static readonly DeviceId Office = new(2);
 
         /// <summary>
         /// Something holds the bedroom at 40 % while everything closes: one alert, for this shutter only, and not
@@ -24,19 +24,19 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void StoppedBeforeTheEnd_IsReportedOnce()
         {
-            RecordingShutterBus bus = new();
-            IShutterService service = CreateService(bus, new FakeClock());
+            RecordingDeviceBus bus = new();
+            IDeviceService service = CreateService(bus, new FakeClock());
             BlockedShutterRecorder recorder = new(service);
-            Signal(bus, Bedroom, 100, ShutterMovement.Stopped);
-            Signal(bus, Office, 100, ShutterMovement.Stopped);
+            Signal(bus, Bedroom, 100, DeviceMovement.Stopped);
+            Signal(bus, Office, 100, DeviceMovement.Stopped);
 
             service.CloseAll();
-            Signal(bus, Bedroom, 60, ShutterMovement.Closing);
-            Signal(bus, Bedroom, 40, ShutterMovement.Stopped);
-            Signal(bus, Office, 0, ShutterMovement.Stopped);
+            Signal(bus, Bedroom, 60, DeviceMovement.Closing);
+            Signal(bus, Bedroom, 40, DeviceMovement.Stopped);
+            Signal(bus, Office, 0, DeviceMovement.Stopped);
             Assert.AreEqual("Bedroom 40/0, ", recorder.Alerts);
 
-            Signal(bus, Bedroom, 40, ShutterMovement.Stopped);
+            Signal(bus, Bedroom, 40, DeviceMovement.Stopped);
             Assert.AreEqual("Bedroom 40/0, ", recorder.Alerts);
         }
 
@@ -46,15 +46,15 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void NeverMoved_IsNotReportedLikeAnObstacle()
         {
-            RecordingShutterBus bus = new();
-            IShutterService service = CreateService(bus, new FakeClock());
+            RecordingDeviceBus bus = new();
+            IDeviceService service = CreateService(bus, new FakeClock());
             BlockedShutterRecorder recorder = new(service);
-            Signal(bus, Bedroom, 100, ShutterMovement.Stopped);
-            Signal(bus, Office, 100, ShutterMovement.Stopped);
+            Signal(bus, Bedroom, 100, DeviceMovement.Stopped);
+            Signal(bus, Office, 100, DeviceMovement.Stopped);
 
             service.CloseAll();
-            Signal(bus, Bedroom, 100, ShutterMovement.Stopped);
-            Signal(bus, Office, 15, ShutterMovement.Stopped);
+            Signal(bus, Bedroom, 100, DeviceMovement.Stopped);
+            Signal(bus, Office, 15, DeviceMovement.Stopped);
 
             Assert.AreEqual("Bedroom 100/0 never moved, Office 15/0, ", recorder.Alerts);
         }
@@ -78,13 +78,13 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void StopOrder_IsNotAnAlert()
         {
-            RecordingShutterBus bus = new();
-            IShutterService service = CreateService(bus, new FakeClock());
+            RecordingDeviceBus bus = new();
+            IDeviceService service = CreateService(bus, new FakeClock());
             BlockedShutterRecorder recorder = new(service);
 
             service.CloseAll();
             service.StopAll();
-            Signal(bus, Bedroom, 40, ShutterMovement.Stopped);
+            Signal(bus, Bedroom, 40, DeviceMovement.Stopped);
 
             Assert.AreEqual("", recorder.Alerts);
         }
@@ -95,18 +95,18 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void NewOrder_ReplacesThePreviousTarget()
         {
-            RecordingShutterBus bus = new();
-            IShutterService service = CreateService(bus, new FakeClock());
+            RecordingDeviceBus bus = new();
+            IDeviceService service = CreateService(bus, new FakeClock());
             BlockedShutterRecorder recorder = new(service);
 
             service.Close(Bedroom);
             service.GoTo(Bedroom, new Position(40));
-            Signal(bus, Bedroom, 40, ShutterMovement.Stopped);
+            Signal(bus, Bedroom, 40, DeviceMovement.Stopped);
             Assert.AreEqual("", recorder.Alerts);
 
             service.Close(Bedroom);
             service.Open(Bedroom);
-            Signal(bus, Bedroom, 70, ShutterMovement.Stopped);
+            Signal(bus, Bedroom, 70, DeviceMovement.Stopped);
             Assert.AreEqual("Bedroom 70/100, ", recorder.Alerts);
         }
 
@@ -117,8 +117,8 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void TwoOrdersAtOnce_FollowTheLastOneSent()
         {
-            RecordingShutterBus bus = new() { NextAnswerDelay = 100 };
-            IShutterService service = CreateService(bus, new FakeClock());
+            RecordingDeviceBus bus = new() { NextAnswerDelay = 100 };
+            IDeviceService service = CreateService(bus, new FakeClock());
             BlockedShutterRecorder recorder = new(service);
             Thread first = new(() => service.Close(Bedroom));
 
@@ -127,7 +127,7 @@ namespace Shutters.Tests.Application
             Assert.AreEqual("Close 1", bus.LastOrder);
             service.Open(Bedroom);
             first.Join();
-            Signal(bus, Bedroom, 100, ShutterMovement.Stopped);
+            Signal(bus, Bedroom, 100, DeviceMovement.Stopped);
 
             Assert.AreEqual("Open 1", bus.LastOrder);
             Assert.AreEqual("", recorder.Alerts);
@@ -140,15 +140,15 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void WallRemoteInTheOtherDirection_IsNotAnAlert()
         {
-            RecordingShutterBus bus = new();
-            IShutterService service = CreateService(bus, new FakeClock());
+            RecordingDeviceBus bus = new();
+            IDeviceService service = CreateService(bus, new FakeClock());
             BlockedShutterRecorder recorder = new(service);
-            Signal(bus, Bedroom, 100, ShutterMovement.Stopped);
+            Signal(bus, Bedroom, 100, DeviceMovement.Stopped);
 
             service.Close(Bedroom);
-            Signal(bus, Bedroom, 40, ShutterMovement.Closing);
-            Signal(bus, Bedroom, 50, ShutterMovement.Opening);
-            Signal(bus, Bedroom, 70, ShutterMovement.Stopped);
+            Signal(bus, Bedroom, 40, DeviceMovement.Closing);
+            Signal(bus, Bedroom, 50, DeviceMovement.Opening);
+            Signal(bus, Bedroom, 70, DeviceMovement.Stopped);
 
             Assert.AreEqual("", recorder.Alerts);
         }
@@ -160,15 +160,15 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void FailedOrder_IsNotFollowed()
         {
-            RecordingShutterBus bus = new();
-            IShutterService service = CreateService(bus, new FakeClock());
+            RecordingDeviceBus bus = new();
+            IDeviceService service = CreateService(bus, new FakeClock());
             BlockedShutterRecorder recorder = new(service);
             service.Close(Bedroom);
             bus.IsFailing = true;
-            bus.FailureCode = ErrorCode.ShutterUnreachable;
+            bus.FailureCode = ErrorCode.DeviceUnreachable;
 
-            Assert.ThrowsException(typeof(ShutterCommandException), () => service.Open(Bedroom));
-            Signal(bus, Bedroom, 40, ShutterMovement.Stopped);
+            Assert.ThrowsException(typeof(DeviceCommandException), () => service.Open(Bedroom));
+            Signal(bus, Bedroom, 40, DeviceMovement.Stopped);
 
             Assert.AreEqual("", recorder.Alerts);
         }
@@ -180,14 +180,14 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void ShutterFoundAgainMuchLater_IsNotAnAlert()
         {
-            RecordingShutterBus bus = new();
+            RecordingDeviceBus bus = new();
             FakeClock clock = new();
-            IShutterService service = CreateService(bus, clock);
+            IDeviceService service = CreateService(bus, clock);
             BlockedShutterRecorder recorder = new(service);
 
             service.Close(Bedroom);
             clock.AdvanceSeconds(3600);
-            Signal(bus, Bedroom, 40, ShutterMovement.Stopped);
+            Signal(bus, Bedroom, 40, DeviceMovement.Stopped);
 
             Assert.AreEqual("", recorder.Alerts);
         }
@@ -196,11 +196,11 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void MoveWithoutAnyOrder_IsNotAnAlert()
         {
-            RecordingShutterBus bus = new();
+            RecordingDeviceBus bus = new();
             BlockedShutterRecorder recorder = new(CreateService(bus, new FakeClock()));
 
-            Signal(bus, Bedroom, 60, ShutterMovement.Closing);
-            Signal(bus, Bedroom, 40, ShutterMovement.Stopped);
+            Signal(bus, Bedroom, 60, DeviceMovement.Closing);
+            Signal(bus, Bedroom, 40, DeviceMovement.Stopped);
 
             Assert.AreEqual("", recorder.Alerts);
         }
@@ -211,13 +211,13 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void Positions_AreRealOpenings()
         {
-            RecordingShutterBus bus = new();
-            Shutter shutter = new(Bedroom, "Bedroom", "", null, new Calibration([new(new Position(50), new Position(33))]));
-            IShutterService service = new ShutterService(new InMemoryShutterRepository([shutter]), bus, new FakeClock());
+            RecordingDeviceBus bus = new();
+            Shutter device = new(Bedroom, "Bedroom", "", null, new Calibration([new(new Position(50), new Position(33))]));
+            IDeviceService service = new DeviceService(new InMemoryDeviceRepository([device]), bus, new FakeClock());
             BlockedShutterRecorder recorder = new(service);
 
             service.Close(Bedroom);
-            Signal(bus, Bedroom, 33, ShutterMovement.Stopped);
+            Signal(bus, Bedroom, 33, DeviceMovement.Stopped);
 
             Assert.AreEqual("Bedroom 50/0, ", recorder.Alerts);
         }
@@ -229,48 +229,48 @@ namespace Shutters.Tests.Application
         [TestMethod]
         public void TimeReceivedDuringTheMove_DoesNotHideTheObstacle()
         {
-            RecordingShutterBus bus = new();
+            RecordingDeviceBus bus = new();
             FakeClock clock = new();
             clock.Set("1970-01-01 00:01");
-            IShutterService service = CreateService(bus, clock);
+            IDeviceService service = CreateService(bus, clock);
             BlockedShutterRecorder recorder = new(service);
-            Signal(bus, Bedroom, 100, ShutterMovement.Stopped);
+            Signal(bus, Bedroom, 100, DeviceMovement.Stopped);
 
             service.Close(Bedroom);
             clock.Set("2027-01-15 06:30");
-            Signal(bus, Bedroom, 40, ShutterMovement.Stopped);
+            Signal(bus, Bedroom, 40, DeviceMovement.Stopped);
 
             Assert.AreEqual("Bedroom 40/0, ", recorder.Alerts);
         }
 
         private static string BlockAt50(int start, ServiceOrder order)
         {
-            RecordingShutterBus bus = new() { State = ShutterState.At(new Position(start), ShutterMovement.Stopped) };
-            IShutterService service = CreateService(bus, new FakeClock());
+            RecordingDeviceBus bus = new() { State = DeviceState.At(new Position(start), DeviceMovement.Stopped) };
+            IDeviceService service = CreateService(bus, new FakeClock());
             BlockedShutterRecorder recorder = new(service);
 
             order(service);
-            Signal(bus, Bedroom, 50, ShutterMovement.Stopped);
+            Signal(bus, Bedroom, 50, DeviceMovement.Stopped);
 
             return recorder.Alerts;
         }
 
-        private static void Signal(RecordingShutterBus bus, ShutterId id, int percent, ShutterMovement movement)
+        private static void Signal(RecordingDeviceBus bus, DeviceId id, int percent, DeviceMovement movement)
         {
-            bus.Signal(id, ShutterState.At(new Position(percent), movement));
+            bus.Signal(id, DeviceState.At(new Position(percent), movement));
         }
 
-        private static IShutterService CreateService(IShutterBus bus, IClock clock)
+        private static IDeviceService CreateService(IDeviceBus bus, IClock clock)
         {
-            Shutter[] shutters =
+            Device[] devices =
             [
-                new(Bedroom, "Bedroom", "", new Position(30)),
-                new(Office, "Office"),
+                new Shutter(Bedroom, "Bedroom", "", new Position(30)),
+                new Shutter(Office, "Office"),
             ];
 
-            return new ShutterService(new InMemoryShutterRepository(shutters), bus, clock);
+            return new DeviceService(new InMemoryDeviceRepository(devices), bus, clock);
         }
 
-        private delegate void ServiceOrder(IShutterService service);
+        private delegate void ServiceOrder(IDeviceService service);
     }
 }

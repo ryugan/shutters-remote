@@ -1,37 +1,32 @@
-using System;
-
 namespace Shutters.Domain.Model
 {
-    /// <summary>Configuration of one shutter. Its position is never stored here: the motor owns it.</summary>
-    public sealed class Shutter
+    /// <summary>
+    /// A shutter: 0 is closed and 100 is open. Something can hold it, and its motor position is not always its real
+    /// opening.
+    /// </summary>
+    public sealed class Shutter : Device
     {
         public Shutter(
-            ShutterId id,
+            DeviceId id,
             string name,
             string description = "",
             Position? favoritePosition = null,
             Calibration? calibration = null)
+            : base(id, name, description, favoritePosition)
         {
-            if (name == null || name.Trim().Length == 0)
-            {
-                throw new ArgumentException("Le nom du volet est vide.");
-            }
-
-            Id = id ?? throw new ArgumentNullException(nameof(id));
-            Name = name;
-            Description = description;
-            FavoritePosition = favoritePosition;
             Calibration = calibration ?? Calibration.Neutral;
         }
 
-        public ShutterId Id { get; }
-
-        public string Name { get; }
-
-        public string Description { get; }
-
-        public Position? FavoritePosition { get; }
-
         public Calibration Calibration { get; }
+
+        public override Position ToActual(Position devicePosition)
+        {
+            return Calibration.ToActual(devicePosition);
+        }
+
+        public override Position ToDevice(Position actualPosition)
+        {
+            return Calibration.ToMotor(actualPosition);
+        }
     }
 }

@@ -5,22 +5,22 @@ namespace Shutters.Simulation
 {
     public sealed class SimulationOptions
     {
-        /// <summary>Simulation value, not measured on a real shutter.</summary>
+        /// <summary>Simulation value, not measured on a real device.</summary>
         public static readonly TimeSpan DefaultFullTravelTime = TimeSpan.FromSeconds(20);
 
-        public SimulationOptions(ShutterId[] shutterIds, Position initialPosition, TimeSpan fullTravelTime)
+        public SimulationOptions(DeviceId[] deviceIds, Position initialPosition, TimeSpan fullTravelTime)
         {
             if (fullTravelTime.Ticks <= 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(fullTravelTime));
             }
 
-            ShutterIds = shutterIds ?? throw new ArgumentNullException(nameof(shutterIds));
+            DeviceIds = deviceIds ?? throw new ArgumentNullException(nameof(deviceIds));
             InitialPosition = initialPosition ?? throw new ArgumentNullException(nameof(initialPosition));
             FullTravelTime = fullTravelTime;
         }
 
-        public ShutterId[] ShutterIds { get; }
+        public DeviceId[] DeviceIds { get; }
 
         public Position InitialPosition { get; }
 

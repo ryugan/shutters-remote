@@ -8,17 +8,19 @@ namespace Shutters.Infrastructure
     /// <summary>Loads the scenarios from a JSON text once, at construction.</summary>
     public class JsonScenarioRepository : IScenarioRepository
     {
-        private const string EveryShutter = "*";
+        private const string EveryDevice = "*";
 
-        private readonly IShutterRepository _shutters;
-        private readonly IShutterGroupRepository _groups;
+        private readonly IDeviceRepository _devices;
+        private readonly Device[] _allDevices;
+        private readonly DeviceIndex _index;
+        private readonly IDeviceGroupRepository _groups;
         private readonly IStatusDisplay _display;
         private readonly Scenario[] _scenarios;
 
         public JsonScenarioRepository(
             IConfigurationSource source,
-            IShutterRepository shutters,
-            IShutterGroupRepository groups,
+            IDeviceRepository devices,
+            IDeviceGroupRepository groups,
             IStatusDisplay display)
         {
             if (source == null)
@@ -26,9 +28,11 @@ namespace Shutters.Infrastructure
                 throw new ArgumentNullException(nameof(source));
             }
 
-            _shutters = shutters ?? throw new ArgumentNullException(nameof(shutters));
+            _devices = devices ?? throw new ArgumentNullException(nameof(devices));
             _groups = groups ?? throw new ArgumentNullException(nameof(groups));
             _display = display ?? throw new ArgumentNullException(nameof(display));
+            _allDevices = devices.GetAll();
+            _index = DeviceIndex.Of(_allDevices);
             _scenarios = Load(source.ReadText());
         }
 
@@ -62,20 +66,21 @@ namespace Shutters.Infrastructure
 
             if (entries == null)
             {
-                _display.ShowMessage("Scénarios illisibles, aucun scénario chargé : " + listError + ".");
+                _display.ShowMessage(LogLevel.Warning, nameof(JsonScenarioRepository), "Scénarios illisibles, aucun scénario chargé : " + listError + ".");
                 return [];
             }
 
             Scenario[] scenarios = new Scenario[entries.Count];
+            bool[] isNameTaken = ConfigurationText.FindDuplicatedNames(entries);
             int count = 0;
 
             for (int i = 0; i < entries.Count; i++)
             {
-                string? error = TryConvert(entries, i, out Scenario? scenario);
+                string? error = TryConvert(entries, i, isNameTaken, out Scenario? scenario);
 
                 if (scenario == null)
                 {
-                    _display.ShowMessage("Scénario n° " + (i + 1).ToString() + " refusé : " + error + ".");
+                    _display.ShowMessage(LogLevel.Warning, nameof(JsonScenarioRepository), "Scénario n° " + (i + 1).ToString() + " refusé : " + error + ".");
                     continue;
                 }
 
@@ -89,7 +94,7 @@ namespace Shutters.Infrastructure
         }
 
         /// <summary>Returns the reason of the refusal, or null when the scenario is valid.</summary>
-        private string? TryConvert(ArrayList entries, int index, out Scenario? scenario)
+        private string? TryConvert(ArrayList entries, int index, bool[] isNameTaken, out Scenario? scenario)
         {
             scenario = null;
 
@@ -106,7 +111,7 @@ namespace Shutters.Infrastructure
                 return error;
             }
 
-            if (ConfigurationText.IsNameDuplicated(entries, index))
+            if (isNameTaken[index])
             {
                 return "nom en double";
             }
@@ -143,7 +148,7 @@ namespace Shutters.Infrastructure
                 return "ce n'est pas un objet JSON";
             }
 
-            string? targetError = TryFindTargets(fields, out Shutter[]? targets);
+            string? targetError = TryFindTargets(fields, out Device[]? targets);
 
             if (targetError != null)
             {
@@ -187,13 +192,13 @@ namespace Shutters.Infrastructure
             }
 
             // For "*", with or without an exception, those without a favorite are skipped.
-            if (type == ScenarioActionType.GoToFavorite && targets != null && !EveryShutter.Equals(fields["target"]))
+            if (type == ScenarioActionType.GoToFavorite && targets != null && !EveryDevice.Equals(fields["target"]))
             {
-                foreach (Shutter shutter in targets)
+                foreach (Device device in targets)
                 {
-                    if (shutter.FavoritePosition == null)
+                    if (device.FavoritePosition == null)
                     {
-                        return "« " + shutter.Name + " » n'a pas de position favorite";
+                        return "« " + device.Name + " » n'a pas de position favorite";
                     }
                 }
             }
@@ -203,24 +208,23 @@ namespace Shutters.Infrastructure
         }
 
         /// <summary>
-        /// Returns the reason of the refusal, or null when the targets are found. Null targets mean every shutter.
+        /// Returns the reason of the refusal, or null when the targets are found. Null targets mean every device.
         /// </summary>
-        private string? TryFindTargets(Hashtable fields, out Shutter[]? targets)
+        private string? TryFindTargets(Hashtable fields, out Device[]? targets)
         {
             targets = null;
 
-            if (EveryShutter.Equals(fields["target"]) && !fields.Contains("except"))
+            if (EveryDevice.Equals(fields["target"]) && !fields.Contains("except"))
             {
                 return null;
             }
 
-            Shutter[] shutters = _shutters.GetAll();
-            bool[] isTarget = new bool[shutters.Length];
-            string? error = Mark(shutters, isTarget, fields["target"], true, "cible inconnue", "target");
+            bool[] isTarget = new bool[_allDevices.Length];
+            string? error = Mark(isTarget, fields["target"], true, "cible inconnue", "target");
 
             if (error == null && fields.Contains("except"))
             {
-                error = Mark(shutters, isTarget, fields["except"], false, "exception inconnue", "except");
+                error = Mark(isTarget, fields["except"], false, "exception inconnue", "except");
             }
 
             if (error != null)
@@ -228,15 +232,20 @@ namespace Shutters.Infrastructure
                 return error;
             }
 
-            targets = GetMarked(shutters, isTarget);
-            return targets.Length == 0 ? "l'exception ne laisse aucun volet" : null;
+            targets = GetMarked(_allDevices, isTarget);
+            if (targets.Length > 0)
+            {
+                return null;
+            }
+
+            return fields.Contains("except") ? "l'exception ne laisse aucun appareil" : "aucun appareil à piloter";
         }
 
         /// <summary>
-        /// Adds or removes the shutters that one name or a list of names stands for. Returns the reason of the refusal,
+        /// Adds or removes the devices that one name or a list of names stands for. Returns the reason of the refusal,
         /// or null.
         /// </summary>
-        private string? Mark(Shutter[] shutters, bool[] isTarget, object? names, bool value, string unknown, string field)
+        private string? Mark(bool[] isTarget, object? names, bool value, string unknown, string field)
         {
             if (names is not ArrayList list)
             {
@@ -250,68 +259,58 @@ namespace Shutters.Infrastructure
 
             foreach (object? name in list)
             {
-                Shutter[]? named = FindShutters(name as string);
+                Device[]? named = FindDevices(name as string);
 
                 if (named == null)
                 {
                     return unknown + " « " + name + " »";
                 }
 
-                for (int i = 0; i < shutters.Length; i++)
+                foreach (Device device in named)
                 {
-                    if (Contains(named, shutters[i]))
-                    {
-                        isTarget[i] = value;
-                    }
+                    isTarget[_index.Find(device.Id)] = value;
                 }
             }
 
             return null;
         }
 
-        private Shutter[]? FindShutters(string? name)
+        private Device[]? FindDevices(string? name)
         {
             if (name == null)
             {
                 return null;
             }
 
-            if (name == EveryShutter)
+            if (name == EveryDevice)
             {
-                return _shutters.GetAll();
+                return _allDevices;
             }
 
-            Shutter? shutter = _shutters.FindByName(name);
-            return shutter != null ? [shutter] : _groups.FindByName(name)?.Shutters;
-        }
-
-        private static bool Contains(Shutter[] shutters, Shutter searched)
-        {
-            foreach (Shutter shutter in shutters)
+            // Already reported with the devices: the other targets still have to move.
+            if (_devices.IsIgnored(name))
             {
-                if (shutter.Id.Equals(searched.Id))
-                {
-                    return true;
-                }
+                return [];
             }
 
-            return false;
+            Device? device = _devices.FindByName(name);
+            return device != null ? [device] : _groups.FindByName(name)?.Devices;
         }
 
-        private static Shutter[] GetMarked(Shutter[] shutters, bool[] isTarget)
+        private static Device[] GetMarked(Device[] devices, bool[] isTarget)
         {
-            Shutter[] marked = new Shutter[shutters.Length];
+            Device[] marked = new Device[devices.Length];
             int count = 0;
 
-            for (int i = 0; i < shutters.Length; i++)
+            for (int i = 0; i < devices.Length; i++)
             {
                 if (isTarget[i])
                 {
-                    marked[count++] = shutters[i];
+                    marked[count++] = devices[i];
                 }
             }
 
-            Shutter[] targets = new Shutter[count];
+            Device[] targets = new Device[count];
             Array.Copy(marked, targets, count);
 
             return targets;

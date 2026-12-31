@@ -31,7 +31,7 @@ namespace Shutters.Domain.Model
             return now - _orderedAt >= duration;
         }
 
-        public ShutterMoveResult Check(ShutterState state, TimeSpan now)
+        public ShutterMoveResult Check(DeviceState state, TimeSpan now)
         {
             if (now - _orderedAt > MaxDuration)
             {
@@ -48,11 +48,11 @@ namespace Shutters.Domain.Model
 
             switch (state.Movement)
             {
-                case ShutterMovement.Opening:
+                case DeviceMovement.Opening:
                     return aboveTarget > Tolerance ? ShutterMoveResult.Abandoned : ShutterMoveResult.InProgress;
-                case ShutterMovement.Closing:
+                case DeviceMovement.Closing:
                     return aboveTarget < -Tolerance ? ShutterMoveResult.Abandoned : ShutterMoveResult.InProgress;
-                case ShutterMovement.Stopped:
+                case DeviceMovement.Stopped:
                     return CheckStopped(state.Position.Percent, aboveTarget);
                 default:
                     return ShutterMoveResult.InProgress;

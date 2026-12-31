@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using nanoFramework.TestFramework;
 using Shutters.Application;
 using Shutters.Application.Implementations;
-using Shutters.Device;
+using Shutters.Box;
 using Shutters.Domain;
 using Shutters.Infrastructure;
 using Shutters.Infrastructure.ZigbeeModule;
@@ -19,11 +19,12 @@ namespace Shutters.Tests.TestDoubles
     {
         private static readonly string[] Paths =
         [
-            @"I:\shutters.json",
+            @"I:\devices.json",
             @"I:\groups.json",
             @"I:\scenarios.json",
             @"I:\settings.json",
             @"I:\schedules.json",
+            @"I:\technical.json",
         ];
 
         private const string ScheduleStatePath = @"I:\schedules.state.json";
@@ -31,9 +32,9 @@ namespace Shutters.Tests.TestDoubles
         private readonly ServiceProvider _services;
 
         /// <summary>A null content means that the file does not exist.</summary>
-        public InstalledBox(FakeZigbeeModule module, string? shutters, string? groups, string? scenarios, string? settings, MoveWatchOptions? watch = null, string? schedules = null, IClock? clock = null)
+        public InstalledBox(FakeZigbeeModule module, string? devices, string? groups, string? scenarios, string? settings, MoveWatchOptions? watch = null, string? schedules = null, IClock? clock = null, string? technical = null)
         {
-            string?[] contents = [shutters, groups, scenarios, settings, schedules];
+            string?[] contents = [devices, groups, scenarios, settings, schedules, technical];
 
             foreach (string path in Paths)
             {
@@ -82,10 +83,10 @@ namespace Shutters.Tests.TestDoubles
 
         public IScheduleService Schedules => (IScheduleService)_services.GetRequiredService(typeof(IScheduleService));
 
-        public IShutterService Shutters => (IShutterService)_services.GetRequiredService(typeof(IShutterService));
+        public IDeviceService Devices => (IDeviceService)_services.GetRequiredService(typeof(IDeviceService));
 
-        public IShutterGroupService Groups =>
-            (IShutterGroupService)_services.GetRequiredService(typeof(IShutterGroupService));
+        public IDeviceGroupService Groups =>
+            (IDeviceGroupService)_services.GetRequiredService(typeof(IDeviceGroupService));
 
         public IScenarioService Scenarios => (IScenarioService)_services.GetRequiredService(typeof(IScenarioService));
 
@@ -96,7 +97,8 @@ namespace Shutters.Tests.TestDoubles
         {
             ((IDisposable)_services.GetRequiredService(typeof(ScheduleWatch))).Dispose();
             ((IDisposable)_services.GetRequiredService(typeof(MoveWatch))).Dispose();
-            ((IDisposable)_services.GetRequiredService(typeof(IShutterBus))).Dispose();
+            ((IDisposable)_services.GetRequiredService(typeof(IDeviceBus))).Dispose();
+            ((IDisposable)_services.GetRequiredService(typeof(IDeviceService))).Dispose();
             _services.Dispose();
 
             if (!KeepsItsState && File.Exists(ScheduleStatePath))

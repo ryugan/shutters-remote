@@ -1,9 +1,10 @@
 using System;
 using Shutters.Domain;
+using Shutters.Domain.Model;
 
 namespace Shutters.Tests.TestDoubles
 {
-    /// <summary>Keeps the origin and the message of each error: "origin : message, ".</summary>
+    /// <summary>Keeps the source and the message of each error: "source : message, ".</summary>
     public class RecordingErrorLog : IErrorLog
     {
         public string Errors { get; private set; } = "";
@@ -12,13 +13,13 @@ namespace Shutters.Tests.TestDoubles
         {
         }
 
-        public void RecordStop(string reason)
+        public void RecordStop(LogLevel level, string reason)
         {
         }
 
-        public void Record(string origin, Exception error)
+        public void Record(string source, Exception error)
         {
-            Errors += origin + " : " + error.Message + ", ";
+            Errors += source + " : " + error.Message + ", ";
         }
 
         public string Read()

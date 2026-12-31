@@ -19,7 +19,7 @@ namespace Shutters.Tests.Integration
     {
         private const string FrenchSettings = "{\"schemaVersion\":1,\"language\":\"fr\"}";
 
-        private static readonly ShutterId Bedroom = new(0x00124B0000000001);
+        private static readonly DeviceId Bedroom = new(0x00124B0000000001);
 
         /// <summary>
         /// "Good night": the scenario of the file reaches every shutter, then the module reports the end of the move
@@ -39,7 +39,7 @@ namespace Shutters.Tests.Integration
                 Assert.AreEqual("", box.Messages.DescribeResult(result));
 
                 module.Send("STATE 00124B0000000001 0 S");
-                WaitUntil(() => box.Shutters.GetKnownState(Bedroom).Position.Percent == 0);
+                WaitUntil(() => box.Devices.GetKnownState(Bedroom).Position.Percent == 0);
             }
         }
 
@@ -87,7 +87,7 @@ namespace Shutters.Tests.Integration
         /// box asks by itself, and explains that this shutter does not answer.
         /// </summary>
         [TestMethod]
-        public void ShutterSilentAfterAnOrder_IsAskedAndExplained()
+        public void DeviceSilentAfterAnOrder_IsAskedAndExplained()
         {
             FakeZigbeeModule module = new();
 
@@ -175,8 +175,8 @@ namespace Shutters.Tests.Integration
                 module.Error = "UNREACH";
 
                 Assert.AreEqual(
-                    "Aucun volet ne répond. Débranchez puis rebranchez le boîtier. "
-                    + "Si rien ne change, vérifiez l'alimentation des volets.",
+                    "Aucun appareil ne répond. Débranchez puis rebranchez le boîtier. "
+                    + "Si rien ne change, vérifiez l'alimentation des appareils.",
                     box.Messages.DescribeResult(box.Scenarios.Run("Good night")));
             }
         }
@@ -215,7 +215,7 @@ namespace Shutters.Tests.Integration
             using (InstalledBox box = new(module, null, null, null, null))
             {
                 WaitUntil(() => module.HelloCount == 1);
-                Assert.IsTrue(box.Shutters.CloseAll().IsComplete);
+                Assert.IsTrue(box.Devices.CloseAll().IsComplete);
 
                 try
                 {
@@ -231,12 +231,86 @@ namespace Shutters.Tests.Integration
             }
         }
 
+        /// <summary>
+        /// The number of devices accepted comes from technical.json: with 1, only the first of the three examples is asked.
+        /// </summary>
+        [TestMethod]
+        public void MaxDevices_OfTheTechnicalSettingsLimitsTheHouse()
+        {
+            FakeZigbeeModule module = new();
+
+            using (InstalledBox box = new(module, ExampleConfiguration.Devices, null, null, null, technical: "{\"schemaVersion\":1,\"maxDevices\":1}"))
+            {
+                WaitUntil(() => module.ReadCount == 1);
+                Thread.Sleep(50);
+
+                Assert.AreEqual(1, module.ReadCount);
+                Assert.Contains("Trop d'appareils : 1 au maximum.", box.Display.AllMessages);
+            }
+        }
+
+        /// <summary>
+        /// With the "group" mode, the scenario of the file closes the three examples with a single message, once they have
+        /// joined their group.
+        /// </summary>
+        [TestMethod]
+        public void GroupMode_OfTheTechnicalSettingsCloseTheHouseAtOnce()
+        {
+            FakeZigbeeModule module = new();
+
+            using (InstalledBox box = InstallWith(module, "{\"schemaVersion\":1,\"sendingMode\":\"group\"}"))
+            {
+                WaitUntil(() => box.Display.AllMessages.Contains("prêt : 3 appareils"));
+
+                Assert.IsTrue(box.Scenarios.Run("Good night").IsComplete);
+
+                Assert.AreEqual("GCLOSE, ", module.GroupOrders);
+                Assert.AreEqual("", module.Orders);
+            }
+        }
+
+        /// <summary>
+        /// With the "severalAtOnce" mode, the three orders leave although none has its answer yet. Without it, only the
+        /// first one would.
+        /// </summary>
+        [TestMethod]
+        public void SeveralAtOnceMode_OfTheTechnicalSettingsDoNotWaitForEachOther()
+        {
+            FakeZigbeeModule module = new();
+
+            using (InstalledBox box = InstallWith(module, "{\"schemaVersion\":1,\"sendingMode\":\"severalAtOnce\"}"))
+            {
+                WaitUntil(() => module.ReadCount == 3);
+                Thread.Sleep(50);
+                module.LostReplies = 3;
+                GroupCommandResultDto? result = null;
+                Thread order = new(() => result = box.Scenarios.Run("Good night"));
+                order.Start();
+                WaitUntil(() => module.OrderCount == 3);
+                Assert.IsNull(result);
+
+                order.Join();
+                Assert.AreEqual(3, result!.Failures.Length);
+            }
+        }
+
+        private static InstalledBox InstallWith(FakeZigbeeModule module, string technical)
+        {
+            return new InstalledBox(
+                module,
+                ExampleConfiguration.Devices,
+                ExampleConfiguration.Groups,
+                ExampleConfiguration.Scenarios,
+                null,
+                technical: technical);
+        }
+
         /// <summary>The delivered example files, once the module has answered the first readings.</summary>
         private static InstalledBox Install(FakeZigbeeModule module, string? settings, MoveWatchOptions? watch = null, string? schedules = null, IClock? clock = null)
         {
             InstalledBox box = new(
                 module,
-                ExampleConfiguration.Shutters,
+                ExampleConfiguration.Devices,
                 ExampleConfiguration.Groups,
                 ExampleConfiguration.Scenarios,
                 settings,

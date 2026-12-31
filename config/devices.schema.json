@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Configuration des volets",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "devices"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "devices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["address", "name"],
+        "properties": {
+          "address": {
+            "description": "Adresse IEEE Zigbee du volet : 0x suivi de 16 chiffres hexadécimaux. Unique.",
+            "type": "string",
+            "pattern": "^0x[0-9A-Fa-f]{16}$"
+          },
+          "name": {
+            "description": "Nom destiné à Alexa. Unique. 32 octets UTF-8 au maximum : un caractère accentué compte pour 2.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "pattern": "\\S"
+          },
+          "type": {
+            "description": "Type d'appareil. Absent : volet. Une lampe s'éteint à 0 et brille au maximum à 100.",
+            "enum": ["shutter", "light"],
+            "default": "shutter"
+          },
+          "description": {
+            "description": "Aide-mémoire personnel, jamais envoyé à Alexa.",
+            "type": "string"
+          },
+          "favoritePosition": {
+            "description": "Position favorite : 0 = fermé, 100 = ouvert. Au-delà, le volet s'arrête à 0 ou à 100.",
+            "type": "integer"
+          }
+        }
+      }
+    }
+  }
+}

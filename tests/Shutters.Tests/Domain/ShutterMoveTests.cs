@@ -13,10 +13,10 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void StoppedAtTheTarget_HasArrived()
         {
-            AssertResult(ShutterMoveResult.Arrived, 100, 0, 0, ShutterMovement.Stopped);
-            AssertResult(ShutterMoveResult.Arrived, 100, 0, 5, ShutterMovement.Stopped);
-            AssertResult(ShutterMoveResult.Arrived, 0, 50, 45, ShutterMovement.Stopped);
-            AssertResult(ShutterMoveResult.Arrived, 0, 50, 55, ShutterMovement.Stopped);
+            AssertResult(ShutterMoveResult.Arrived, 100, 0, 0, DeviceMovement.Stopped);
+            AssertResult(ShutterMoveResult.Arrived, 100, 0, 5, DeviceMovement.Stopped);
+            AssertResult(ShutterMoveResult.Arrived, 0, 50, 45, DeviceMovement.Stopped);
+            AssertResult(ShutterMoveResult.Arrived, 0, 50, 55, DeviceMovement.Stopped);
         }
 
         /// <summary>
@@ -26,9 +26,9 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void StoppedOnTheWay_IsStoppedEarly()
         {
-            AssertResult(ShutterMoveResult.StoppedEarly, 100, 0, 40, ShutterMovement.Stopped);
-            AssertResult(ShutterMoveResult.StoppedEarly, 0, 100, 40, ShutterMovement.Stopped);
-            AssertResult(ShutterMoveResult.StoppedEarly, 100, 0, 6, ShutterMovement.Stopped);
+            AssertResult(ShutterMoveResult.StoppedEarly, 100, 0, 40, DeviceMovement.Stopped);
+            AssertResult(ShutterMoveResult.StoppedEarly, 0, 100, 40, DeviceMovement.Stopped);
+            AssertResult(ShutterMoveResult.StoppedEarly, 100, 0, 6, DeviceMovement.Stopped);
         }
 
         /// <summary>
@@ -38,19 +38,19 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void StillAtTheStart_NeverMoved()
         {
-            AssertResult(ShutterMoveResult.NeverMoved, 100, 0, 100, ShutterMovement.Stopped);
-            AssertResult(ShutterMoveResult.NeverMoved, 100, 0, 95, ShutterMovement.Stopped);
-            AssertResult(ShutterMoveResult.StoppedEarly, 100, 0, 94, ShutterMovement.Stopped);
-            AssertResult(ShutterMoveResult.NeverMoved, 0, 100, 0, ShutterMovement.Stopped);
+            AssertResult(ShutterMoveResult.NeverMoved, 100, 0, 100, DeviceMovement.Stopped);
+            AssertResult(ShutterMoveResult.NeverMoved, 100, 0, 95, DeviceMovement.Stopped);
+            AssertResult(ShutterMoveResult.StoppedEarly, 100, 0, 94, DeviceMovement.Stopped);
+            AssertResult(ShutterMoveResult.NeverMoved, 0, 100, 0, DeviceMovement.Stopped);
         }
 
         /// <summary>While it moves towards the target, or when the movement is not known yet, there is nothing to say.</summary>
         [TestMethod]
         public void MovingToTheTarget_IsInProgress()
         {
-            AssertResult(ShutterMoveResult.InProgress, 100, 0, 40, ShutterMovement.Closing);
-            AssertResult(ShutterMoveResult.InProgress, 0, 100, 40, ShutterMovement.Opening);
-            AssertResult(ShutterMoveResult.InProgress, 100, 0, 40, ShutterMovement.Unknown);
+            AssertResult(ShutterMoveResult.InProgress, 100, 0, 40, DeviceMovement.Closing);
+            AssertResult(ShutterMoveResult.InProgress, 0, 100, 40, DeviceMovement.Opening);
+            AssertResult(ShutterMoveResult.InProgress, 100, 0, 40, DeviceMovement.Unknown);
         }
 
         /// <summary>
@@ -60,9 +60,9 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void MovingAwayFromTheTarget_IsAbandoned()
         {
-            AssertResult(ShutterMoveResult.Abandoned, 100, 0, 40, ShutterMovement.Opening);
-            AssertResult(ShutterMoveResult.Abandoned, 0, 100, 40, ShutterMovement.Closing);
-            AssertResult(ShutterMoveResult.Abandoned, 100, 33, 20, ShutterMovement.Closing);
+            AssertResult(ShutterMoveResult.Abandoned, 100, 0, 40, DeviceMovement.Opening);
+            AssertResult(ShutterMoveResult.Abandoned, 0, 100, 40, DeviceMovement.Closing);
+            AssertResult(ShutterMoveResult.Abandoned, 100, 33, 20, DeviceMovement.Closing);
         }
 
         /// <summary>
@@ -71,8 +71,8 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void StoppedOffTheWay_IsAbandoned()
         {
-            AssertResult(ShutterMoveResult.Abandoned, 100, 33, 0, ShutterMovement.Stopped);
-            AssertResult(ShutterMoveResult.Abandoned, 50, 0, 80, ShutterMovement.Stopped);
+            AssertResult(ShutterMoveResult.Abandoned, 100, 33, 0, DeviceMovement.Stopped);
+            AssertResult(ShutterMoveResult.Abandoned, 50, 0, 80, DeviceMovement.Stopped);
         }
 
         /// <summary>Without a known position, before or during the move, nothing false is said.</summary>
@@ -82,9 +82,9 @@ namespace Shutters.Tests.Domain
             ShutterMove unknownStart = new(null, Position.Closed, Start);
             ShutterMove move = new(Position.Open, Position.Closed, Start);
 
-            Assert.IsTrue(unknownStart.Check(At(40, ShutterMovement.Stopped), Start) == ShutterMoveResult.StoppedEarly);
+            Assert.IsTrue(unknownStart.Check(At(40, DeviceMovement.Stopped), Start) == ShutterMoveResult.StoppedEarly);
             Assert.IsTrue(
-                move.Check(ShutterState.WithUnknownPosition(ShutterMovement.Stopped), Start) == ShutterMoveResult.InProgress);
+                move.Check(DeviceState.WithUnknownPosition(DeviceMovement.Stopped), Start) == ShutterMoveResult.InProgress);
         }
 
         /// <summary>
@@ -94,18 +94,18 @@ namespace Shutters.Tests.Domain
         public void OldOrder_IsAbandoned()
         {
             ShutterMove move = new(Position.Open, Position.Closed, Start);
-            ShutterState stopped = At(40, ShutterMovement.Stopped);
+            DeviceState stopped = At(40, DeviceMovement.Stopped);
 
             Assert.IsTrue(move.Check(stopped, Start + TimeSpan.FromSeconds(180)) == ShutterMoveResult.StoppedEarly);
             Assert.IsTrue(move.Check(stopped, Start + TimeSpan.FromSeconds(181)) == ShutterMoveResult.Abandoned);
         }
 
-        private static ShutterState At(int percent, ShutterMovement movement)
+        private static DeviceState At(int percent, DeviceMovement movement)
         {
-            return ShutterState.At(new Position(percent), movement);
+            return DeviceState.At(new Position(percent), movement);
         }
 
-        private static void AssertResult(ShutterMoveResult expected, int start, int target, int current, ShutterMovement movement)
+        private static void AssertResult(ShutterMoveResult expected, int start, int target, int current, DeviceMovement movement)
         {
             ShutterMove move = new(new Position(start), new Position(target), Start);
             ShutterMoveResult result = move.Check(At(current, movement), Start + TimeSpan.FromSeconds(30));

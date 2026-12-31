@@ -2,10 +2,10 @@ using Shutters.Domain.Model;
 
 namespace Shutters.Domain.Exceptions
 {
-    public class NoFavoritePositionException : ShutterErrorException
+    public class NoFavoritePositionException : DeviceErrorException
     {
-        public NoFavoritePositionException(Shutter shutter)
-            : base(ErrorCode.NoFavoritePosition, shutter.Name, "Le volet « " + shutter.Name + " » n'a pas de position favorite.")
+        public NoFavoritePositionException(Device device)
+            : base(ErrorCode.NoFavoritePosition, device.Name, "L'appareil « " + device.Name + " » n'a pas de position favorite.")
         {
         }
     }

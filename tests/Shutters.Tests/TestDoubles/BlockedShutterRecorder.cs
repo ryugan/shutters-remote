@@ -5,7 +5,7 @@ namespace Shutters.Tests.TestDoubles
     /// <summary>Notes the shutters reported as blocked.</summary>
     public class BlockedShutterRecorder
     {
-        public BlockedShutterRecorder(IShutterService service)
+        public BlockedShutterRecorder(IDeviceService service)
         {
             service.ShutterBlocked += (sender, e) =>
                 Alerts += e.Shutter.Name + " " + e.StoppedAt.Percent.ToString() + "/" + e.Target.Percent.ToString() + (e.HasMoved ? "" : " never moved") + ", ";

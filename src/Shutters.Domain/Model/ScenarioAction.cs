@@ -4,10 +4,10 @@ namespace Shutters.Domain.Model
 {
     public sealed class ScenarioAction
     {
-        /// <param name="targets">Null means every shutter.</param>
+        /// <param name="targets">Null means every device.</param>
         public ScenarioAction(
             ScenarioActionType type,
-            Shutter[]? targets = null,
+            Device[]? targets = null,
             Position? position = null,
             MoveStep? step = null)
         {
@@ -25,37 +25,43 @@ namespace Shutters.Domain.Model
             Targets = targets;
             Position = position;
             Step = step;
+            Order = CreateOrder(type, position, step);
         }
 
         public ScenarioActionType Type { get; }
 
-        public Shutter[]? Targets { get; }
+        public Device[]? Targets { get; }
 
         public Position? Position { get; }
 
         public MoveStep? Step { get; }
 
-        public bool AppliesTo(Shutter shutter)
+        /// <summary>One instance for all the targets, so that they can receive it together.</summary>
+        public DeviceOrder Order { get; }
+
+        /// <summary>False when a device has no favorite position to go to.</summary>
+        public bool CanMove(Device device)
         {
-            if (Type == ScenarioActionType.GoToFavorite && shutter.FavoritePosition == null)
-            {
-                return false;
-            }
+            return Type != ScenarioActionType.GoToFavorite || device.FavoritePosition != null;
+        }
 
-            if (Targets == null)
+        private static DeviceOrder CreateOrder(ScenarioActionType type, Position? position, MoveStep? step)
+        {
+            switch (type)
             {
-                return true;
+                case ScenarioActionType.Open:
+                    return DeviceOrder.Open;
+                case ScenarioActionType.Close:
+                    return DeviceOrder.Close;
+                case ScenarioActionType.GoTo:
+                    return DeviceOrder.GoTo(position!);
+                case ScenarioActionType.Raise:
+                    return DeviceOrder.Raise(step!);
+                case ScenarioActionType.Lower:
+                    return DeviceOrder.Lower(step!);
+                default:
+                    return DeviceOrder.GoToFavorite;
             }
-
-            foreach (Shutter target in Targets)
-            {
-                if (target.Id.Equals(shutter.Id))
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
     }
 }

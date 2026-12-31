@@ -11,12 +11,9 @@ namespace Shutters.Application.Implementations
     /// </summary>
     public class ScheduleService : IScheduleService
     {
-        // Beyond that, opening the shutters would surprise more than it helps.
+        // Beyond that, opening the devices would surprise more than it helps.
         private static readonly TimeSpan MaxDelay = new(0, 15, 0);
         private static readonly TimeSpan MaxClockCorrection = new(1, 0, 0);
-
-        // Without the time, the device starts in 1970.
-        private const int FirstPossibleYear = 2026;
 
         private readonly IScheduleRepository _schedules;
         private readonly ISettingsRepository _settings;
@@ -24,6 +21,10 @@ namespace Shutters.Application.Implementations
         private readonly IScheduleStateRepository _states;
         private readonly object _lock = new();
         private DateTime _lastCheck;
+
+        // Nothing leaves between these two instants, whatever the mode: no need to compute the sun at every check.
+        private DateTime _quietFrom;
+        private DateTime _quietUntil;
 
         public ScheduleService(IScheduleRepository schedules, ISettingsRepository settings, IScheduleStateRepository states, IClock clock)
         {
@@ -38,7 +39,7 @@ namespace Shutters.Application.Implementations
             _lastCheck = state.LastCheck;
         }
 
-        public bool IsTimeKnown => IsKnown(_clock.UtcNow);
+        public bool IsTimeKnown => ClockTime.IsKnown(_clock.UtcNow);
 
         public bool IsSuspended { get; private set; }
 
@@ -74,7 +75,7 @@ namespace Shutters.Application.Implementations
         {
             DateTime now = _clock.UtcNow;
 
-            if (IsSuspended || !IsKnown(now))
+            if (IsSuspended || !ClockTime.IsKnown(now))
             {
                 return null;
             }
@@ -99,7 +100,7 @@ namespace Shutters.Application.Implementations
         {
             DateTime now = _clock.UtcNow;
 
-            if (!IsKnown(now))
+            if (!ClockTime.IsKnown(now))
             {
                 return [];
             }
@@ -122,7 +123,13 @@ namespace Shutters.Application.Implementations
             DateTime after = _lastCheck > earliest ? _lastCheck : earliest;
             _lastCheck = now;
 
-            Schedule[] due = IsSuspended ? [] : FindDue(after, now);
+            if (IsSuspended || (after >= _quietFrom && now < _quietUntil))
+            {
+                return [];
+            }
+
+            Schedule[] due = FindDue(after, now);
+            FindQuietTime(now);
 
             // Before the orders leave: after a power cut at the wrong time, a lost departure is better than two.
             if (due.Length > 0)
@@ -131,6 +138,22 @@ namespace Shutters.Application.Implementations
             }
 
             return due;
+        }
+
+        /// <summary>One day at most: near the poles, a schedule may have no departure for weeks, then one.</summary>
+        private void FindQuietTime(DateTime now)
+        {
+            HouseTimeZone zone = _settings.Get().TimeZone;
+            _quietFrom = now;
+            _quietUntil = now.AddDays(1);
+
+            foreach (Schedule schedule in _schedules.GetAll())
+            {
+                if (schedule.TryFindNext(now, zone, out DateTime departure) && departure < _quietUntil)
+                {
+                    _quietUntil = departure;
+                }
+            }
         }
 
         private void Save()
@@ -170,11 +193,6 @@ namespace Shutters.Application.Implementations
             Array.Copy(sorted, due, count);
 
             return due;
-        }
-
-        private static bool IsKnown(DateTime time)
-        {
-            return time.Year >= FirstPossibleYear;
         }
     }
 }
