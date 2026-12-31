@@ -4,7 +4,7 @@
 
 A small box that drives about ten Profalux Zigbee 3.0 roller shutters, without replacing the wall remotes already in the house.
 
-> **Status: simulation only.** The code runs on a PC, against simulated shutters. Nothing has been tested on hardware, and no real shutter has been driven.
+> **Status: simulation only.** The code runs on a PC, against simulated shutters, and on an emulated ESP32-S3 with a simulated Zigbee network. Nothing has been tested on hardware, and no real shutter has been driven.
 
 ## The problem
 
@@ -19,15 +19,15 @@ flowchart LR
     H2 <-->|Zigbee| Shutters
 ```
 
-The C# code talks to an interface and knows nothing about Zigbee. This first milestone runs entirely on a PC. The C# side of the dialogue with the H2 is written and tested against a fake H2. The serial port is written but not used yet, and not tested on hardware. The H2 firmware and Alexa come later.
+The C# code talks to an interface and knows nothing about Zigbee. This first milestone runs entirely on a PC. The C# side of the dialogue with the H2 is written and tested against a fake H2. The serial port is tested on an emulated chip, but the application does not use it yet. It is not tested on hardware. The H2 firmware and Alexa come later.
 
 | Project | Role |
 |---|---|
-| `Shutters.Domain` | Shutters, positions, calibration, and the interfaces the rest implements |
-| `Shutters.Application` | Orders to one shutter, a group or all of them, scenarios, schedules, last known state |
-| `Shutters.Infrastructure` | JSON configuration, clock, console |
+| `Shutters.Domain` | Devices (shutters and lights), positions, calibration, and the interfaces the rest implements |
+| `Shutters.Application` | Orders to one device, a group or all of them, scenarios, schedules, last known state, check of the network |
+| `Shutters.Infrastructure` | JSON configuration, link to the Zigbee module, clock, console, error log |
 | `Shutters.Simulation` | Simulated shutters, wall remote and unreachable shutters included |
-| `Shutters.Device` | Startup, and the only place that picks implementations |
+| `Shutters.Box` | Startup, and the only place that picks implementations |
 
 ## Building and testing
 
@@ -42,26 +42,28 @@ The tests run on the nanoFramework virtual device, and [their index](tests/READM
 To start the application on the virtual device, after a build:
 
 ```powershell
-nanoclr run --assemblies (Get-ChildItem src/Shutters.Device/bin/Debug/*.pe).FullName
+nanoclr run --assemblies (Get-ChildItem src/Shutters.Box/bin/Debug/*.pe).FullName
 ```
 
 It prints `Hello World`, then waits. Press Ctrl+C to stop it.
 
-## Configuring your shutters
+To go further without hardware, run it on an emulated ESP32-S3 with a fake Zigbee module or a simulated Zigbee network, or load it with up to 200 devices: see [Virtual chip](docs/VIRTUAL-CHIP.md).
 
-Copy the examples of `config/`, replace the shutters with yours, then check your files:
+## Configuring your house
+
+Copy the examples of `config/`, replace the devices with yours, then check your files:
 
 ```powershell
 ./scripts/deploy-config.ps1 -ValidateOnly
 ```
 
-Groups, scenarios, schedules, time zone and sending to the device: see [Configuration](config/README.md).
+Hardware handled, groups, scenarios, schedules, time zone and sending to the device: see [Configuration](config/README.md).
 
 This version always runs in simulation, says so at startup, and falls back to ten simulated shutters when no shutter is loaded. Nothing starts a scenario on the device yet.
 
 ## When something goes wrong
 
-Error messages, blocked shutters and the error log: see [Troubleshooting](docs/TROUBLESHOOTING.md).
+Devices that do not answer, search of the network, error messages, blocked shutters and the error log: see [Troubleshooting](docs/TROUBLESHOOTING.md).
 
 ## Limits of the platform
 
@@ -76,7 +78,7 @@ dotnet tool restore
 dotnet nanoff --target ESP32_S3_OCTAL --serialport COM5 --update
 ```
 
-Then deploy `Shutters.Device` from Visual Studio, with the device selected in the Device Explorer.
+Then deploy `Shutters.Box` from Visual Studio, with the device selected in the Device Explorer.
 
 ## How this project is built
 
