@@ -19,7 +19,7 @@ namespace Shutters.Tests.Application
             ExampleHouse house = new();
 
             Assert.AreEqual("", house.Display.AllMessages);
-            Assert.AreEqual(6, house.ScenarioRepository.GetAll().Length);
+            Assert.AreEqual(7, house.ScenarioRepository.GetAll().Length);
         }
 
         /// <summary>
@@ -36,6 +36,7 @@ namespace Shutters.Tests.Application
             AssertScenario("More light", "GoTo 70 1, GoTo 70 2, GoTo 70 3, ", "70 70 70");
             AssertScenario("Favorite positions", "GoTo 30 3, ", "50 50 30");
             AssertScenario("Nap upstairs", "Close 1, Close 2, ", "0 0 50");
+            AssertScenario("Quiet morning", "Open 2, Open 3, ", "50 100 100");
         }
 
         /// <summary>

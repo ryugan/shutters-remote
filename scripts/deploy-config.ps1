@@ -110,21 +110,52 @@ function Get-GroupError([object] $Group, [object[]] $Shutters) {
     }
 }
 
+# Names of the shutters that a name or a list of names stands for. Adds an error for each unknown name.
+function Resolve-ShutterName([object] $Names, [string] $Field, [string] $Unknown, [object[]] $Shutters, [object[]] $Groups, [System.Collections.Generic.List[string]] $Errors) {
+    if ($Names -is [array] -and $Names.Count -eq 0) {
+        $Errors.Add("la liste « $Field » est vide")
+    }
+
+    $shutterNames = @($Shutters | ForEach-Object { $_['name'] })
+    foreach ($name in @(, $Names | ForEach-Object { $_ })) {
+        $group = $Groups | Where-Object { $name -is [string] -and $_['name'] -ceq $name } | Select-Object -First 1
+        if ($name -is [string] -and $name -ceq '*') {
+            $shutterNames
+        }
+        elseif ($name -is [string] -and $shutterNames -ccontains $name) {
+            $name
+        }
+        elseif ($group) {
+            $group['shutters']
+        }
+        else {
+            $Errors.Add("$Unknown « $name »")
+        }
+    }
+}
+
 function Get-ActionError([object] $Action, [object[]] $Shutters, [object[]] $Groups) {
     if ($Action -isnot [System.Collections.IDictionary]) {
         return 'ce n''est pas un objet JSON'
     }
 
-    $target = $Action['target']
-    $targetNames = @($target)
-    $group = $Groups | Where-Object { $_['name'] -ceq $target } | Select-Object -First 1
-    if ($group) {
-        $targetNames = @($group['shutters'])
+    # A misspelled "except" would move the shutter that had to stay still.
+    foreach ($field in $Action.Keys) {
+        if (@('target', 'except', 'do', 'position', 'by') -cnotcontains $field) {
+            "champ inconnu « $field »"
+        }
     }
 
-    if ($target -isnot [string] -or ($target -cne '*' -and -not $group -and @($Shutters | ForEach-Object { $_['name'] }) -cnotcontains $target)) {
-        "cible inconnue « $target »"
+    $nameErrors = [System.Collections.Generic.List[string]]::new()
+    $targetNames = @(Resolve-ShutterName $Action['target'] 'target' 'cible inconnue' $Shutters $Groups $nameErrors)
+    if ($Action.Contains('except')) {
+        $exceptNames = @(Resolve-ShutterName $Action['except'] 'except' 'exception inconnue' $Shutters $Groups $nameErrors)
+        $targetNames = @($targetNames | Where-Object { $exceptNames -cnotcontains $_ })
+        if ($nameErrors.Count -eq 0 -and $targetNames.Count -eq 0) {
+            $nameErrors.Add('l''exception ne laisse aucun volet')
+        }
     }
+    $nameErrors
 
     if (@('open', 'close', 'goto', 'favorite', 'raise', 'lower') -cnotcontains $Action['do']) {
         return "action inconnue « $($Action['do']) »"
@@ -150,7 +181,8 @@ function Get-ActionError([object] $Action, [object[]] $Shutters, [object[]] $Gro
         '« by » réservé à « raise » et « lower »'
     }
 
-    if ($Action['do'] -ceq 'favorite') {
+    # For "*", those without a favorite are skipped.
+    if ($Action['do'] -ceq 'favorite' -and -not ($Action['target'] -is [string] -and $Action['target'] -ceq '*')) {
         foreach ($shutter in $Shutters) {
             if ($targetNames -ccontains $shutter['name'] -and -not $shutter.Contains('favoritePosition')) {
                 "« $($shutter['name']) » n'a pas de position favorite"

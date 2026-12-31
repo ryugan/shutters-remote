@@ -143,9 +143,11 @@ namespace Shutters.Infrastructure
                 return "ce n'est pas un objet JSON";
             }
 
-            if (!TryFindTargets(fields["target"] as string, out Shutter[]? targets))
+            string? targetError = TryFindTargets(fields, out Shutter[]? targets);
+
+            if (targetError != null)
             {
-                return "cible inconnue « " + fields["target"] + " »";
+                return targetError;
             }
 
             if (!TryReadType(fields["do"] as string, out ScenarioActionType type))
@@ -184,7 +186,8 @@ namespace Shutters.Infrastructure
                 return "« by » réservé à « raise » et « lower »";
             }
 
-            if (type == ScenarioActionType.GoToFavorite && targets != null)
+            // For "*", with or without an exception, those without a favorite are skipped.
+            if (type == ScenarioActionType.GoToFavorite && targets != null && !EveryShutter.Equals(fields["target"]))
             {
                 foreach (Shutter shutter in targets)
                 {
@@ -199,20 +202,119 @@ namespace Shutters.Infrastructure
             return null;
         }
 
-        /// <summary>Null targets mean every shutter.</summary>
-        private bool TryFindTargets(string? name, out Shutter[]? targets)
+        /// <summary>
+        /// Returns the reason of the refusal, or null when the targets are found. Null targets mean every shutter.
+        /// </summary>
+        private string? TryFindTargets(Hashtable fields, out Shutter[]? targets)
         {
             targets = null;
 
-            if (name == null || name == EveryShutter)
+            if (EveryShutter.Equals(fields["target"]) && !fields.Contains("except"))
             {
-                return name != null;
+                return null;
+            }
+
+            Shutter[] shutters = _shutters.GetAll();
+            bool[] isTarget = new bool[shutters.Length];
+            string? error = Mark(shutters, isTarget, fields["target"], true, "cible inconnue", "target");
+
+            if (error == null && fields.Contains("except"))
+            {
+                error = Mark(shutters, isTarget, fields["except"], false, "exception inconnue", "except");
+            }
+
+            if (error != null)
+            {
+                return error;
+            }
+
+            targets = GetMarked(shutters, isTarget);
+            return targets.Length == 0 ? "l'exception ne laisse aucun volet" : null;
+        }
+
+        /// <summary>
+        /// Adds or removes the shutters that one name or a list of names stands for. Returns the reason of the refusal,
+        /// or null.
+        /// </summary>
+        private string? Mark(Shutter[] shutters, bool[] isTarget, object? names, bool value, string unknown, string field)
+        {
+            if (names is not ArrayList list)
+            {
+                list = [names];
+            }
+
+            if (list.Count == 0)
+            {
+                return "la liste « " + field + " » est vide";
+            }
+
+            foreach (object? name in list)
+            {
+                Shutter[]? named = FindShutters(name as string);
+
+                if (named == null)
+                {
+                    return unknown + " « " + name + " »";
+                }
+
+                for (int i = 0; i < shutters.Length; i++)
+                {
+                    if (Contains(named, shutters[i]))
+                    {
+                        isTarget[i] = value;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private Shutter[]? FindShutters(string? name)
+        {
+            if (name == null)
+            {
+                return null;
+            }
+
+            if (name == EveryShutter)
+            {
+                return _shutters.GetAll();
             }
 
             Shutter? shutter = _shutters.FindByName(name);
-            targets = shutter != null ? [shutter] : _groups.FindByName(name)?.Shutters;
+            return shutter != null ? [shutter] : _groups.FindByName(name)?.Shutters;
+        }
 
-            return targets != null;
+        private static bool Contains(Shutter[] shutters, Shutter searched)
+        {
+            foreach (Shutter shutter in shutters)
+            {
+                if (shutter.Id.Equals(searched.Id))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static Shutter[] GetMarked(Shutter[] shutters, bool[] isTarget)
+        {
+            Shutter[] marked = new Shutter[shutters.Length];
+            int count = 0;
+
+            for (int i = 0; i < shutters.Length; i++)
+            {
+                if (isTarget[i])
+                {
+                    marked[count++] = shutters[i];
+                }
+            }
+
+            Shutter[] targets = new Shutter[count];
+            Array.Copy(marked, targets, count);
+
+            return targets;
         }
 
         private static bool TryReadType(string? text, out ScenarioActionType type)

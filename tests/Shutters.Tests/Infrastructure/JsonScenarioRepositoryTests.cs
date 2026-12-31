@@ -43,6 +43,72 @@ namespace Shutters.Tests.Infrastructure
         }
 
         /// <summary>
+        /// "The bedroom and the kitchen": a list mixes shutters and groups. A shutter named twice, by itself and
+        /// through its group, is there once.
+        /// </summary>
+        [TestMethod]
+        public void ListOfTargets_MixesShuttersAndGroups()
+        {
+            Assert.AreEqual("Bedroom, Kitchen, ", LoadTargets("\"target\":[\"Bedroom\",\"Kitchen\"]"));
+            Assert.AreEqual("Bedroom, Office, Kitchen, ", LoadTargets("\"target\":[\"Bedroom\",\"Upstairs\",\"Kitchen\"]"));
+            Assert.AreEqual("Kitchen, ", LoadTargets("\"target\":[\"Kitchen\"]"));
+            Assert.AreEqual("Bedroom, Office, Kitchen, ", LoadTargets("\"target\":[\"Kitchen\",\"*\"]"));
+        }
+
+        /// <summary>
+        /// "Everything but the bedroom": the exception is a shutter, a group or a list, and applies to any target. An
+        /// exception that removes nothing is not a mistake: the group may change later.
+        /// </summary>
+        [TestMethod]
+        public void Except_RemovesShutters()
+        {
+            Assert.AreEqual("Office, Kitchen, ", LoadTargets("\"target\":\"*\",\"except\":\"Bedroom\""));
+            Assert.AreEqual("Kitchen, ", LoadTargets("\"target\":\"*\",\"except\":\"Upstairs\""));
+            Assert.AreEqual("Office, ", LoadTargets("\"target\":\"*\",\"except\":[\"Bedroom\",\"Kitchen\"]"));
+            Assert.AreEqual("Office, ", LoadTargets("\"target\":\"Upstairs\",\"except\":\"Bedroom\""));
+            Assert.AreEqual("Bedroom, Office, ", LoadTargets("\"target\":\"Upstairs\",\"except\":\"Kitchen\""));
+        }
+
+        /// <summary>
+        /// "Everyone but the bedroom to their favorite position" skips the shutters without a favorite, exactly as "*"
+        /// does. Naming such a shutter stays a mistake, in a list too.
+        /// </summary>
+        [TestMethod]
+        public void FavoriteWithAnException_SkipsThoseWithoutOne()
+        {
+            RecordingStatusDisplay display = new();
+            IScenarioRepository scenarios = Load(
+                "{\"name\":\"Test\",\"actions\":[{\"target\":\"*\",\"except\":\"Bedroom\",\"do\":\"favorite\"}]}",
+                display);
+
+            Assert.AreEqual("", display.AllMessages);
+            Assert.AreEqual(1, scenarios.GetAll().Length);
+            AssertActionIsRefused(
+                "{\"target\":[\"Office\",\"Kitchen\"],\"do\":\"favorite\"}",
+                "« Kitchen » n'a pas de position favorite");
+        }
+
+        /// <summary>
+        /// Each mistake in a list or an exception refuses the scenario and names the wrong part. An exception that
+        /// leaves nobody would be a scenario that does nothing.
+        /// </summary>
+        [TestMethod]
+        public void InvalidListOrException_IsRefusedWithItsReason()
+        {
+            AssertActionIsRefused("{\"target\":[],\"do\":\"open\"}", "la liste « target » est vide");
+            AssertActionIsRefused("{\"target\":[\"Bedroom\",\"Garage\"],\"do\":\"open\"}", "cible inconnue « Garage »");
+            AssertActionIsRefused("{\"target\":[\"Bedroom\",null],\"do\":\"open\"}", "cible inconnue «  »");
+            AssertActionIsRefused("{\"target\":[\"Bedroom\",5],\"do\":\"open\"}", "cible inconnue « 5 »");
+            AssertActionIsRefused("{\"target\":{},\"do\":\"open\"}", "cible inconnue");
+            AssertActionIsRefused("{\"target\":\"*\",\"except\":\"Garage\",\"do\":\"open\"}", "exception inconnue « Garage »");
+            AssertActionIsRefused("{\"target\":\"*\",\"except\":\"\",\"do\":\"open\"}", "exception inconnue «  »");
+            AssertActionIsRefused("{\"target\":\"*\",\"except\":null,\"do\":\"open\"}", "exception inconnue «  »");
+            AssertActionIsRefused("{\"target\":\"*\",\"except\":[],\"do\":\"open\"}", "la liste « except » est vide");
+            AssertActionIsRefused("{\"target\":\"*\",\"except\":\"*\",\"do\":\"open\"}", "l'exception ne laisse aucun volet");
+            AssertActionIsRefused("{\"target\":\"Bedroom\",\"except\":\"Upstairs\",\"do\":\"open\"}", "l'exception ne laisse aucun volet");
+        }
+
+        /// <summary>
         /// Each mistake refuses the whole scenario, because half a scenario would surprise. The message says which
         /// action and why, and the valid scenario next to it still loads.
         /// </summary>
@@ -183,6 +249,33 @@ namespace Shutters.Tests.Infrastructure
         {
             AssertNothingIsLoaded(
                 "{\"schemaVersion\":1,\"scenarios\":[{\"name\":\"A\",\"actions\":[{\"target\":\"*\",\"do\":\"goto\",\"position\":99999999999999999999}]}]}",
+                "JSON invalide");
+        }
+
+        /// <summary>Names of the shutters that an action with these targets concerns.</summary>
+        private static string LoadTargets(string fields)
+        {
+            RecordingStatusDisplay display = new();
+            Scenario? scenario = Load("{\"name\":\"Test\",\"actions\":[{" + fields + ",\"do\":\"open\"}]}", display).FindByName("Test");
+            Assert.AreEqual("", display.AllMessages);
+            string names = "";
+
+            foreach (Shutter shutter in scenario!.Actions[0].Targets!)
+            {
+                names += shutter.Name + ", ";
+            }
+
+            return names;
+        }
+
+        /// <summary>
+        /// The JSON library cannot read a list inside a list either: the whole file is refused, without any crash.
+        /// </summary>
+        [TestMethod]
+        public void ListInsideAList_RefusesTheWholeFile()
+        {
+            AssertNothingIsLoaded(
+                "{\"schemaVersion\":1,\"scenarios\":[{\"name\":\"A\",\"actions\":[{\"target\":[[\"Bedroom\"]],\"do\":\"open\"}]}]}",
                 "JSON invalide");
         }
 

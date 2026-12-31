@@ -93,13 +93,14 @@ In `scenarios.json`:
 ]
 ```
 
-- `target` is `*` for every shutter, or the exact name of a shutter or a group.
+- `target` is `*` for every shutter, the exact name of a shutter or a group, or a list of names: `["Bedroom", "Kitchen"]`.
+- `except`, optional, takes the same names and leaves these shutters alone: `{ "target": "*", "except": "Bedroom", "do": "open" }`.
 - `do` is `open`, `close`, `goto` with a `position` from 0 (closed) to 100 (open), `favorite`, or `raise` and `lower` with `by`, above 0.
 - A position below 0 closes the shutter, and one above 100 opens it.
 - `raise` and `lower` start from the current position and stop at fully open or fully closed. A shutter whose position is unknown does not move and is reported.
 - When several actions concern the same shutter, the last one wins and it receives a single order. "Close, then raise by 20" only raises by 20.
 
-The example comes with `Good morning`, `Good night`, `Heat wave`, `More light` and `Favorite positions`, which work in any house, and `Nap upstairs`, which needs the `Upstairs` group. If you rename the example shutters, update the group too.
+The example comes with `Good morning`, `Good night`, `Heat wave`, `More light` and `Favorite positions`, which work in any house, `Nap upstairs`, which needs the `Upstairs` group, and `Quiet morning`, which needs the `Bedroom` shutter. If you rename the example shutters, update the group and this scenario too.
 
 Nothing starts a scenario on the device yet: that comes with the button and Alexa. The tests run them on simulated shutters.
 

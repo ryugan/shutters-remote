@@ -36,8 +36,16 @@
               "required": ["target", "do"],
               "properties": {
                 "target": {
-                  "description": "« * » pour tous les volets, ou le nom exact d'un volet ou d'un groupe.",
-                  "type": "string"
+                  "description": "« * » pour tous les volets, le nom exact d'un volet ou d'un groupe, ou une liste de noms.",
+                  "type": ["string", "array"],
+                  "minItems": 1,
+                  "items": { "type": "string" }
+                },
+                "except": {
+                  "description": "Volets à laisser tranquilles : le nom exact d'un volet ou d'un groupe, ou une liste de noms.",
+                  "type": ["string", "array"],
+                  "minItems": 1,
+                  "items": { "type": "string" }
                 },
                 "do": {
                   "description": "favorite : chaque volet va à sa position favorite. raise et lower : monter ou baisser depuis la position actuelle.",

@@ -25,6 +25,10 @@
     {
       "name": "Nap upstairs",
       "actions": [{ "target": "Upstairs", "do": "close" }]
+    },
+    {
+      "name": "Quiet morning",
+      "actions": [{ "target": "*", "except": "Bedroom", "do": "open" }]
     }
   ]
 }
