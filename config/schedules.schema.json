@@ -48,6 +48,10 @@
             "minimum": 0,
             "maximum": 120
           },
+          "when": {
+            "description": "home (par défaut) : maison occupée. away : maison vide. always : toujours.",
+            "enum": ["home", "away", "always"]
+          },
           "enabled": {
             "description": "false pour garder la programmation sans la lancer.",
             "type": "boolean"

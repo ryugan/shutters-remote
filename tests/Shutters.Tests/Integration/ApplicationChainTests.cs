@@ -127,6 +127,39 @@ namespace Shutters.Tests.Integration
         }
 
         /// <summary>
+        /// The power is cut after "suspend", at 07:29. The box starts again and is still suspended: the shutters stay
+        /// closed at 07:30. Once it is active again, the next day works.
+        /// </summary>
+        [TestMethod]
+        public void SuspendedSchedules_StaySuspendedAfterAPowerCut()
+        {
+            FakeZigbeeModule module = new();
+            FakeClock clock = new();
+            clock.Set("2027-01-14 06:29");
+
+            using (InstalledBox box = Install(module, FrenchSettings, null, ExampleConfiguration.Schedules, clock))
+            {
+                box.Schedules.SetSuspended(true);
+                box.KeepsItsState = true;
+            }
+
+            module = new FakeZigbeeModule();
+
+            using (InstalledBox box = Install(module, FrenchSettings, null, ExampleConfiguration.Schedules, clock))
+            {
+                clock.Set("2027-01-14 06:30");
+                Thread.Sleep(100);
+                Assert.AreEqual("", module.Orders);
+
+                box.Schedules.SetSuspended(false);
+                clock.Set("2027-01-15 06:29");
+                Thread.Sleep(100);
+                clock.Set("2027-01-15 06:30");
+                WaitUntil(() => module.Orders == "OPEN 1, OPEN 2, OPEN 3, ");
+            }
+        }
+
+        /// <summary>
         /// The radio is stuck: the module answers but reaches nobody. The user hears one sentence, in the language of
         /// the settings file, that says to unplug the box.
         /// </summary>

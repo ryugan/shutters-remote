@@ -27,7 +27,7 @@ Run everything with `./scripts/build-and-test.ps1`.
 | `Application/SilentShutterTests.cs` | Asking a shutter that gives no news after an order, and the thread that does it |
 | `Application/ShutterGroupServiceTests.cs` | Orders to a group |
 | `Application/ScenarioServiceTests.cs` | Running a scenario |
-| `Application/ScheduleServiceTests.cs` | What leaves between two checks: late checks, unknown time, clock set back, and the thread that runs it |
+| `Application/ScheduleServiceTests.cs` | What leaves between two checks: late checks, unknown time, clock set back, suspension, absence, power cuts, and the thread that runs it |
 | `Application/ExampleConfigurationTests.cs` | The delivered example files, up to the orders sent and the final positions |
 | `Application/ErrorMessageServiceTests.cs` | Explaining a failure to the user, falling back to English |
 | `Application/ErrorTextsTests.cs` | Every cause has a sentence in both languages |
@@ -50,6 +50,7 @@ Whole chains: the wiring of the device, real files on the virtual disk, and a fa
 | `Infrastructure/JsonShutterGroupRepositoryTests.cs` | Reading `groups.json`, mistakes included |
 | `Infrastructure/JsonScenarioRepositoryTests.cs` | Reading `scenarios.json`: lists and exceptions of targets, mistakes included |
 | `Infrastructure/JsonScheduleRepositoryTests.cs` | Reading `schedules.json`, mistakes included |
+| `Infrastructure/JsonScheduleStateRepositoryTests.cs` | What the box remembers about the schedules, damaged file included |
 | `Infrastructure/JsonSettingsRepositoryTests.cs` | Reading `settings.json`, mistakes included |
 | `Infrastructure/ZigbeeModuleFrameTests.cs` | Frames of the Zigbee module, damaged ones included |
 | `Infrastructure/UartShutterBusTests.cs` | Dialogue with the Zigbee module: orders, silences, restarts, unplugged cable |
@@ -79,4 +80,5 @@ Whole chains: the wiring of the device, real files on the virtual disk, and a fa
 | `BlockedShutterRecorder` | Notes the shutters reported as blocked |
 | `RecordingErrorLog` | Keeps the errors recorded |
 | `RecordingScenarioService` | Notes the scenarios run, or fails like a bug |
+| `RecordingScheduleStateRepository` | The disk that outlives a restart, with a count of the writes |
 | `StubConfigurationSource`, `StubScenarioRepository`, `StubScheduleRepository`, `StubShutterGroupRepository`, `StubSettingsRepository`, `StubErrorTexts` | Give a chosen content |

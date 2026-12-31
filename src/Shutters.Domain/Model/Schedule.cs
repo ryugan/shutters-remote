@@ -17,7 +17,7 @@ namespace Shutters.Domain.Model
         /// <param name="minuteOfDay">On the clock of the house, 0 at midnight.</param>
         /// <param name="days">One value per day, Sunday first like DayOfWeek.</param>
         /// <param name="randomMinutes">Largest shift, before or after the time.</param>
-        public Schedule(string name, string scenarioName, int minuteOfDay, bool[] days, int randomMinutes, bool isEnabled)
+        public Schedule(string name, string scenarioName, int minuteOfDay, bool[] days, int randomMinutes, SchedulePresence presence, bool isEnabled)
         {
             if (name == null || name.Trim().Length == 0)
             {
@@ -41,6 +41,7 @@ namespace Shutters.Domain.Model
 
             Name = name;
             ScenarioName = scenarioName ?? throw new ArgumentNullException(nameof(scenarioName));
+            Presence = presence;
             IsEnabled = isEnabled;
             _minuteOfDay = minuteOfDay;
             _days = days;
@@ -51,7 +52,16 @@ namespace Shutters.Domain.Model
 
         public string ScenarioName { get; }
 
+        public SchedulePresence Presence { get; }
+
         public bool IsEnabled { get; }
+
+        /// <summary>False for a disabled schedule, and for one that waits for the house to be empty or occupied.</summary>
+        public bool AppliesWhen(bool isAway)
+        {
+            return IsEnabled
+                && (Presence == SchedulePresence.Always || Presence == SchedulePresence.Away == isAway);
+        }
 
         /// <summary>
         /// Finds the departure after the first instant, up to the second one included. Both are in UTC and close to

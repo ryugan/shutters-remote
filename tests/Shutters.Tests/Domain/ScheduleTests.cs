@@ -127,6 +127,16 @@ namespace Shutters.Tests.Domain
             Assert.IsTrue(differences > 10, differences.ToString());
         }
 
+        /// <summary>Home, away or always, and never when it is disabled.</summary>
+        [TestMethod]
+        public void AppliesWhen_DependsOnThePresence()
+        {
+            Assert.AreEqual("home ", GetPresences(SchedulePresence.Home, true));
+            Assert.AreEqual("away ", GetPresences(SchedulePresence.Away, true));
+            Assert.AreEqual("home away ", GetPresences(SchedulePresence.Always, true));
+            Assert.AreEqual("", GetPresences(SchedulePresence.Always, false));
+        }
+
         /// <summary>A schedule that makes no sense cannot exist, whatever the file says.</summary>
         [TestMethod]
         public void InvalidSchedule_IsRefused()
@@ -140,9 +150,15 @@ namespace Shutters.Tests.Domain
             Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => Create(0, EveryDay(), Schedule.MaxRandomMinutes + 1));
         }
 
+        private static string GetPresences(SchedulePresence presence, bool isEnabled)
+        {
+            Schedule schedule = new("Test", "Good morning", 0, EveryDay(), 0, presence, isEnabled);
+            return (schedule.AppliesWhen(false) ? "home " : "") + (schedule.AppliesWhen(true) ? "away " : "");
+        }
+
         private static Schedule Create(int minuteOfDay, bool[] days, int randomMinutes = 0, string name = "Test")
         {
-            return new Schedule(name, "Good morning", minuteOfDay, days, randomMinutes, true);
+            return new Schedule(name, "Good morning", minuteOfDay, days, randomMinutes, SchedulePresence.Home, true);
         }
 
         private static bool[] EveryDay()

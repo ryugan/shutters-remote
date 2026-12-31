@@ -125,6 +125,11 @@ namespace Shutters.Infrastructure
                 return "« random » invalide, nombre entier de 0 à " + Schedule.MaxRandomMinutes.ToString() + " attendu";
             }
 
+            if (!TryReadPresence(fields, out SchedulePresence presence))
+            {
+                return "« when » invalide « " + fields["when"] + " », valeurs possibles : home, away, always";
+            }
+
             bool isEnabled = true;
 
             if (fields.Contains("enabled"))
@@ -137,7 +142,7 @@ namespace Shutters.Infrastructure
                 isEnabled = value;
             }
 
-            schedule = new Schedule(name!, scenarioName, minuteOfDay, days, random, isEnabled);
+            schedule = new Schedule(name!, scenarioName, minuteOfDay, days, random, presence, isEnabled);
             return null;
         }
 
@@ -189,6 +194,30 @@ namespace Shutters.Infrastructure
             }
 
             return null;
+        }
+
+        private static bool TryReadPresence(Hashtable fields, out SchedulePresence presence)
+        {
+            presence = SchedulePresence.Home;
+
+            if (!fields.Contains("when"))
+            {
+                return true;
+            }
+
+            switch (fields["when"] as string)
+            {
+                case "home":
+                    return true;
+                case "away":
+                    presence = SchedulePresence.Away;
+                    return true;
+                case "always":
+                    presence = SchedulePresence.Always;
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         private static int FindDay(string? name)

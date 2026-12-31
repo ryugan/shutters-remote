@@ -26,6 +26,8 @@ namespace Shutters.Tests.TestDoubles
             @"I:\schedules.json",
         ];
 
+        private const string ScheduleStatePath = @"I:\schedules.state.json";
+
         private readonly ServiceProvider _services;
 
         /// <summary>A null content means that the file does not exist.</summary>
@@ -75,6 +77,11 @@ namespace Shutters.Tests.TestDoubles
 
         public RecordingStatusDisplay Display { get; } = new RecordingStatusDisplay();
 
+        /// <summary>True to simulate a power cut: the next box finds what this one wrote.</summary>
+        public bool KeepsItsState { get; set; }
+
+        public IScheduleService Schedules => (IScheduleService)_services.GetRequiredService(typeof(IScheduleService));
+
         public IShutterService Shutters => (IShutterService)_services.GetRequiredService(typeof(IShutterService));
 
         public IShutterGroupService Groups =>
@@ -91,6 +98,11 @@ namespace Shutters.Tests.TestDoubles
             ((IDisposable)_services.GetRequiredService(typeof(MoveWatch))).Dispose();
             ((IDisposable)_services.GetRequiredService(typeof(IShutterBus))).Dispose();
             _services.Dispose();
+
+            if (!KeepsItsState && File.Exists(ScheduleStatePath))
+            {
+                File.Delete(ScheduleStatePath);
+            }
         }
     }
 }

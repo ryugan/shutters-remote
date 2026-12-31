@@ -6,7 +6,7 @@ namespace Shutters.Application.Implementations
 {
     /// <summary>
     /// Looks at what left since the previous check rather than at the current minute: a late check misses nothing, and
-    /// two checks in the same minute run nothing twice. Called by a single thread.
+    /// two checks in the same minute run nothing twice. The last check is kept on the disk, so a restart neither.
     /// </summary>
     public class ScheduleService : IScheduleService
     {
@@ -20,18 +20,56 @@ namespace Shutters.Application.Implementations
         private readonly IScheduleRepository _schedules;
         private readonly ISettingsRepository _settings;
         private readonly IClock _clock;
-        private DateTime _lastCheck = DateTime.MinValue;
+        private readonly IScheduleStateRepository _states;
+        private readonly object _lock = new();
+        private DateTime _lastCheck;
 
-        public ScheduleService(IScheduleRepository schedules, ISettingsRepository settings, IClock clock)
+        public ScheduleService(IScheduleRepository schedules, ISettingsRepository settings, IScheduleStateRepository states, IClock clock)
         {
             _schedules = schedules ?? throw new ArgumentNullException(nameof(schedules));
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
+            _states = states ?? throw new ArgumentNullException(nameof(states));
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+
+            ScheduleState state = states.Load();
+            IsSuspended = state.IsSuspended;
+            IsAway = state.IsAway;
+            _lastCheck = state.LastCheck;
         }
 
         public bool IsTimeKnown => IsKnown(_clock.UtcNow);
 
+        public bool IsSuspended { get; private set; }
+
+        public bool IsAway { get; private set; }
+
+        public void SetSuspended(bool isSuspended)
+        {
+            lock (_lock)
+            {
+                IsSuspended = isSuspended;
+                Save();
+            }
+        }
+
+        public void SetAway(bool isAway)
+        {
+            lock (_lock)
+            {
+                IsAway = isAway;
+                Save();
+            }
+        }
+
         public Schedule[] TakeDue()
+        {
+            lock (_lock)
+            {
+                return TakeDueNow();
+            }
+        }
+
+        private Schedule[] TakeDueNow()
         {
             DateTime now = _clock.UtcNow;
 
@@ -44,6 +82,7 @@ namespace Shutters.Application.Implementations
             if (_lastCheck == DateTime.MinValue || now < _lastCheck.AddMinutes(-MaxClockCorrectionMinutes))
             {
                 _lastCheck = now;
+                Save();
                 return [];
             }
 
@@ -57,7 +96,20 @@ namespace Shutters.Application.Implementations
             DateTime after = _lastCheck > earliest ? _lastCheck : earliest;
             _lastCheck = now;
 
-            return FindDue(after, now);
+            Schedule[] due = IsSuspended ? [] : FindDue(after, now);
+
+            // Before the orders leave: after a power cut at the wrong time, a lost departure is better than two.
+            if (due.Length > 0)
+            {
+                Save();
+            }
+
+            return due;
+        }
+
+        private void Save()
+        {
+            _states.Save(new ScheduleState(IsSuspended, IsAway, _lastCheck));
         }
 
         private Schedule[] FindDue(DateTime after, DateTime until)
@@ -70,7 +122,7 @@ namespace Shutters.Application.Implementations
 
             foreach (Schedule schedule in schedules)
             {
-                if (!schedule.IsEnabled || !schedule.TryFindDeparture(after, until, zone, out DateTime departure))
+                if (!schedule.AppliesWhen(IsAway) || !schedule.TryFindDeparture(after, until, zone, out DateTime departure))
                 {
                     continue;
                 }

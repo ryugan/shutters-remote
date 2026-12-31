@@ -113,6 +113,123 @@ namespace Shutters.Tests.Application
             Assert.AreEqual("First, Second, Third, ", TakeDue(service));
         }
 
+        /// <summary>While suspended nothing leaves, and starting again does not run what was due in between.</summary>
+        [TestMethod]
+        public void Suspended_LosesWhatWasDue()
+        {
+            FakeClock clock = new();
+            IScheduleService service = CreateService(clock, [Create("Morning", "07:30"), Create("Later", "07:40")]);
+            clock.Set("2027-01-15 06:29");
+            service.TakeDue();
+
+            service.SetSuspended(true);
+            Assert.AreEqual("", TakeDueDuring(service, clock, 5 * 60));
+            service.SetSuspended(false);
+            Assert.AreEqual("Later, ", TakeDueDuring(service, clock, 10 * 60));
+        }
+
+        /// <summary>
+        /// Leaving the house swaps the schedules: those of the presence stop, those of the absence start, and the
+        /// others go on.
+        /// </summary>
+        [TestMethod]
+        public void Away_SwapsTheSchedules()
+        {
+            FakeClock clock = new();
+            IScheduleService service = CreateService(
+                clock,
+                [
+                    Create("Home", "07:30"),
+                    Create("Away", "07:30", true, SchedulePresence.Away),
+                    Create("Always", "07:30", true, SchedulePresence.Always),
+                ]);
+            clock.Set("2027-01-15 06:29");
+            service.TakeDue();
+            Assert.AreEqual("Home, Always, ", TakeDueDuring(service, clock, 5 * 60));
+
+            service.SetAway(true);
+            clock.Set("2027-01-16 06:29");
+            service.TakeDue();
+            Assert.AreEqual("Away, Always, ", TakeDueDuring(service, clock, 5 * 60));
+        }
+
+        /// <summary>
+        /// The power is cut before 07:30. Back within 15 minutes the schedule leaves, even when the time is only
+        /// received after the start. Back later, it is forgotten.
+        /// </summary>
+        [TestMethod]
+        public void PowerCutDuringTheDeparture_IsCaughtUpForFifteenMinutes()
+        {
+            Assert.AreEqual("Morning, ", TakeDueAfterACut("2027-01-15 06:20", "2027-01-15 06:40"));
+            Assert.AreEqual("", TakeDueAfterACut("2027-01-15 06:20", "2027-01-15 06:50"));
+            Assert.AreEqual("Morning, ", TakeDueAfterACut("2027-01-10 12:00", "2027-01-15 06:40"));
+        }
+
+        /// <summary>
+        /// The power is cut just after the departure: the schedule does not leave a second time. The state was saved
+        /// before the orders left.
+        /// </summary>
+        [TestMethod]
+        public void PowerCutAfterTheDeparture_DoesNotRepeatIt()
+        {
+            FakeClock clock = new();
+            RecordingScheduleStateRepository states = new();
+            IScheduleService service = CreateService(clock, [Create("Morning", "07:30")], states);
+            clock.Set("2027-01-15 06:29");
+            service.TakeDue();
+            clock.Set("2027-01-15 06:30");
+            Assert.AreEqual("Morning, ", TakeDue(service));
+
+            clock.Set("2027-01-15 06:35");
+            Assert.AreEqual("", TakeDue(CreateService(clock, [Create("Morning", "07:30")], states)));
+        }
+
+        /// <summary>
+        /// A new box switched on at 07:40 does not run the schedule of 07:30: nobody asked for it.
+        /// </summary>
+        [TestMethod]
+        public void VeryFirstStart_CatchesNothingUp()
+        {
+            FakeClock clock = new();
+            clock.Set("2027-01-15 06:40");
+
+            Assert.AreEqual("", TakeDue(CreateService(clock, [Create("Morning", "07:30")])));
+        }
+
+        /// <summary>Suspended and away are found again after a restart.</summary>
+        [TestMethod]
+        public void SuspendedAndAway_SurviveARestart()
+        {
+            RecordingScheduleStateRepository states = new();
+            IScheduleService service = CreateService(new FakeClock(), [], states);
+            Assert.IsFalse(service.IsSuspended);
+            Assert.IsFalse(service.IsAway);
+
+            service.SetSuspended(true);
+            service.SetAway(true);
+
+            IScheduleService restarted = CreateService(new FakeClock(), [], states);
+            Assert.IsTrue(restarted.IsSuspended);
+            Assert.IsTrue(restarted.IsAway);
+        }
+
+        /// <summary>
+        /// A day of checks every 20 seconds writes twice: at the first check and at the departure. The memory of the
+        /// device wears out.
+        /// </summary>
+        [TestMethod]
+        public void State_IsSavedOnlyWhenItMatters()
+        {
+            FakeClock clock = new();
+            RecordingScheduleStateRepository states = new();
+            IScheduleService service = CreateService(clock, [Create("Morning", "07:30")], states);
+            clock.Set("2027-01-15 05:00");
+
+            TakeDueDuring(service, clock, 24 * 60 * 60);
+
+            Assert.AreEqual(2, states.SaveCount);
+        }
+
         /// <summary>
         /// The first scenario has a bug: it is recorded, the one that leaves at the same time still runs, and so does
         /// the one of the next day.
@@ -169,6 +286,22 @@ namespace Shutters.Tests.Application
             return TakeDue(service);
         }
 
+        /// <summary>Checks once before the cut, then restarts without the time, and receives it.</summary>
+        private static string TakeDueAfterACut(string lastCheck, string back)
+        {
+            FakeClock clock = new();
+            RecordingScheduleStateRepository states = new();
+            clock.Set(lastCheck);
+            CreateService(clock, [Create("Morning", "07:30")], states).TakeDue();
+
+            clock.Set("1970-01-01 00:00");
+            IScheduleService service = CreateService(clock, [Create("Morning", "07:30")], states);
+            Assert.AreEqual("", TakeDue(service));
+            clock.Set(back);
+
+            return TakeDue(service);
+        }
+
         private static string TakeDueDuring(IScheduleService service, FakeClock clock, int seconds)
         {
             string names = "";
@@ -194,17 +327,22 @@ namespace Shutters.Tests.Application
             return names;
         }
 
-        private static Schedule Create(string name, string time, bool isEnabled = true)
+        private static Schedule Create(
+            string name,
+            string time,
+            bool isEnabled = true,
+            SchedulePresence presence = SchedulePresence.Home)
         {
             int minuteOfDay = (int.Parse(time.Substring(0, 2)) * 60) + int.Parse(time.Substring(3, 2));
-            return new Schedule(name, "Run " + name, minuteOfDay, [true, true, true, true, true, true, true], 0, isEnabled);
+            return new Schedule(name, "Run " + name, minuteOfDay, [true, true, true, true, true, true, true], 0, presence, isEnabled);
         }
 
-        private static IScheduleService CreateService(IClock clock, Schedule[] schedules)
+        private static IScheduleService CreateService(IClock clock, Schedule[] schedules, IScheduleStateRepository? states = null)
         {
             return new ScheduleService(
                 new StubScheduleRepository(schedules),
                 new StubSettingsRepository(Language.English),
+                states ?? new RecordingScheduleStateRepository(),
                 clock);
         }
 

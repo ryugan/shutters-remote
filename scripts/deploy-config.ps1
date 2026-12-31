@@ -219,7 +219,7 @@ function Get-ScheduleError([object] $Schedule, [object[]] $Scenarios) {
 
     # A misspelled "enabled" or "days" would move the shutters at the wrong time.
     foreach ($field in $Schedule.Keys) {
-        if (@('name', 'scenario', 'at', 'days', 'random', 'enabled') -cnotcontains $field) {
+        if (@('name', 'scenario', 'at', 'days', 'random', 'when', 'enabled') -cnotcontains $field) {
             "champ inconnu « $field »"
         }
     }
@@ -252,6 +252,10 @@ function Get-ScheduleError([object] $Schedule, [object[]] $Scenarios) {
         if (-not (Test-WholeNumber $random) -or $random -lt 0 -or $random -gt $MaxRandomMinutes) {
             "« random » invalide, nombre entier de 0 à $MaxRandomMinutes attendu"
         }
+    }
+
+    if ($Schedule.Contains('when') -and @('home', 'away', 'always') -cnotcontains $Schedule['when']) {
+        "« when » invalide « $($Schedule['when']) », valeurs possibles : home, away, always"
     }
 
     if ($Schedule.Contains('enabled') -and $Schedule['enabled'] -isnot [bool]) {

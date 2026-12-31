@@ -76,6 +76,8 @@
     <Compile Include="TestDoubles\RecordingErrorLog.cs" />
     <Compile Include="TestDoubles\BlockedShutterRecorder.cs" />
     <Compile Include="TestDoubles\SlowStatusDisplay.cs" />
+    <Compile Include="TestDoubles\RecordingScheduleStateRepository.cs" />
+    <Compile Include="Infrastructure\JsonScheduleStateRepositoryTests.cs" />
     <Compile Include="TestDoubles\StubScheduleRepository.cs" />
     <Compile Include="TestDoubles\RecordingScenarioService.cs" />
     <Compile Include="Application\ScheduleServiceTests.cs" />

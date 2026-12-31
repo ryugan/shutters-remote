@@ -17,6 +17,7 @@ namespace Shutters.Device
         private const string GroupsPath = @"I:\groups.json";
         private const string ScenariosPath = @"I:\scenarios.json";
         private const string SchedulesPath = @"I:\schedules.json";
+        private const string ScheduleStatePath = @"I:\schedules.state.json";
         private const string ErrorsPath = @"I:\errors.log";
         private const string PreviousErrorsPath = @"I:\errors.old.log";
 
@@ -121,6 +122,7 @@ namespace Shutters.Device
                 .AddSingleton(typeof(IShutterGroupRepository), groups)
                 .AddSingleton(typeof(IScenarioRepository), scenarios)
                 .AddSingleton(typeof(IScheduleRepository), schedules)
+                .AddSingleton(typeof(IScheduleStateRepository), new JsonScheduleStateRepository(ScheduleStatePath, display))
                 .AddSingleton(typeof(IShutterService), typeof(ShutterService))
                 .AddSingleton(typeof(IShutterGroupService), typeof(ShutterGroupService))
                 .AddSingleton(typeof(IScenarioService), typeof(ScenarioService))

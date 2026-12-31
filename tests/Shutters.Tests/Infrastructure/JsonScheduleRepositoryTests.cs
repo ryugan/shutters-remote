@@ -50,6 +50,10 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual("mon tue wed thu fri sat sun ", GetDaysLeavingAt(LoadOne(Start + "\"23:59\""), "23:59"));
             Assert.IsFalse(LoadOne(Valid + ",\"enabled\":false").IsEnabled);
             Assert.IsTrue(LoadOne(Valid + ",\"enabled\":true,\"random\":0").IsEnabled);
+            Assert.IsTrue(LoadOne(Valid).Presence == SchedulePresence.Home);
+            Assert.IsTrue(LoadOne(Valid + ",\"when\":\"home\"").Presence == SchedulePresence.Home);
+            Assert.IsTrue(LoadOne(Valid + ",\"when\":\"away\"").Presence == SchedulePresence.Away);
+            Assert.IsTrue(LoadOne(Valid + ",\"when\":\"always\"").Presence == SchedulePresence.Always);
             Assert.AreNotEqual(
                 "mon tue wed thu fri sat sun ",
                 GetDaysLeavingAt(LoadOne(Valid + ",\"random\":120"), "07:30"));
@@ -103,6 +107,8 @@ namespace Shutters.Tests.Infrastructure
             AssertIsRefused(Valid + ",\"random\":\"15\"", BadRandom);
             AssertIsRefused(Valid + ",\"random\":1.5", BadRandom);
             AssertIsRefused(Valid + ",\"enabled\":\"false\"", "« enabled » invalide, true ou false attendu");
+            AssertIsRefused(Valid + ",\"when\":\"Away\"", "« when » invalide « Away », valeurs possibles : home, away, always");
+            AssertIsRefused(Valid + ",\"when\":null", "« when » invalide «  », valeurs possibles : home, away, always");
             AssertIsRefused(Valid + ",\"enabled\":null", "« enabled » invalide, true ou false attendu");
         }
 
