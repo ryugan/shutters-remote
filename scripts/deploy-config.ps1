@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-Checks shutters.json, groups.json, scenarios.json and settings.json in config/, and sends them to the device.
+Checks shutters.json, groups.json, scenarios.json, schedules.json and settings.json in config/, and sends them to the device.
 
 .DESCRIPTION
 Only shutters.json is required. Sending is not tested on hardware.
@@ -28,7 +28,9 @@ $ErrorActionPreference = 'Stop'
 
 $SupportedSchemaVersion = 1
 $MaxNameBytes = 32
-$FileNames = 'shutters.json', 'groups.json', 'scenarios.json', 'settings.json'
+$FileNames = 'shutters.json', 'groups.json', 'scenarios.json', 'schedules.json', 'settings.json'
+$MaxRandomMinutes = 120
+$DayNames = 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'
 $Languages = 'fr', 'en'
 $TimeZones = 'Europe/Paris', 'Europe/London', 'UTC'
 
@@ -210,6 +212,53 @@ function Get-ScenarioError([object] $Scenario, [object[]] $Shutters, [object[]] 
     }
 }
 
+function Get-ScheduleError([object] $Schedule, [object[]] $Scenarios) {
+    if ($Schedule -isnot [System.Collections.IDictionary]) {
+        return 'ce n''est pas un objet JSON'
+    }
+
+    # A misspelled "enabled" or "days" would move the shutters at the wrong time.
+    foreach ($field in $Schedule.Keys) {
+        if (@('name', 'scenario', 'at', 'days', 'random', 'enabled') -cnotcontains $field) {
+            "champ inconnu « $field »"
+        }
+    }
+
+    Get-NameError $Schedule['name']
+
+    if ($Schedule['scenario'] -isnot [string] -or @($Scenarios | ForEach-Object { $_['name'] }) -cnotcontains $Schedule['scenario']) {
+        "scénario inconnu « $($Schedule['scenario']) »"
+    }
+
+    if ($Schedule['at'] -isnot [string] -or $Schedule['at'] -notmatch '\A([01][0-9]|2[0-3]):[0-5][0-9]\z') {
+        "heure invalide « $($Schedule['at']) », attendu de 00:00 à 23:59"
+    }
+
+    if ($Schedule.Contains('days')) {
+        if ($Schedule['days'] -isnot [array] -or $Schedule['days'].Count -eq 0) {
+            'la liste « days » est absente ou vide'
+        }
+        else {
+            foreach ($day in $Schedule['days']) {
+                if ($DayNames -cnotcontains $day) {
+                    "jour inconnu « $day », jours possibles : $($DayNames -join ', ')"
+                }
+            }
+        }
+    }
+
+    if ($Schedule.Contains('random')) {
+        $random = $Schedule['random']
+        if (-not (Test-WholeNumber $random) -or $random -lt 0 -or $random -gt $MaxRandomMinutes) {
+            "« random » invalide, nombre entier de 0 à $MaxRandomMinutes attendu"
+        }
+    }
+
+    if ($Schedule.Contains('enabled') -and $Schedule['enabled'] -isnot [bool]) {
+        '« enabled » invalide, true ou false attendu'
+    }
+}
+
 function Get-DuplicateError([object[]] $Entries, [string] $Field, [string] $Label, [string] $Kind) {
     $positionsByValue = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
 
@@ -284,6 +333,7 @@ function Get-ConfigurationError {
     $shutters = Read-List 'shutters' $fileErrors
     $groups = Read-List 'groups' $fileErrors
     $scenarios = Read-List 'scenarios' $fileErrors
+    $schedules = Read-List 'schedules' $fileErrors
     $settings = Read-Configuration 'settings' $fileErrors
 
     if ($null -ne $settings -and $settings.Contains('language') -and $Languages -cnotcontains $settings['language']) {
@@ -301,6 +351,7 @@ function Get-ConfigurationError {
 
     # Only objects can be looked up by name: the others are reported below.
     $knownShutters = @($shutters | Where-Object { $_ -is [System.Collections.IDictionary] })
+    $knownScenarios = @($scenarios | Where-Object { $_ -is [System.Collections.IDictionary] })
     $knownGroups = @($groups | Where-Object { $_ -is [System.Collections.IDictionary] })
 
     for ($i = 0; $i -lt $shutters.Count; $i++) {
@@ -321,10 +372,17 @@ function Get-ConfigurationError {
         }
     }
 
+    for ($i = 0; $i -lt $schedules.Count; $i++) {
+        foreach ($scheduleError in Get-ScheduleError $schedules[$i] $knownScenarios) {
+            "programmation n° $($i + 1) : $scheduleError"
+        }
+    }
+
     Get-DuplicateError $shutters 'address' 'adresse' 'volets'
     Get-DuplicateError $shutters 'name' 'nom' 'volets'
     Get-DuplicateError $groups 'name' 'nom' 'groupes'
     Get-DuplicateError $scenarios 'name' 'nom' 'scénarios'
+    Get-DuplicateError $schedules 'name' 'nom' 'programmations'
 }
 
 function Send-Configuration([string[]] $Names, [string] $SerialPort) {

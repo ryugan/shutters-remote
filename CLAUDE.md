@@ -11,7 +11,7 @@ The index of the tests is in `tests/README.md`. Read it before looking for a tes
 - Dependencies point to `Shutters.Domain`. `Domain` and `Application` reference no hardware package.
 - `Shutters.Device` is the only place that picks implementations. Replacing the simulator must not touch anything else.
 - Every service and repository has an interface and is registered through it.
-- Shutters, groups, scenarios and settings each have their own file and repository, and their own service when there is logic. Do not merge them.
+- Shutters, groups, scenarios, schedules and settings each have their own file and repository, and their own service when there is logic. Do not merge them.
 - In `Application`, interfaces sit at the root and classes in `Implementations/`.
 - 0 is closed and 100 is open everywhere in C#. The Zigbee inversion belongs to the real bus.
 - The motor owns the position. The repository stores configuration, never state.
@@ -42,7 +42,7 @@ The index of the tests is in `tests/README.md`. Read it before looking for a tes
 
 ## Never
 
-- Commit `config/shutters.json`, `config/groups.json`, `config/scenarios.json`, `config/settings.json`, a real shutter address, a secret, or a personal e-mail address.
+- Commit `config/shutters.json`, `config/groups.json`, `config/scenarios.json`, `config/schedules.json`, `config/settings.json`, a real shutter address, a secret, or a personal e-mail address.
 - Rewrite history, create a remote or push without explicit approval.
 - Reset a shutter or a wall remote, or write code or instructions that do.
 - Add a layer, a pattern or a document the project does not need.

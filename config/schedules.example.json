@@ -1,0 +1,25 @@
+{
+  "$schema": "./schedules.schema.json",
+  "schemaVersion": 1,
+  "schedules": [
+    {
+      "name": "Weekday morning",
+      "scenario": "Good morning",
+      "at": "07:30",
+      "days": ["mon", "tue", "wed", "thu", "fri"]
+    },
+    {
+      "name": "Weekend morning",
+      "scenario": "Quiet morning",
+      "at": "09:00",
+      "days": ["sat", "sun"]
+    },
+    {
+      "name": "Evening",
+      "scenario": "Good night",
+      "at": "21:30",
+      "random": 15,
+      "enabled": false
+    }
+  ]
+}

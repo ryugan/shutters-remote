@@ -57,6 +57,7 @@
     <Compile Include="IErrorLog.cs" />
     <Compile Include="Model\HouseTimeZone.cs" />
     <Compile Include="Model\Schedule.cs" />
+    <Compile Include="IScheduleRepository.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="mscorlib">

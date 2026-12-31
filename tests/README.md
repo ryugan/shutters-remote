@@ -48,6 +48,7 @@ Whole chains: the wiring of the device, real files on the virtual disk, and a fa
 | `Infrastructure/JsonShutterRepositoryTests.cs` | Reading `shutters.json`, mistakes included |
 | `Infrastructure/JsonShutterGroupRepositoryTests.cs` | Reading `groups.json`, mistakes included |
 | `Infrastructure/JsonScenarioRepositoryTests.cs` | Reading `scenarios.json`: lists and exceptions of targets, mistakes included |
+| `Infrastructure/JsonScheduleRepositoryTests.cs` | Reading `schedules.json`, mistakes included |
 | `Infrastructure/JsonSettingsRepositoryTests.cs` | Reading `settings.json`, mistakes included |
 | `Infrastructure/ZigbeeModuleFrameTests.cs` | Frames of the Zigbee module, damaged ones included |
 | `Infrastructure/UartShutterBusTests.cs` | Dialogue with the Zigbee module: orders, silences, restarts, unplugged cable |

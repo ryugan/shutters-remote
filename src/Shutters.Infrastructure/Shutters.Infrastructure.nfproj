@@ -31,6 +31,7 @@
     <Compile Include="ConfigurationText.cs" />
     <Compile Include="JsonShutterGroupRepository.cs" />
     <Compile Include="JsonScenarioRepository.cs" />
+    <Compile Include="JsonScheduleRepository.cs" />
     <Compile Include="ZigbeeStatus.cs" />
     <Compile Include="AlexaErrorType.cs" />
     <Compile Include="JsonSettingsRepository.cs" />

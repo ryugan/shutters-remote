@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Programmations",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "schedules"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "schedules": {
+      "description": "Scénarios lancés à heure fixe.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "scenario", "at"],
+        "properties": {
+          "name": {
+            "description": "Nom de la programmation. Unique.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "pattern": "\\S"
+          },
+          "scenario": {
+            "description": "Nom exact d'un scénario.",
+            "type": "string"
+          },
+          "at": {
+            "description": "Heure de la maison, de 00:00 à 23:59.",
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "days": {
+            "description": "Tous les jours si absent.",
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] }
+          },
+          "random": {
+            "description": "Écart au hasard, avant ou après, en minutes. Le même toute la journée.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120
+          },
+          "enabled": {
+            "description": "false pour garder la programmation sans la lancer.",
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

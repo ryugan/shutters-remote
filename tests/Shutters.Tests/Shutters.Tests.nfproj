@@ -76,6 +76,7 @@
     <Compile Include="TestDoubles\RecordingErrorLog.cs" />
     <Compile Include="TestDoubles\BlockedShutterRecorder.cs" />
     <Compile Include="TestDoubles\SlowStatusDisplay.cs" />
+    <Compile Include="Infrastructure\JsonScheduleRepositoryTests.cs" />
     <Compile Include="Domain\ScheduleTests.cs" />
     <Compile Include="Domain\HouseTimeZoneTests.cs" />
     <Compile Include="TestDoubles\TestTime.cs" />

@@ -17,6 +17,7 @@ _ReSharper*/
 config/shutters.json
 config/groups.json
 config/scenarios.json
+config/schedules.json
 config/settings.json
 config/*.local.json
 
