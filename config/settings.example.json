@@ -1,5 +1,6 @@
 {
   "$schema": "./settings.schema.json",
   "schemaVersion": 1,
-  "language": "en"
+  "language": "en",
+  "timeZone": "Europe/Paris"
 }

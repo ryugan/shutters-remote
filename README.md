@@ -58,7 +58,7 @@ Each subject has its own file in `config/`, with an example and a schema that gu
 | `shutters.json` | `shutters.example.json` | Address and name of each shutter |
 | `groups.json`, optional | `groups.example.json` | Groups of shutters, such as a floor |
 | `scenarios.json`, optional | `scenarios.example.json` | Orders sent together |
-| `settings.json`, optional | `settings.example.json` | Language of the error messages: `en` or `fr` |
+| `settings.json`, optional | `settings.example.json` | Language of the error messages, `en` or `fr`, and time zone of the house: `Europe/Paris` (default), `Europe/London` or `UTC` |
 
 1. Copy the examples and remove `.example` from their names.
 2. Replace the shutters with yours, then adapt the groups and the scenarios.

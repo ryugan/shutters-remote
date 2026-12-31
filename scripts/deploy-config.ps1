@@ -30,6 +30,7 @@ $SupportedSchemaVersion = 1
 $MaxNameBytes = 32
 $FileNames = 'shutters.json', 'groups.json', 'scenarios.json', 'settings.json'
 $Languages = 'fr', 'en'
+$TimeZones = 'Europe/Paris', 'Europe/London', 'UTC'
 
 function Test-WholeNumber([object] $Value) {
     return $Value -is [int] -or $Value -is [long]
@@ -287,6 +288,10 @@ function Get-ConfigurationError {
 
     if ($null -ne $settings -and $settings.Contains('language') -and $Languages -cnotcontains $settings['language']) {
         $fileErrors.Add("settings.json : langue inconnue « $($settings['language']) », langues possibles : $($Languages -join ', ')")
+    }
+
+    if ($null -ne $settings -and $settings.Contains('timeZone') -and $TimeZones -cnotcontains $settings['timeZone']) {
+        $fileErrors.Add("settings.json : fuseau inconnu « $($settings['timeZone']) », fuseaux possibles : $($TimeZones -join ', ')")
     }
 
     # A name cannot be looked up in an unreadable file: its other errors would only be noise.

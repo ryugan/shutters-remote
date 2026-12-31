@@ -13,6 +13,7 @@ Run everything with `./scripts/build-and-test.ps1`.
 | `Domain/ShutterIdTests.cs` | Reading, writing and comparing Zigbee addresses |
 | `Domain/ShutterStateTests.cs` | Known and unknown states |
 | `Domain/ShutterMoveTests.cs` | Deciding whether a shutter arrived, never moved, stopped early or was moved by someone else |
+| `Domain/HouseTimeZoneTests.cs` | From UTC to the time of the house and back, on the days of the time changes too |
 | `Domain/ShutterTests.cs` | Defaults and name of a shutter |
 | `Domain/ScenarioTests.cs` | Scenarios and actions that make no sense |
 
@@ -68,6 +69,7 @@ Whole chains: the wiring of the device, real files on the virtual disk, and a fa
 | `SpyShutterBus` | Notes the orders sent, and lets the simulator carry them out |
 | `RecordingShutterBus` | Notes the last order, with a state or a failure chosen by the test |
 | `FakeClock` | Moves time forward without waiting |
+| `TestTime` | Writes a date from a readable text |
 | `StateChangeRecorder` | Counts the signalled state changes |
 | `RecordingStatusDisplay` | Keeps the messages shown, or throws like a bug |
 | `SlowStatusDisplay` | Makes threads meet, and notes when two are inside at once |

@@ -7,6 +7,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The project stays in
 - Drive one or all shutters through a service, with a calibration and an optional favorite position per shutter.
 - Name groups of shutters, such as a floor, and run scenarios on them. A scenario can target a list, or everything except some shutters. Seven example scenarios are delivered.
 - Explain each failure in French or English, with the language in `settings.json`.
+- Keep the time in UTC, and choose the time zone of the house in `settings.json`: Paris by default, summer time included.
 - Raise or lower one shutter, a group or all of them by a percentage of the full travel. A position beyond 0 or 100 stops at 0 or 100.
 - Drive the shutters through the Zigbee module, against a fake one. Not tested on hardware.
 - Talk to the Zigbee module through a serial port, opened again after a failure. The application does not use it yet. Not tested on hardware.

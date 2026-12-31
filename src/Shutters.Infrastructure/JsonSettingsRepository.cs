@@ -5,7 +5,7 @@ using Shutters.Domain.Model;
 
 namespace Shutters.Infrastructure
 {
-    /// <summary>Loads the general settings from a JSON text once, at construction. English by default.</summary>
+    /// <summary>Loads the general settings from a JSON text once, at construction. English and Paris by default.</summary>
     public class JsonSettingsRepository : ISettingsRepository
     {
         private readonly IStatusDisplay _display;
@@ -19,7 +19,7 @@ namespace Shutters.Infrastructure
             }
 
             _display = display ?? throw new ArgumentNullException(nameof(display));
-            _settings = new Settings(LoadLanguage(source.ReadText()));
+            _settings = Load(source.ReadText());
         }
 
         public Settings Get()
@@ -27,21 +27,26 @@ namespace Shutters.Infrastructure
             return _settings;
         }
 
-        private Language LoadLanguage(string? text)
+        private Settings Load(string? text)
         {
             if (text == null)
             {
-                return Language.English;
+                return new Settings(Language.English, HouseTimeZone.Paris);
             }
 
             string? error = ConfigurationText.TryParse(text, out Hashtable? root);
 
             if (root == null)
             {
-                _display.ShowMessage("Réglages illisibles, anglais utilisé : " + error + ".");
-                return Language.English;
+                _display.ShowMessage("Réglages illisibles, anglais et Europe/Paris utilisés : " + error + ".");
+                return new Settings(Language.English, HouseTimeZone.Paris);
             }
 
+            return new Settings(ReadLanguage(root), ReadTimeZone(root));
+        }
+
+        private Language ReadLanguage(Hashtable root)
+        {
             if (!root.Contains("language"))
             {
                 return Language.English;
@@ -58,6 +63,25 @@ namespace Shutters.Infrastructure
                         "Langue inconnue « " + root["language"] + " », anglais utilisé. Langues possibles : fr, en.");
                     return Language.English;
             }
+        }
+
+        private HouseTimeZone ReadTimeZone(Hashtable root)
+        {
+            if (!root.Contains("timeZone"))
+            {
+                return HouseTimeZone.Paris;
+            }
+
+            HouseTimeZone? zone = HouseTimeZone.FindByName(root["timeZone"] as string);
+
+            if (zone == null)
+            {
+                _display.ShowMessage(
+                    "Fuseau inconnu « " + root["timeZone"]
+                    + " », Europe/Paris utilisé. Fuseaux possibles : Europe/Paris, Europe/London, UTC.");
+            }
+
+            return zone ?? HouseTimeZone.Paris;
         }
     }
 }

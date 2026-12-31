@@ -14,6 +14,10 @@
     "language": {
       "description": "Langue des explications d'erreur. Anglais par défaut.",
       "enum": ["en", "fr"]
+    },
+    "timeZone": {
+      "description": "Fuseau des heures de schedules.json, heure d'été comprise. Paris par défaut.",
+      "enum": ["Europe/Paris", "Europe/London", "UTC"]
     }
   }
 }
