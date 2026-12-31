@@ -25,6 +25,10 @@
     <Compile Include="ShutterBlockedEventArgs.cs" />
     <Compile Include="ShutterBlockedHandler.cs" />
     <Compile Include="MoveWatchOptions.cs" />
+    <Compile Include="IScheduleService.cs" />
+    <Compile Include="ScheduleWatchOptions.cs" />
+    <Compile Include="Implementations\ScheduleService.cs" />
+    <Compile Include="Implementations\ScheduleWatch.cs" />
     <Compile Include="Implementations\MoveWatch.cs" />
     <Compile Include="Implementations\ShutterService.cs" />
     <Compile Include="Dto\GroupCommandResultDto.cs" />

@@ -1,0 +1,241 @@
+using System.Threading;
+using nanoFramework.TestFramework;
+using Shutters.Application;
+using Shutters.Application.Implementations;
+using Shutters.Domain;
+using Shutters.Domain.Model;
+using Shutters.Infrastructure;
+using Shutters.Tests.TestDoubles;
+
+namespace Shutters.Tests.Application
+{
+    /// <summary>What leaves between two checks, and the thread that runs it. Paris time, in January: 07:30 is 06:30 UTC.</summary>
+    [TestClass]
+    public class ScheduleServiceTests
+    {
+        /// <summary>Checked every 20 seconds, the schedule leaves once, then again the next day.</summary>
+        [TestMethod]
+        public void Departure_IsGivenOncePerDay()
+        {
+            FakeClock clock = new();
+            IScheduleService service = CreateService(clock, [Create("Morning", "07:30")]);
+            clock.Set("2027-01-15 06:29");
+            service.TakeDue();
+
+            Assert.AreEqual("Morning, ", TakeDueDuring(service, clock, 10 * 60));
+            clock.Set("2027-01-16 06:29");
+            Assert.AreEqual("", TakeDue(service));
+            Assert.AreEqual("Morning, ", TakeDueDuring(service, clock, 10 * 60));
+        }
+
+        /// <summary>
+        /// A device kept busy checks late. Up to 15 minutes the departure is kept; beyond, it is forgotten rather than
+        /// done at a surprising time.
+        /// </summary>
+        [TestMethod]
+        public void LateCheck_IsAcceptedForFifteenMinutes()
+        {
+            Assert.AreEqual("Morning, ", TakeDueBetween("2027-01-15 06:00", "2027-01-15 06:44"));
+            Assert.AreEqual("", TakeDueBetween("2027-01-15 06:00", "2027-01-15 06:45"));
+            Assert.AreEqual("", TakeDueBetween("2027-01-15 06:00", "2027-01-15 12:00"));
+        }
+
+        /// <summary>
+        /// The device starts in 1970, then receives the time. Nothing leaves before, nor for the 57 years in between.
+        /// The next departure works.
+        /// </summary>
+        [TestMethod]
+        public void TimeReceivedLater_StartsFromThere()
+        {
+            FakeClock clock = new();
+            IScheduleService service = CreateService(clock, [Create("Morning", "07:30")]);
+            clock.Set("1970-01-02 06:29");
+            Assert.IsFalse(service.IsTimeKnown);
+            Assert.AreEqual("", TakeDueDuring(service, clock, 5 * 60));
+
+            clock.Set("2027-01-15 06:31");
+            Assert.IsTrue(service.IsTimeKnown);
+            Assert.AreEqual("", TakeDue(service));
+
+            clock.Set("2027-01-16 06:29");
+            service.TakeDue();
+            Assert.AreEqual("Morning, ", TakeDueDuring(service, clock, 5 * 60));
+        }
+
+        /// <summary>The clock is corrected by two minutes just after a departure: it does not leave again.</summary>
+        [TestMethod]
+        public void ClockSetBackALittle_DoesNotRepeatTheDeparture()
+        {
+            FakeClock clock = new();
+            IScheduleService service = CreateService(clock, [Create("Morning", "07:30")]);
+            clock.Set("2027-01-15 06:29");
+            service.TakeDue();
+            clock.Set("2027-01-15 06:31");
+            Assert.AreEqual("Morning, ", TakeDue(service));
+
+            clock.Set("2027-01-15 06:29");
+            Assert.AreEqual("", TakeDueDuring(service, clock, 10 * 60));
+        }
+
+        /// <summary>A clock that was a year ahead comes back: the schedules do not stay silent for a year.</summary>
+        [TestMethod]
+        public void ClockSetBackALot_StartsAgain()
+        {
+            FakeClock clock = new();
+            IScheduleService service = CreateService(clock, [Create("Morning", "07:30")]);
+            clock.Set("2028-01-15 12:00");
+            service.TakeDue();
+
+            clock.Set("2027-01-15 06:29");
+            Assert.AreEqual("Morning, ", TakeDueDuring(service, clock, 5 * 60));
+        }
+
+        /// <summary>
+        /// The oldest departure comes first, whatever the file says, so that the last order is the right one. At the
+        /// same minute, the order of the file decides. A disabled schedule never leaves.
+        /// </summary>
+        [TestMethod]
+        public void SeveralDepartures_ComeInOrder()
+        {
+            FakeClock clock = new();
+            IScheduleService service = CreateService(
+                clock,
+                [
+                    Create("Third", "07:35"),
+                    Create("First", "07:31"),
+                    Create("Off", "07:31", false),
+                    Create("Second", "07:31"),
+                ]);
+            clock.Set("2027-01-15 06:30");
+            service.TakeDue();
+            clock.Set("2027-01-15 06:36");
+
+            Assert.AreEqual("First, Second, Third, ", TakeDue(service));
+        }
+
+        /// <summary>
+        /// The first scenario has a bug: it is recorded, the one that leaves at the same time still runs, and so does
+        /// the one of the next day.
+        /// </summary>
+        [TestMethod]
+        public void BugInAScenario_DoesNotStopTheOthers()
+        {
+            FakeClock clock = new();
+            RecordingScenarioService scenarios = new() { BrokenScenario = "Run Broken" };
+            RecordingErrorLog errors = new();
+            clock.Set("2027-01-15 06:29");
+
+            using (ScheduleWatch watch = CreateWatch(clock, scenarios, new RecordingStatusDisplay(), errors))
+            {
+                watch.Start();
+                Thread.Sleep(100);
+                clock.Set("2027-01-15 06:30");
+                WaitUntil(() => scenarios.Names == "Run Broken, Run Good, ");
+                Assert.AreEqual("Programmations : bogue, ", errors.Errors);
+
+                clock.Set("2027-01-16 06:29");
+                Thread.Sleep(100);
+                clock.Set("2027-01-16 06:30");
+                WaitUntil(() => scenarios.Names == "Run Broken, Run Good, Run Broken, Run Good, ");
+            }
+        }
+
+        /// <summary>Without the time, the console says once why nothing leaves, not at every check.</summary>
+        [TestMethod]
+        public void UnknownTime_IsSaidOnce()
+        {
+            FakeClock clock = new();
+            RecordingStatusDisplay display = new();
+            clock.Set("1970-01-01 00:00");
+
+            using (ScheduleWatch watch = CreateWatch(clock, new RecordingScenarioService(), display, new RecordingErrorLog()))
+            {
+                watch.Start();
+                WaitUntil(() => display.Count > 0);
+                Thread.Sleep(100);
+            }
+
+            Assert.AreEqual("Heure inconnue : aucune programmation ne partira avant de la recevoir.\n", display.AllMessages);
+        }
+
+        private static string TakeDueBetween(string firstCheck, string secondCheck)
+        {
+            FakeClock clock = new();
+            IScheduleService service = CreateService(clock, [Create("Morning", "07:30")]);
+            clock.Set(firstCheck);
+            service.TakeDue();
+            clock.Set(secondCheck);
+
+            return TakeDue(service);
+        }
+
+        private static string TakeDueDuring(IScheduleService service, FakeClock clock, int seconds)
+        {
+            string names = "";
+
+            for (int i = 0; i < seconds; i += 20)
+            {
+                clock.AdvanceSeconds(20);
+                names += TakeDue(service);
+            }
+
+            return names;
+        }
+
+        private static string TakeDue(IScheduleService service)
+        {
+            string names = "";
+
+            foreach (Schedule schedule in service.TakeDue())
+            {
+                names += schedule.Name + ", ";
+            }
+
+            return names;
+        }
+
+        private static Schedule Create(string name, string time, bool isEnabled = true)
+        {
+            int minuteOfDay = (int.Parse(time.Substring(0, 2)) * 60) + int.Parse(time.Substring(3, 2));
+            return new Schedule(name, "Run " + name, minuteOfDay, [true, true, true, true, true, true, true], 0, isEnabled);
+        }
+
+        private static IScheduleService CreateService(IClock clock, Schedule[] schedules)
+        {
+            return new ScheduleService(
+                new StubScheduleRepository(schedules),
+                new StubSettingsRepository(Language.English),
+                clock);
+        }
+
+        private static ScheduleWatch CreateWatch(
+            IClock clock,
+            IScenarioService scenarios,
+            IStatusDisplay display,
+            IErrorLog errors)
+        {
+            return new ScheduleWatch(
+                CreateService(clock, [Create("Broken", "07:30"), Create("Good", "07:30")]),
+                scenarios,
+                new ErrorMessageService(
+                    new StubSettingsRepository(Language.English),
+                    new InMemoryShutterRepository([]),
+                    new ErrorTexts()),
+                display,
+                errors,
+                new ScheduleWatchOptions(10));
+        }
+
+        private static void WaitUntil(Condition condition)
+        {
+            for (int i = 0; i < 300 && !condition(); i++)
+            {
+                Thread.Sleep(10);
+            }
+
+            Assert.IsTrue(condition(), "Jamais arrivé.");
+        }
+
+        private delegate bool Condition();
+    }
+}

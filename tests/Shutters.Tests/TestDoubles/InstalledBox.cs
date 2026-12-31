@@ -6,6 +6,7 @@ using Shutters.Application;
 using Shutters.Application.Implementations;
 using Shutters.Device;
 using Shutters.Domain;
+using Shutters.Infrastructure;
 using Shutters.Infrastructure.ZigbeeModule;
 
 namespace Shutters.Tests.TestDoubles
@@ -22,14 +23,15 @@ namespace Shutters.Tests.TestDoubles
             @"I:\groups.json",
             @"I:\scenarios.json",
             @"I:\settings.json",
+            @"I:\schedules.json",
         ];
 
         private readonly ServiceProvider _services;
 
         /// <summary>A null content means that the file does not exist.</summary>
-        public InstalledBox(FakeZigbeeModule module, string? shutters, string? groups, string? scenarios, string? settings, MoveWatchOptions? watch = null)
+        public InstalledBox(FakeZigbeeModule module, string? shutters, string? groups, string? scenarios, string? settings, MoveWatchOptions? watch = null, string? schedules = null, IClock? clock = null)
         {
-            string?[] contents = [shutters, groups, scenarios, settings];
+            string?[] contents = [shutters, groups, scenarios, settings, schedules];
 
             foreach (string path in Paths)
             {
@@ -54,7 +56,9 @@ namespace Shutters.Tests.TestDoubles
                     new ZigbeeModuleLinkOptions(300, 100, 20),
                     Display,
                     new RecordingErrorLog(),
-                    watch ?? new MoveWatchOptions());
+                    clock ?? new SystemClock(),
+                    watch ?? new MoveWatchOptions(),
+                    new ScheduleWatchOptions(20));
             }
             finally
             {
@@ -83,6 +87,7 @@ namespace Shutters.Tests.TestDoubles
 
         public void Dispose()
         {
+            ((IDisposable)_services.GetRequiredService(typeof(ScheduleWatch))).Dispose();
             ((IDisposable)_services.GetRequiredService(typeof(MoveWatch))).Dispose();
             ((IDisposable)_services.GetRequiredService(typeof(IShutterBus))).Dispose();
             _services.Dispose();

@@ -27,6 +27,7 @@ Run everything with `./scripts/build-and-test.ps1`.
 | `Application/SilentShutterTests.cs` | Asking a shutter that gives no news after an order, and the thread that does it |
 | `Application/ShutterGroupServiceTests.cs` | Orders to a group |
 | `Application/ScenarioServiceTests.cs` | Running a scenario |
+| `Application/ScheduleServiceTests.cs` | What leaves between two checks: late checks, unknown time, clock set back, and the thread that runs it |
 | `Application/ExampleConfigurationTests.cs` | The delivered example files, up to the orders sent and the final positions |
 | `Application/ErrorMessageServiceTests.cs` | Explaining a failure to the user, falling back to English |
 | `Application/ErrorTextsTests.cs` | Every cause has a sentence in both languages |
@@ -77,4 +78,5 @@ Whole chains: the wiring of the device, real files on the virtual disk, and a fa
 | `SlowStatusDisplay` | Makes threads meet, and notes when two are inside at once |
 | `BlockedShutterRecorder` | Notes the shutters reported as blocked |
 | `RecordingErrorLog` | Keeps the errors recorded |
-| `StubConfigurationSource`, `StubScenarioRepository`, `StubShutterGroupRepository`, `StubSettingsRepository`, `StubErrorTexts` | Give a chosen content |
+| `RecordingScenarioService` | Notes the scenarios run, or fails like a bug |
+| `StubConfigurationSource`, `StubScenarioRepository`, `StubScheduleRepository`, `StubShutterGroupRepository`, `StubSettingsRepository`, `StubErrorTexts` | Give a chosen content |

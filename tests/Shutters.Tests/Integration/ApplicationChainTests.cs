@@ -2,6 +2,7 @@ using System.Threading;
 using nanoFramework.TestFramework;
 using Shutters.Application;
 using Shutters.Application.Dto;
+using Shutters.Domain;
 using Shutters.Domain.Exceptions;
 using Shutters.Domain.Model;
 using Shutters.Tests.TestDoubles;
@@ -102,6 +103,30 @@ namespace Shutters.Tests.Integration
         }
 
         /// <summary>
+        /// The delivered schedules, on a Friday in January. At 07:30 in Paris, which is 06:30 for the device, the
+        /// module receives the orders of "Good morning" once. The weekend schedule and the disabled one send nothing.
+        /// </summary>
+        [TestMethod]
+        public void Schedule_ReachesTheModuleAtTheTimeOfTheHouse()
+        {
+            FakeZigbeeModule module = new();
+            FakeClock clock = new();
+            clock.Set("2027-01-15 06:29");
+
+            using (InstalledBox box = Install(module, FrenchSettings, null, ExampleConfiguration.Schedules, clock))
+            {
+                Thread.Sleep(100);
+                Assert.AreEqual("", module.Orders);
+
+                clock.Set("2027-01-15 06:30");
+                WaitUntil(() => box.Display.LastMessage == "Programmation « Weekday morning » : « Good morning ».");
+                WaitUntil(() => module.Orders == "OPEN 1, OPEN 2, OPEN 3, ");
+                Thread.Sleep(100);
+                Assert.AreEqual("OPEN 1, OPEN 2, OPEN 3, ", module.Orders);
+            }
+        }
+
+        /// <summary>
         /// The radio is stuck: the module answers but reaches nobody. The user hears one sentence, in the language of
         /// the settings file, that says to unplug the box.
         /// </summary>
@@ -172,7 +197,7 @@ namespace Shutters.Tests.Integration
         }
 
         /// <summary>The delivered example files, once the module has answered the first readings.</summary>
-        private static InstalledBox Install(FakeZigbeeModule module, string? settings, MoveWatchOptions? watch = null)
+        private static InstalledBox Install(FakeZigbeeModule module, string? settings, MoveWatchOptions? watch = null, string? schedules = null, IClock? clock = null)
         {
             InstalledBox box = new(
                 module,
@@ -180,7 +205,9 @@ namespace Shutters.Tests.Integration
                 ExampleConfiguration.Groups,
                 ExampleConfiguration.Scenarios,
                 settings,
-                watch);
+                watch,
+                schedules,
+                clock);
             WaitUntil(() => module.ReadCount == 3);
             Thread.Sleep(20);
             return box;

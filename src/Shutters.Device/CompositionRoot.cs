@@ -16,6 +16,7 @@ namespace Shutters.Device
         private const string ShuttersPath = @"I:\shutters.json";
         private const string GroupsPath = @"I:\groups.json";
         private const string ScenariosPath = @"I:\scenarios.json";
+        private const string SchedulesPath = @"I:\schedules.json";
         private const string ErrorsPath = @"I:\errors.log";
         private const string PreviousErrorsPath = @"I:\errors.old.log";
 
@@ -37,7 +38,7 @@ namespace Shutters.Device
                 repository = new InMemoryShutterRepository(DemoShutters.Create());
             }
 
-            ServiceProvider services = CreateApplication(repository, display)
+            ServiceProvider services = CreateApplication(repository, display, new SystemClock())
                 .AddSingleton(typeof(SimulationOptions), CreateSimulationOptions(repository.GetAll()))
                 .AddSingleton(typeof(IShutterBus), typeof(SimulatedShutterBus))
                 .BuildServiceProvider();
@@ -55,21 +56,26 @@ namespace Shutters.Device
             ZigbeeModuleLinkOptions options,
             IStatusDisplay display,
             IErrorLog errors,
-            MoveWatchOptions watch)
+            IClock clock,
+            MoveWatchOptions moveWatch,
+            ScheduleWatchOptions scheduleWatch)
         {
             IShutterRepository repository = ReadShutters(display);
             UartShutterBus bus = new(link, repository, display, errors, options);
-            ServiceProvider services = CreateApplication(repository, display)
+            ServiceProvider services = CreateApplication(repository, display, clock)
                 .AddSingleton(typeof(IShutterBus), bus)
                 .AddSingleton(typeof(IErrorLog), errors)
-                .AddSingleton(typeof(MoveWatchOptions), watch)
+                .AddSingleton(typeof(MoveWatchOptions), moveWatch)
                 .AddSingleton(typeof(MoveWatch), typeof(MoveWatch))
+                .AddSingleton(typeof(ScheduleWatchOptions), scheduleWatch)
+                .AddSingleton(typeof(ScheduleWatch), typeof(ScheduleWatch))
                 .BuildServiceProvider();
 
             // Before the start, so that the first states are received.
             ShowBlockedShutters(services);
             bus.Start();
             ((MoveWatch)services.GetRequiredService(typeof(MoveWatch))).Start();
+            ((ScheduleWatch)services.GetRequiredService(typeof(ScheduleWatch))).Start();
 
             return services;
         }
@@ -90,7 +96,7 @@ namespace Shutters.Device
         }
 
         /// <summary>Everything that does not depend on the link to the shutters.</summary>
-        private static IServiceCollection CreateApplication(IShutterRepository repository, IStatusDisplay display)
+        private static IServiceCollection CreateApplication(IShutterRepository repository, IStatusDisplay display, IClock clock)
         {
             ISettingsRepository settings = new JsonSettingsRepository(new FileConfigurationSource(SettingsPath), display);
             IShutterGroupRepository groups = new JsonShutterGroupRepository(
@@ -102,17 +108,23 @@ namespace Shutters.Device
                 repository,
                 groups,
                 display);
+            IScheduleRepository schedules = new JsonScheduleRepository(
+                new FileConfigurationSource(SchedulesPath),
+                scenarios,
+                display);
 
             return new ServiceCollection()
-                .AddSingleton(typeof(IClock), typeof(SystemClock))
+                .AddSingleton(typeof(IClock), clock)
                 .AddSingleton(typeof(IStatusDisplay), display)
                 .AddSingleton(typeof(IShutterRepository), repository)
                 .AddSingleton(typeof(ISettingsRepository), settings)
                 .AddSingleton(typeof(IShutterGroupRepository), groups)
                 .AddSingleton(typeof(IScenarioRepository), scenarios)
+                .AddSingleton(typeof(IScheduleRepository), schedules)
                 .AddSingleton(typeof(IShutterService), typeof(ShutterService))
                 .AddSingleton(typeof(IShutterGroupService), typeof(ShutterGroupService))
                 .AddSingleton(typeof(IScenarioService), typeof(ScenarioService))
+                .AddSingleton(typeof(IScheduleService), typeof(ScheduleService))
                 .AddSingleton(typeof(IErrorTexts), typeof(ErrorTexts))
                 .AddSingleton(typeof(IErrorMessageService), typeof(ErrorMessageService))
                 .AddSingleton(typeof(IStatusService), typeof(StatusService));
