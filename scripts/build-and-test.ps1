@@ -67,8 +67,7 @@ try {
 
     $msbuild = Find-VisualStudioFile 'MSBuild\Current\Bin\amd64\MSBuild.exe'
     $vstest = Find-VisualStudioFile 'Common7\IDE\Extensions\TestPlatform\vstest.console.exe'
-    $results = Join-Path $Root 'TestResults\tests.trx'
-    Remove-Item $results -ErrorAction Ignore
+    Remove-Item 'TestResults\*.trx' -ErrorAction Ignore
 
     Invoke-Checked $msbuild @('Shutters.sln', '-nologo', '-v:minimal', '-nodeReuse:false', '-t:restore', '-p:RestorePackagesConfig=true')
 
@@ -83,16 +82,30 @@ try {
         "-p:CodeStyleAnalyzersPath=$(Find-CodeStyleAnalyzers)",
         '-warnaserror')
 
-    Invoke-Checked $vstest @(
-        'tests\Shutters.Tests\bin\Debug\NFUnitTest.dll',
-        '/Settings:tests\Shutters.Tests\nano.runsettings',
-        "/TestAdapterPath:packages\nanoFramework.TestFramework.$TestFrameworkVersion\lib\net48",
-        '/Logger:trx;LogFileName=tests.trx',
-        '/ResultsDirectory:TestResults')
+    # Two projects because the texts of one nanoFramework assembly are limited to 64 KB. Run at the same time.
+    $failures = 'Shutters.Tests', 'Shutters.Infrastructure.Tests' | ForEach-Object -Parallel {
+        $output = & $using:vstest @(
+            "tests\$_\bin\Debug\NFUnitTest.dll",
+            "/Settings:tests\$_\nano.runsettings",
+            "/TestAdapterPath:packages\nanoFramework.TestFramework.$using:TestFrameworkVersion\lib\net48",
+            "/Logger:trx;LogFileName=$_.trx",
+            '/ResultsDirectory:TestResults')
+        $exitCode = $LASTEXITCODE
+        $output | Out-Host
+        if ($exitCode -ne 0) {
+            "$_ ($exitCode)"
+        }
+    }
+    if ($failures) {
+        throw "Tests failed: $($failures -join ', ')."
+    }
 
     # vstest succeeds when it finds no test at all, for example when the path of the repository is too long.
     $expected = (Get-ChildItem tests -Recurse -Filter *.cs | Select-String -SimpleMatch '[TestMethod]').Count
-    $passed = [int] ([xml] (Get-Content $results -Raw)).TestRun.ResultSummary.Counters.passed
+    $passed = 0
+    foreach ($file in Get-ChildItem 'TestResults\*.trx') {
+        $passed += [int] ([xml] (Get-Content $file -Raw)).TestRun.ResultSummary.Counters.passed
+    }
     if ($passed -ne $expected) {
         throw "$passed tests passed, $expected expected."
     }

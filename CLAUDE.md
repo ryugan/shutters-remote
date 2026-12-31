@@ -23,7 +23,7 @@ The index of the tests is in `tests/README.md`. Read it before looking for a tes
 - `Array.IndexOf` crashes the runtime on a `string[]` that contains null. Use a loop.
 - Dependency injection silently fills `int`, `string` and `TimeSpan` constructor parameters with defaults. Wrap them in an options class.
 - Test classes have no instance fields: test methods run without an instance. `[Setup]` and `[Cleanup]` run once per class, not per test, and are counted as tests.
-- The test assembly must be named `NFUnitTest`. Build tests in Debug, and check the number of tests run, not only the exit code.
+- The assembly of each test project must be named `NFUnitTest`. Its texts are limited to 64 KB in all: `Shutters.Infrastructure.Tests` exists for that, and shares the test doubles of `Shutters.Tests`. Build tests in Debug, and check the number of tests run, not only the exit code.
 
 ## Working rules
 

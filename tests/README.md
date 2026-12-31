@@ -1,6 +1,6 @@
 # Test index
 
-One line per file. Each test also has a comment that says what it checks and why. Update this page when a test file is added, renamed or removed.
+The files below are in `Shutters.Tests/`, unless said otherwise. One line per file. Each test also has a comment that says what it checks and why. Update this page when a test file is added, renamed or removed.
 
 Run everything with `./scripts/build-and-test.ps1`.
 
@@ -42,28 +42,35 @@ Whole chains: the wiring of the device, real files on the virtual disk, and a fa
 |---|---|
 | `Integration/ApplicationChainTests.cs` | From the files to the bytes received by the module, and to the sentence for the user |
 
-## Infrastructure and simulation
+## Simulation
 
 | File | Covers |
 |---|---|
-| `Infrastructure/JsonShutterRepositoryTests.cs` | Reading `shutters.json`, mistakes included |
-| `Infrastructure/JsonShutterGroupRepositoryTests.cs` | Reading `groups.json`, mistakes included |
-| `Infrastructure/JsonScenarioRepositoryTests.cs` | Reading `scenarios.json`: lists and exceptions of targets, mistakes included |
-| `Infrastructure/JsonScheduleRepositoryTests.cs` | Reading `schedules.json`, mistakes included |
-| `Infrastructure/JsonScheduleStateRepositoryTests.cs` | What the box remembers about the schedules, damaged file included |
-| `Infrastructure/JsonSettingsRepositoryTests.cs` | Reading `settings.json`, mistakes included |
-| `Infrastructure/ZigbeeModuleFrameTests.cs` | Frames of the Zigbee module, damaged ones included |
-| `Infrastructure/UartShutterBusTests.cs` | Dialogue with the Zigbee module: orders, silences, restarts, unplugged cable |
-| `Infrastructure/FileErrorLogTests.cs` | Error log: size limit, repeated errors, missing or damaged file, encodings, threads |
-| `Infrastructure/SerialByteLinkTests.cs` | Serial port that cannot open. The virtual device has none, so nothing else is tested |
-| `Infrastructure/ZigbeeStatusTests.cs` | Zigbee statuses turned into causes |
-| `Infrastructure/AlexaErrorTypeTests.cs` | Causes turned into Alexa error types |
-| `Infrastructure/InMemoryShutterRepositoryTests.cs` | Finding a shutter, refusing duplicates |
-| `Infrastructure/FileConfigurationSourceTests.cs` | Reading a file on the virtual device |
 | `Simulation/SimulatedShutterBusTests.cs` | Simulated moves, wall remote, unreachable shutter |
 | `SmokeTests.cs` | The test runner itself |
 
-## Test doubles, in `TestDoubles/`
+## Infrastructure, in `Shutters.Infrastructure.Tests/`
+
+A second project, because the texts of one nanoFramework assembly are limited to 64 KB. It uses the test doubles of the first one.
+
+| File | Covers |
+|---|---|
+| `JsonShutterRepositoryTests.cs` | Reading `shutters.json`, mistakes included |
+| `JsonShutterGroupRepositoryTests.cs` | Reading `groups.json`, mistakes included |
+| `JsonScenarioRepositoryTests.cs` | Reading `scenarios.json`: lists and exceptions of targets, mistakes included |
+| `JsonScheduleRepositoryTests.cs` | Reading `schedules.json`, mistakes included |
+| `JsonScheduleStateRepositoryTests.cs` | What the box remembers about the schedules, damaged file included |
+| `JsonSettingsRepositoryTests.cs` | Reading `settings.json`, mistakes included |
+| `ZigbeeModuleFrameTests.cs` | Frames of the Zigbee module, damaged ones included |
+| `UartShutterBusTests.cs` | Dialogue with the Zigbee module: orders, silences, restarts, unplugged cable |
+| `FileErrorLogTests.cs` | Error log: size limit, repeated errors, missing or damaged file, encodings, threads |
+| `SerialByteLinkTests.cs` | Serial port that cannot open. The virtual device has none, so nothing else is tested |
+| `ZigbeeStatusTests.cs` | Zigbee statuses turned into causes |
+| `AlexaErrorTypeTests.cs` | Causes turned into Alexa error types |
+| `InMemoryShutterRepositoryTests.cs` | Finding a shutter, refusing duplicates |
+| `FileConfigurationSourceTests.cs` | Reading a file on the virtual device |
+
+## Test doubles, in `Shutters.Tests/TestDoubles/`
 
 | Double | Use |
 |---|---|
