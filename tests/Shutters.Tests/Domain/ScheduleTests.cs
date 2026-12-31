@@ -285,6 +285,30 @@ namespace Shutters.Tests.Domain
         }
 
         /// <summary>
+        /// Every day of four years, both time changes and the leap day included: 07:30 in Paris leaves at 07:30 on the
+        /// clock, to the tick, and only once a day.
+        /// </summary>
+        [TestMethod]
+        public void EveryDayOfFourYears_IsExact()
+        {
+            Schedule schedule = Create("07:30", EveryDay());
+            DateTime day = TestTime.At("2027-01-01 00:00");
+            DateTime after = day;
+            int wrong = 0;
+
+            for (int i = 0; i < (4 * 365) + 1; i++)
+            {
+                if (!schedule.TryFindNext(after, HouseTimeZone.Paris, out after)
+                    || HouseTimeZone.Paris.ToLocal(after).Ticks != day.AddDays(i).Ticks + TestTime.OfDay("07:30").Ticks)
+                {
+                    wrong++;
+                }
+            }
+
+            Assert.AreEqual(0, wrong);
+        }
+
+        /// <summary>
         /// The box checks every 20 seconds or so, never at a round time. Over two days, the sunset leaves once a day:
         /// a rounding between two checks would skip it or repeat it. The limits are also tried one tick apart.
         /// </summary>

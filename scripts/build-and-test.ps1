@@ -61,9 +61,25 @@ function Assert-DocumentationComments {
     }
 }
 
+# A date carried by a floating-point number loses digits: up to 41 seconds in float. A test does not see it with a
+# double on whole minutes, so the code is checked. Only the formulas of the sun need such numbers.
+function Assert-ExactDates {
+    $files = Get-ChildItem src -Recurse -Filter *.cs |
+        Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' -and $_.Name -ne 'SunCalculator.cs' }
+    $errors = $files | Select-String -CaseSensitive -Pattern '\bfloat\b|\.Total(Days|Hours|Minutes|Seconds|Milliseconds)\b' | ForEach-Object {
+        "$(Resolve-Path $_.Path -Relative):$($_.LineNumber) : « $($_.Matches[0].Value) » interdit, comparer des DateTime, des TimeSpan ou des Ticks."
+    }
+
+    if ($errors) {
+        $errors | Write-Host
+        throw "$(@($errors).Count) conversion(s) de date en nombre à virgule."
+    }
+}
+
 Push-Location $Root
 try {
     Assert-DocumentationComments
+    Assert-ExactDates
 
     $msbuild = Find-VisualStudioFile 'MSBuild\Current\Bin\amd64\MSBuild.exe'
     $vstest = Find-VisualStudioFile 'Common7\IDE\Extensions\TestPlatform\vstest.console.exe'

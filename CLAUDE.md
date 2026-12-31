@@ -13,7 +13,7 @@ The index of the tests is in `tests/README.md`. Read it before looking for a tes
 - Every service and repository has an interface and is registered through it.
 - Shutters, groups, scenarios, schedules and settings each have their own file and repository, and their own service when there is logic. Do not merge them.
 - In `Application`, interfaces sit at the root and classes in `Implementations/`.
-- Times and durations are `DateTime` and `TimeSpan` in our classes. Raw numbers stay at the borders (files, libraries, formulas), behind a tested conversion such as `ConfigurationTime`. Dates are never computed in `float`.
+- Times and durations are `DateTime` and `TimeSpan` in our classes. Raw numbers stay at the borders (files, libraries, formulas), behind a tested conversion such as `ConfigurationTime`. Dates are never computed in `float`, nor through `TotalDays` and the like: the build script refuses them outside `SunCalculator`.
 - 0 is closed and 100 is open everywhere in C#. The Zigbee inversion belongs to the real bus.
 - The motor owns the position. The repository stores configuration, never state.
 
