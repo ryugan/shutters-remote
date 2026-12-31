@@ -36,6 +36,7 @@
     <Compile Include="ZigbeeStatusTests.cs" />
     <Compile Include="JsonSettingsRepositoryTests.cs" />
     <Compile Include="AlexaErrorTypeTests.cs" />
+    <Compile Include="ConfigurationTimeTests.cs" />
     <Compile Include="ZigbeeModuleFrameTests.cs" />
     <Compile Include="UartShutterBusTests.cs" />
     <Compile Include="SerialByteLinkTests.cs" />

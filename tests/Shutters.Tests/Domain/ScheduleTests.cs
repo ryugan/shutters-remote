@@ -9,9 +9,6 @@ namespace Shutters.Tests.Domain
     [TestClass]
     public class ScheduleTests
     {
-        private const int HalfPastSeven = (7 * 60) + 30;
-        private const int HalfPastTwo = (2 * 60) + 30;
-
         private static readonly Location Paris = new(48.8566, 2.3522);
 
         /// <summary>
@@ -21,7 +18,7 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void Departure_BelongsToOneIntervalOnly()
         {
-            Schedule schedule = Create(HalfPastSeven, EveryDay());
+            Schedule schedule = Create("07:30", EveryDay());
 
             AssertNoDeparture(schedule, "2027-01-15 06:28", "2027-01-15 06:29");
             AssertDeparture("2027-01-15 06:30", schedule, "2027-01-15 06:29", "2027-01-15 06:30");
@@ -33,7 +30,7 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void Departure_FollowsTheTimeOfTheHouse()
         {
-            AssertDeparture("2027-07-15 05:30", Create(HalfPastSeven, EveryDay()), "2027-07-15 05:20", "2027-07-15 05:35");
+            AssertDeparture("2027-07-15 05:30", Create("07:30", EveryDay()), "2027-07-15 05:20", "2027-07-15 05:35");
         }
 
         /// <summary>
@@ -43,7 +40,7 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void Days_AreThoseOfTheHouse()
         {
-            Schedule friday = Create(15, Only(DayOfWeek.Friday));
+            Schedule friday = Create("00:15", Only(DayOfWeek.Friday));
 
             AssertDeparture("2027-01-14 23:15", friday, "2027-01-14 23:10", "2027-01-14 23:20");
             AssertNoDeparture(friday, "2027-01-13 23:10", "2027-01-13 23:20");
@@ -57,7 +54,7 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void IntervalOverMidnight_FindsTheEveningBefore()
         {
-            Schedule evening = Create((23 * 60) + 55, EveryDay());
+            Schedule evening = Create("23:55", EveryDay());
 
             AssertDeparture("2027-12-31 22:55", evening, "2027-12-31 22:50", "2027-12-31 23:05");
             AssertDeparture("2028-02-29 22:55", evening, "2028-02-29 22:50", "2028-02-29 23:05");
@@ -70,7 +67,7 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void TimeChange_LeavesExactlyOnce()
         {
-            Schedule night = Create(HalfPastTwo, EveryDay());
+            Schedule night = Create("02:30", EveryDay());
 
             AssertDeparture("2027-03-28 01:00", night, "2027-03-28 00:50", "2027-03-28 01:05");
             AssertNoDeparture(night, "2027-03-28 01:05", "2027-03-28 12:00");
@@ -85,8 +82,8 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void RandomShift_StaysInItsLimitAndDoesNotChangeDuringTheDay()
         {
-            Schedule schedule = Create(12 * 60, EveryDay(), 15);
-            Schedule sameAfterRestart = Create(12 * 60, EveryDay(), 15);
+            Schedule schedule = Create("12:00", EveryDay(), 15);
+            Schedule sameAfterRestart = Create("12:00", EveryDay(), 15);
             DateTime midnight = TestTime.At("2027-01-01 00:00");
             int earliest = 0;
             int latest = 0;
@@ -121,8 +118,8 @@ namespace Shutters.Tests.Domain
             for (int i = 0; i < 20; i++)
             {
                 DateTime day = TestTime.At("2027-01-01 00:00").AddDays(i);
-                Create(12 * 60, EveryDay(), 60, "One").TryFindDeparture(day, day.AddHours(20), HouseTimeZone.Utc, out DateTime one);
-                Create(12 * 60, EveryDay(), 60, "Two").TryFindDeparture(day, day.AddHours(20), HouseTimeZone.Utc, out DateTime two);
+                Create("12:00", EveryDay(), 60, "One").TryFindDeparture(day, day.AddHours(20), HouseTimeZone.Utc, out DateTime one);
+                Create("12:00", EveryDay(), 60, "Two").TryFindDeparture(day, day.AddHours(20), HouseTimeZone.Utc, out DateTime two);
                 differences += one != two ? 1 : 0;
             }
 
@@ -136,11 +133,11 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void NextDeparture_IsWithinTheWeek()
         {
-            AssertNext("2027-01-15 06:30", Create(HalfPastSeven, EveryDay()), "2027-01-15 06:29");
-            AssertNext("2027-01-16 06:30", Create(HalfPastSeven, EveryDay()), "2027-01-15 06:30");
-            AssertNext("2027-01-15 06:30", Create(HalfPastSeven, Only(DayOfWeek.Friday)), "2027-01-15 06:29");
-            AssertNext("2027-01-22 06:30", Create(HalfPastSeven, Only(DayOfWeek.Friday)), "2027-01-15 06:30");
-            AssertNext("2027-03-29 05:30", Create(HalfPastSeven, Only(DayOfWeek.Monday)), "2027-03-26 12:00");
+            AssertNext("2027-01-15 06:30", Create("07:30", EveryDay()), "2027-01-15 06:29");
+            AssertNext("2027-01-16 06:30", Create("07:30", EveryDay()), "2027-01-15 06:30");
+            AssertNext("2027-01-15 06:30", Create("07:30", Only(DayOfWeek.Friday)), "2027-01-15 06:29");
+            AssertNext("2027-01-22 06:30", Create("07:30", Only(DayOfWeek.Friday)), "2027-01-15 06:30");
+            AssertNext("2027-03-29 05:30", Create("07:30", Only(DayOfWeek.Monday)), "2027-03-26 12:00");
         }
 
         /// <summary>
@@ -172,29 +169,27 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void Limits_BringTheTimeBack()
         {
-            const int NineInTheEvening = 21 * 60;
-
-            Assert.AreEqual("07:30", GetSunTime("2027-06-21", SunEvent.Sunrise, 0, HalfPastSeven));
-            Assert.AreEqual("08:39", GetSunTime("2027-01-15", SunEvent.Sunrise, 0, HalfPastSeven));
-            Assert.AreEqual("21:00", GetSunTime("2027-06-21", SunEvent.Sunset, 0, 0, NineInTheEvening));
-            Assert.AreEqual("21:00", GetSunTime("2027-06-21", SunEvent.Sunset, -30, 0, NineInTheEvening));
-            Assert.AreEqual("17:21", GetSunTime("2027-01-15", SunEvent.Sunset, 0, 0, NineInTheEvening));
-            Assert.AreEqual("23:59", GetSunTime("2027-06-21", SunEvent.Sunset, ScheduleTime.MaxOffsetMinutes));
+            Assert.AreEqual("07:30", GetSunTime("2027-06-21", SunEvent.Sunrise, 0, "07:30"));
+            Assert.AreEqual("08:39", GetSunTime("2027-01-15", SunEvent.Sunrise, 0, "07:30"));
+            Assert.AreEqual("21:00", GetSunTime("2027-06-21", SunEvent.Sunset, 0, "00:00", "21:00"));
+            Assert.AreEqual("21:00", GetSunTime("2027-06-21", SunEvent.Sunset, -30, "00:00", "21:00"));
+            Assert.AreEqual("17:21", GetSunTime("2027-01-15", SunEvent.Sunset, 0, "00:00", "21:00"));
+            Assert.AreEqual("23:59", GetSunTime("2027-06-21", SunEvent.Sunset, 240));
         }
 
         /// <summary>The random shift does not cross the limits either.</summary>
         [TestMethod]
         public void RandomShift_StaysWithinTheLimits()
         {
-            ScheduleTime time = ScheduleTime.AtSun(SunEvent.Sunrise, Paris, 0, HalfPastSeven, HalfPastSeven + 5);
-            Schedule schedule = new("Test", "Good morning", time, EveryDay(), 60, SchedulePresence.Home, true);
+            ScheduleTime limited = AtSun(SunEvent.Sunrise, Paris, 0, "07:30", "07:35");
+            Schedule schedule = new("Test", "Good morning", limited, EveryDay(), new TimeSpan(1, 0, 0), SchedulePresence.Home, true);
 
             for (int i = 0; i < 30; i++)
             {
                 DateTime day = TestTime.At("2027-06-01 00:00").AddDays(i);
                 Assert.IsTrue(schedule.TryFindNext(day, HouseTimeZone.Paris, out DateTime departure));
-                int minutes = (int)((HouseTimeZone.Paris.ToLocal(departure) - day).Ticks / TimeSpan.TicksPerMinute);
-                Assert.IsTrue(minutes >= HalfPastSeven && minutes <= HalfPastSeven + 5, minutes.ToString());
+                string time = HouseTimeZone.Paris.ToLocal(departure).ToString("HH:mm");
+                Assert.IsTrue(string.Compare(time, "07:30") >= 0 && string.Compare(time, "07:35") <= 0, time);
             }
         }
 
@@ -202,8 +197,8 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void NoSunset_MeansNoDeparture()
         {
-            ScheduleTime time = ScheduleTime.AtSun(SunEvent.Sunset, new Location(80, 0));
-            Schedule schedule = new("Test", "Good night", time, EveryDay(), 0, SchedulePresence.Home, true);
+            ScheduleTime time = AtSun(SunEvent.Sunset, new Location(80, 0));
+            Schedule schedule = new("Test", "Good night", time, EveryDay(), TimeSpan.Zero, SchedulePresence.Home, true);
 
             AssertNoDeparture(schedule, "2027-06-20 12:00", "2027-06-21 12:00");
             Assert.IsFalse(schedule.TryFindNext(TestTime.At("2027-06-21 00:00"), HouseTimeZone.Paris, out _));
@@ -216,7 +211,7 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void RandomShift_DoesNotFollowTheDayBefore()
         {
-            Schedule schedule = Create(12 * 60, EveryDay(), 60);
+            Schedule schedule = Create("12:00", EveryDay(), 60);
             DateTime day = TestTime.At("2027-01-01 00:00");
             int previous = 0;
             int close = 0;
@@ -248,7 +243,7 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void NextDeparture_IsTheOneThatLeaves()
         {
-            Schedule schedule = Create((23 * 60) + 50, EveryDay(), 60);
+            Schedule schedule = Create("23:50", EveryDay(), 60);
             DateTime start = TestTime.At("2027-01-15 12:00");
             int afterMidnight = 0;
 
@@ -274,9 +269,12 @@ namespace Shutters.Tests.Domain
             DateTime midnight = TestTime.At("2027-01-15 00:00");
             int wrong = 0;
 
-            for (int i = 0; i <= ScheduleTime.LastMinuteOfDay; i++)
+            for (int i = 0; i < 24 * 60; i++)
             {
-                if (!Create(i, EveryDay()).TryFindDeparture(midnight.AddTicks(-1), midnight.AddDays(1).AddTicks(-1), HouseTimeZone.Utc, out DateTime departure)
+                ScheduleTime time = ScheduleTime.At(new TimeSpan(0, i, 0));
+                Schedule schedule = new("Test", "Good morning", time, EveryDay(), TimeSpan.Zero, SchedulePresence.Home, true);
+
+                if (!schedule.TryFindDeparture(midnight.AddTicks(-1), midnight.AddDays(1).AddTicks(-1), HouseTimeZone.Utc, out DateTime departure)
                     || departure.Ticks != midnight.Ticks + (i * TimeSpan.TicksPerMinute))
                 {
                     wrong++;
@@ -293,8 +291,8 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void ChecksAtOddTimes_FindEachDepartureOnce()
         {
-            ScheduleTime time = ScheduleTime.AtSun(SunEvent.Sunset, Paris);
-            Schedule schedule = new("Test", "Good night", time, EveryDay(), 0, SchedulePresence.Home, true);
+            ScheduleTime time = AtSun(SunEvent.Sunset, Paris);
+            Schedule schedule = new("Test", "Good night", time, EveryDay(), TimeSpan.Zero, SchedulePresence.Home, true);
             DateTime last = TestTime.At("2027-01-15 00:00").AddTicks(1234567);
             DateTime end = last.AddDays(2);
             int count = 0;
@@ -333,16 +331,16 @@ namespace Shutters.Tests.Domain
         [TestMethod]
         public void InvalidSchedule_IsRefused()
         {
-            Assert.ThrowsException(typeof(ArgumentException), () => Create(0, EveryDay(), 0, " "));
-            Assert.ThrowsException(typeof(ArgumentException), () => Create(0, new bool[7]));
-            Assert.ThrowsException(typeof(ArgumentException), () => Create(0, new bool[6]));
-            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => Create(-1, EveryDay()));
-            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => Create(24 * 60, EveryDay()));
-            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => ScheduleTime.AtSun(SunEvent.Dusk, Paris, -241));
-            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => ScheduleTime.AtSun(SunEvent.Dusk, Paris, 0, 61, 60));
-            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => ScheduleTime.AtSun(SunEvent.Dusk, Paris, 0, 0, 1440));
-            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => Create(0, EveryDay(), -1));
-            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => Create(0, EveryDay(), Schedule.MaxRandomMinutes + 1));
+            Assert.ThrowsException(typeof(ArgumentException), () => Create("00:00", EveryDay(), 0, " "));
+            Assert.ThrowsException(typeof(ArgumentException), () => Create("00:00", new bool[7]));
+            Assert.ThrowsException(typeof(ArgumentException), () => Create("00:00", new bool[6]));
+            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => ScheduleTime.At(new TimeSpan(-1)));
+            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => ScheduleTime.At(new TimeSpan(24, 0, 0)));
+            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => AtSun(SunEvent.Dusk, Paris, -241));
+            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => AtSun(SunEvent.Dusk, Paris, 0, "01:01", "01:00"));
+            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => AtSun(SunEvent.Dusk, Paris, 0, "00:00", "24:00"));
+            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => Create("00:00", EveryDay(), -1));
+            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => Create("00:00", EveryDay(), 121));
         }
 
         /// <summary>Time on the clock in Paris, for a day like "2027-01-15".</summary>
@@ -350,11 +348,11 @@ namespace Shutters.Tests.Domain
             string day,
             SunEvent sunEvent,
             int offset = 0,
-            int notBefore = 0,
-            int notAfter = ScheduleTime.LastMinuteOfDay)
+            string notBefore = "00:00",
+            string notAfter = "23:59")
         {
-            ScheduleTime time = ScheduleTime.AtSun(sunEvent, Paris, offset, notBefore, notAfter);
-            Schedule schedule = new("Test", "Good night", time, EveryDay(), 0, SchedulePresence.Home, true);
+            ScheduleTime time = AtSun(sunEvent, Paris, offset, notBefore, notAfter);
+            Schedule schedule = new("Test", "Good night", time, EveryDay(), TimeSpan.Zero, SchedulePresence.Home, true);
             DateTime midnight = HouseTimeZone.Paris.ToUtc(TestTime.At(day + " 00:00"));
 
             Assert.IsTrue(schedule.TryFindNext(midnight, HouseTimeZone.Paris, out DateTime departure));
@@ -363,13 +361,35 @@ namespace Shutters.Tests.Domain
 
         private static string GetPresences(SchedulePresence presence, bool isEnabled)
         {
-            Schedule schedule = new("Test", "Good morning", ScheduleTime.At(0), EveryDay(), 0, presence, isEnabled);
+            Schedule schedule = new("Test", "Good morning", ScheduleTime.At(TimeSpan.Zero), EveryDay(), TimeSpan.Zero, presence, isEnabled);
             return (schedule.AppliesWhen(false) ? "home " : "") + (schedule.AppliesWhen(true) ? "away " : "");
         }
 
-        private static Schedule Create(int minuteOfDay, bool[] days, int randomMinutes = 0, string name = "Test")
+        private static Schedule Create(string time, bool[] days, int randomMinutes = 0, string name = "Test")
         {
-            return new Schedule(name, "Good morning", ScheduleTime.At(minuteOfDay), days, randomMinutes, SchedulePresence.Home, true);
+            return new Schedule(
+                name,
+                "Good morning",
+                ScheduleTime.At(TestTime.OfDay(time)),
+                days,
+                new TimeSpan(0, randomMinutes, 0),
+                SchedulePresence.Home,
+                true);
+        }
+
+        private static ScheduleTime AtSun(
+            SunEvent sunEvent,
+            Location location,
+            int offsetMinutes = 0,
+            string notBefore = "00:00",
+            string notAfter = "23:59")
+        {
+            return ScheduleTime.AtSun(
+                sunEvent,
+                location,
+                new TimeSpan(0, offsetMinutes, 0),
+                TestTime.OfDay(notBefore),
+                TestTime.OfDay(notAfter));
         }
 
         private static bool[] EveryDay()

@@ -10,7 +10,8 @@ namespace Shutters.Domain.Model
     {
         // To be set with real shutters.
         private const int Tolerance = 5;
-        private const int MaxSeconds = 180;
+
+        private static readonly TimeSpan MaxDuration = new(0, 3, 0);
 
         private readonly Position? _start;
         private readonly TimeSpan _orderedAt;
@@ -25,14 +26,14 @@ namespace Shutters.Domain.Model
 
         public Position Target { get; }
 
-        public bool HasLasted(int seconds, TimeSpan now)
+        public bool HasLasted(TimeSpan duration, TimeSpan now)
         {
-            return (now - _orderedAt).TotalSeconds >= seconds;
+            return now - _orderedAt >= duration;
         }
 
         public ShutterMoveResult Check(ShutterState state, TimeSpan now)
         {
-            if ((now - _orderedAt).TotalSeconds > MaxSeconds)
+            if (now - _orderedAt > MaxDuration)
             {
                 return ShutterMoveResult.Abandoned;
             }

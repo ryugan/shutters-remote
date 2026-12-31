@@ -16,5 +16,11 @@ namespace Shutters.Tests.TestDoubles
                 int.Parse(text.Substring(14, 2)),
                 0);
         }
+
+        /// <param name="text">Like "07:30".</param>
+        public static TimeSpan OfDay(string text)
+        {
+            return new TimeSpan(int.Parse(text.Substring(0, 2)), int.Parse(text.Substring(3, 2)), 0);
+        }
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using Shutters.Application.Dto;
 using Shutters.Domain.Model;
 
@@ -50,7 +51,7 @@ namespace Shutters.Application
         /// Asks, once per order, each shutter that has given no end to its move for this time. One that stopped is then
         /// reported like any other, and one that does not answer is in the failures.
         /// </summary>
-        GroupCommandResultDto ReadSilentShutters(int silenceSeconds);
+        GroupCommandResultDto ReadSilentShutters(TimeSpan silence);
 
         /// <summary>
         /// Last state received, without asking the motor. It is outdated when the shutter moved

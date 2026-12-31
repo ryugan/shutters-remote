@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using nanoFramework.TestFramework;
 using Shutters.Application;
@@ -14,6 +15,8 @@ namespace Shutters.Tests.Application
     [TestClass]
     public class SilentShutterTests
     {
+        private static readonly TimeSpan Silence = new(0, 1, 0);
+
         private static readonly ShutterId Bedroom = new(1);
         private static readonly ShutterId Office = new(2);
 
@@ -31,9 +34,9 @@ namespace Shutters.Tests.Application
             bus.Signal(Office, At(0, ShutterMovement.Stopped));
 
             clock.AdvanceSeconds(59);
-            Assert.AreEqual(0, service.ReadSilentShutters(60).RequestedCount);
+            Assert.AreEqual(0, service.ReadSilentShutters(Silence).RequestedCount);
             clock.AdvanceSeconds(1);
-            Assert.AreEqual(1, service.ReadSilentShutters(60).RequestedCount);
+            Assert.AreEqual(1, service.ReadSilentShutters(Silence).RequestedCount);
 
             Assert.AreEqual(1, bus.ReadCount);
         }
@@ -51,14 +54,14 @@ namespace Shutters.Tests.Application
 
             service.Close(Bedroom);
             clock.AdvanceSeconds(60);
-            service.ReadSilentShutters(60);
+            service.ReadSilentShutters(Silence);
             clock.AdvanceSeconds(60);
-            service.ReadSilentShutters(60);
+            service.ReadSilentShutters(Silence);
             Assert.AreEqual(1, bus.ReadCount);
 
             service.Open(Bedroom);
             clock.AdvanceSeconds(60);
-            service.ReadSilentShutters(60);
+            service.ReadSilentShutters(Silence);
             Assert.AreEqual(2, bus.ReadCount);
         }
 
@@ -74,7 +77,7 @@ namespace Shutters.Tests.Application
             clock.AdvanceSeconds(60);
             bus.StateSignalledWhileReading = At(40, ShutterMovement.Stopped);
 
-            Assert.IsTrue(service.ReadSilentShutters(60).IsComplete);
+            Assert.IsTrue(service.ReadSilentShutters(Silence).IsComplete);
             Assert.AreEqual("Bedroom 40/0, ", recorder.Alerts);
         }
 
@@ -92,7 +95,7 @@ namespace Shutters.Tests.Application
             service.CloseAll();
             clock.AdvanceSeconds(60);
 
-            GroupCommandResultDto result = service.ReadSilentShutters(60);
+            GroupCommandResultDto result = service.ReadSilentShutters(Silence);
 
             Assert.AreEqual(2, bus.ReadCount);
             Assert.AreEqual(1, result.Failures.Length);
@@ -112,7 +115,7 @@ namespace Shutters.Tests.Application
             service.Stop(Bedroom);
             clock.AdvanceSeconds(3600);
 
-            service.ReadSilentShutters(60);
+            service.ReadSilentShutters(Silence);
 
             Assert.AreEqual(0, bus.ReadCount);
         }
@@ -135,7 +138,7 @@ namespace Shutters.Tests.Application
                 shutters,
                 new ErrorTexts());
 
-            using (MoveWatch watch = new(service, messages, display, errors, new MoveWatchOptions(60, 10)))
+            using (MoveWatch watch = new(service, messages, display, errors, new MoveWatchOptions(Silence, 10)))
             {
                 watch.Start();
                 service.Close(Bedroom);

@@ -5,17 +5,17 @@ namespace Shutters.Domain.Model
     /// <summary>A scenario that leaves at a given time, on given days.</summary>
     public sealed class Schedule
     {
-        public const int MaxRandomMinutes = 120;
+        public static readonly TimeSpan MaxRandomShift = new(2, 0, 0);
 
         private const int DaysInWeek = 7;
 
         private readonly ScheduleTime _time;
         private readonly bool[] _days;
-        private readonly int _randomMinutes;
+        private readonly TimeSpan _randomShift;
 
         /// <param name="days">One value per day, Sunday first like DayOfWeek.</param>
-        /// <param name="randomMinutes">Largest shift, before or after the time.</param>
-        public Schedule(string name, string scenarioName, ScheduleTime time, bool[] days, int randomMinutes, SchedulePresence presence, bool isEnabled)
+        /// <param name="randomShift">Largest shift, before or after the time. Drawn in whole minutes.</param>
+        public Schedule(string name, string scenarioName, ScheduleTime time, bool[] days, TimeSpan randomShift, SchedulePresence presence, bool isEnabled)
         {
             if (name == null || name.Trim().Length == 0)
             {
@@ -27,9 +27,9 @@ namespace Shutters.Domain.Model
                 throw new ArgumentException("La programmation n'a aucun jour.");
             }
 
-            if (randomMinutes < 0 || randomMinutes > MaxRandomMinutes)
+            if (randomShift < TimeSpan.Zero || randomShift > MaxRandomShift)
             {
-                throw new ArgumentOutOfRangeException(nameof(randomMinutes));
+                throw new ArgumentOutOfRangeException(nameof(randomShift));
             }
 
             Name = name;
@@ -38,7 +38,7 @@ namespace Shutters.Domain.Model
             IsEnabled = isEnabled;
             _time = time ?? throw new ArgumentNullException(nameof(time));
             _days = days;
-            _randomMinutes = randomMinutes;
+            _randomShift = randomShift;
         }
 
         public string Name { get; }
@@ -112,7 +112,7 @@ namespace Shutters.Domain.Model
         /// <summary>
         /// Computed from the day and the name rather than drawn: the device finds the same shift again after a restart.
         /// </summary>
-        private int GetShift(DateTime day)
+        private TimeSpan GetShift(DateTime day)
         {
             // FNV-1a, a well-known hash: the hash codes of nanoFramework may change with its version.
             uint hash = 2166136261;
@@ -127,7 +127,9 @@ namespace Shutters.Domain.Model
             hash = (hash ^ (hash >> 13)) * 0xC2B2AE35;
             hash ^= hash >> 16;
 
-            return (int)(hash % (uint)((2 * _randomMinutes) + 1)) - _randomMinutes;
+            int largest = (int)(_randomShift.Ticks / TimeSpan.TicksPerMinute);
+            int minutes = (int)(hash % (uint)((2 * largest) + 1)) - largest;
+            return new TimeSpan(0, minutes, 0);
         }
 
         private static bool HasOneDay(bool[] days)

@@ -126,14 +126,15 @@ namespace Shutters.Infrastructure
                 }
             }
 
-            int random = 0;
+            TimeSpan random = TimeSpan.Zero;
 
             if (fields.Contains("random")
-                && (!ConfigurationText.TryReadWholeNumber(fields["random"], out random)
-                    || random < 0
-                    || random > Schedule.MaxRandomMinutes))
+                && (!ConfigurationTime.TryReadMinutes(fields["random"], out random)
+                    || random < TimeSpan.Zero
+                    || random > Schedule.MaxRandomShift))
             {
-                return "« random » invalide, nombre entier de 0 à " + Schedule.MaxRandomMinutes.ToString() + " attendu";
+                return "« random » invalide, nombre entier de 0 à "
+                    + ConfigurationTime.ToMinutes(Schedule.MaxRandomShift) + " attendu";
             }
 
             if (!TryReadPresence(fields, out SchedulePresence presence))
@@ -165,7 +166,7 @@ namespace Shutters.Infrastructure
 
             if (sunEvent < 0)
             {
-                if (!TryReadTime(fields["at"] as string, out int minuteOfDay))
+                if (!ConfigurationTime.TryReadTimeOfDay(fields["at"], out TimeSpan timeOfDay))
                 {
                     return "heure invalide « " + fields["at"] + " », attendu de 00:00 à 23:59, dawn, sunrise, sunset ou dusk";
                 }
@@ -175,7 +176,7 @@ namespace Shutters.Infrastructure
                     return "« offset », « notBefore » et « notAfter » sont réservés aux heures du soleil";
                 }
 
-                time = ScheduleTime.At(minuteOfDay);
+                time = ScheduleTime.At(timeOfDay);
                 return null;
             }
 
@@ -184,22 +185,22 @@ namespace Shutters.Infrastructure
                 return "« " + fields["at"] + " » demande la position « location » dans settings.json";
             }
 
-            int offset = 0;
+            TimeSpan offset = TimeSpan.Zero;
 
             if (fields.Contains("offset")
-                && (!ConfigurationText.TryReadWholeNumber(fields["offset"], out offset)
-                    || offset < -ScheduleTime.MaxOffsetMinutes
-                    || offset > ScheduleTime.MaxOffsetMinutes))
+                && (!ConfigurationTime.TryReadMinutes(fields["offset"], out offset)
+                    || offset < -ScheduleTime.MaxOffset
+                    || offset > ScheduleTime.MaxOffset))
             {
-                string max = ScheduleTime.MaxOffsetMinutes.ToString();
+                string max = ConfigurationTime.ToMinutes(ScheduleTime.MaxOffset);
                 return "« offset » invalide, nombre entier de -" + max + " à " + max + " attendu";
             }
 
-            int notBefore = 0;
-            int notAfter = ScheduleTime.LastMinuteOfDay;
+            TimeSpan notBefore = TimeSpan.Zero;
+            TimeSpan notAfter = ScheduleTime.LastMinuteOfDay;
 
-            if ((fields.Contains("notBefore") && !TryReadTime(fields["notBefore"] as string, out notBefore))
-                || (fields.Contains("notAfter") && !TryReadTime(fields["notAfter"] as string, out notAfter)))
+            if ((fields.Contains("notBefore") && !ConfigurationTime.TryReadTimeOfDay(fields["notBefore"], out notBefore))
+                || (fields.Contains("notAfter") && !ConfigurationTime.TryReadTimeOfDay(fields["notAfter"], out notAfter)))
             {
                 return "« notBefore » ou « notAfter » invalide, attendu de 00:00 à 23:59";
             }
@@ -211,31 +212,6 @@ namespace Shutters.Infrastructure
 
             time = ScheduleTime.AtSun((SunEvent)sunEvent, _location, offset, notBefore, notAfter);
             return null;
-        }
-
-        /// <summary>Reads "07:30" and nothing else: "7:30" or "07:30:00" may hide a mistake.</summary>
-        private static bool TryReadTime(string? text, out int minuteOfDay)
-        {
-            minuteOfDay = 0;
-
-            if (text == null || text.Length != 5 || text[2] != ':')
-            {
-                return false;
-            }
-
-            foreach (char letter in text.Substring(0, 2) + text.Substring(3, 2))
-            {
-                if (letter < '0' || letter > '9')
-                {
-                    return false;
-                }
-            }
-
-            int hour = int.Parse(text.Substring(0, 2));
-            int minute = int.Parse(text.Substring(3, 2));
-            minuteOfDay = (hour * 60) + minute;
-
-            return hour < 24 && minute < 60;
         }
 
         /// <summary>Returns the reason of the refusal, or null when the days are filled in.</summary>

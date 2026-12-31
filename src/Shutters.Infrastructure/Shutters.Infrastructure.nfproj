@@ -29,6 +29,7 @@
     <Compile Include="JsonShutterRepository.cs" />
     <Compile Include="FileConfigurationSource.cs" />
     <Compile Include="ConfigurationText.cs" />
+    <Compile Include="ConfigurationTime.cs" />
     <Compile Include="JsonShutterGroupRepository.cs" />
     <Compile Include="JsonScenarioRepository.cs" />
     <Compile Include="JsonScheduleRepository.cs" />

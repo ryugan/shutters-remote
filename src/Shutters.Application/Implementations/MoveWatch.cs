@@ -49,7 +49,7 @@ namespace Shutters.Application.Implementations
             {
                 try
                 {
-                    string message = _messages.DescribeResult(_shutters.ReadSilentShutters(_options.SilenceSeconds));
+                    string message = _messages.DescribeResult(_shutters.ReadSilentShutters(_options.Silence));
 
                     if (message.Length > 0)
                     {

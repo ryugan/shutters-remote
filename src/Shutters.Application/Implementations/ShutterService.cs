@@ -127,9 +127,9 @@ namespace Shutters.Application.Implementations
             return ReadState(GetShutter(id));
         }
 
-        public GroupCommandResultDto ReadSilentShutters(int silenceSeconds)
+        public GroupCommandResultDto ReadSilentShutters(TimeSpan silence)
         {
-            return GroupCommand.Send(TakeSilentShutters(silenceSeconds), shutter => ReadState(shutter));
+            return GroupCommand.Send(TakeSilentShutters(silence), shutter => ReadState(shutter));
         }
 
         public ShutterState GetKnownState(ShutterId id)
@@ -277,7 +277,7 @@ namespace Shutters.Application.Implementations
         }
 
         /// <summary>Each move is given once.</summary>
-        private Shutter[] TakeSilentShutters(int silenceSeconds)
+        private Shutter[] TakeSilentShutters(TimeSpan silence)
         {
             Shutter[] silent = new Shutter[_shutters.Length];
             int count = 0;
@@ -288,7 +288,7 @@ namespace Shutters.Application.Implementations
                 {
                     ShutterMove? move = _moves[i];
 
-                    if (move != null && !_isMoveRead[i] && move.HasLasted(silenceSeconds, _clock.Uptime))
+                    if (move != null && !_isMoveRead[i] && move.HasLasted(silence, _clock.Uptime))
                     {
                         _isMoveRead[i] = true;
                         silent[count++] = _shutters[i];

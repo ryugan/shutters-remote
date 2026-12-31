@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using nanoFramework.TestFramework;
 using Shutters.Application;
@@ -395,8 +396,7 @@ namespace Shutters.Tests.Application
             bool isEnabled = true,
             SchedulePresence presence = SchedulePresence.Home)
         {
-            int minuteOfDay = (int.Parse(time.Substring(0, 2)) * 60) + int.Parse(time.Substring(3, 2));
-            return new Schedule(name, "Run " + name, ScheduleTime.At(minuteOfDay), [true, true, true, true, true, true, true], 0, presence, isEnabled);
+            return new Schedule(name, "Run " + name, ScheduleTime.At(TestTime.OfDay(time)), [true, true, true, true, true, true, true], TimeSpan.Zero, presence, isEnabled);
         }
 
         private static IScheduleService CreateService(IClock clock, Schedule[] schedules, IScheduleStateRepository? states = null)

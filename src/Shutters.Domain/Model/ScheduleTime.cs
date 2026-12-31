@@ -5,48 +5,47 @@ namespace Shutters.Domain.Model
     /// <summary>The time of a schedule on the clock of the house: fixed, or following the sun.</summary>
     public sealed class ScheduleTime
     {
-        public const int LastMinuteOfDay = (24 * 60) - 1;
-        public const int MaxOffsetMinutes = 240;
+        public static readonly TimeSpan LastMinuteOfDay = new(23, 59, 0);
+        public static readonly TimeSpan MaxOffset = new(4, 0, 0);
 
         private readonly Location? _location;
         private readonly SunEvent _sunEvent;
-        private readonly int _minutes;
-        private readonly int _notBefore;
-        private readonly int _notAfter;
+        private readonly TimeSpan _time;
+        private readonly TimeSpan _notBefore;
+        private readonly TimeSpan _notAfter;
 
-        private ScheduleTime(Location? location, SunEvent sunEvent, int minutes, int notBefore, int notAfter)
+        private ScheduleTime(Location? location, SunEvent sunEvent, TimeSpan time, TimeSpan notBefore, TimeSpan notAfter)
         {
             _location = location;
             _sunEvent = sunEvent;
-            _minutes = minutes;
+            _time = time;
             _notBefore = notBefore;
             _notAfter = notAfter;
         }
 
-        /// <param name="minuteOfDay">0 at midnight.</param>
-        public static ScheduleTime At(int minuteOfDay)
+        public static ScheduleTime At(TimeSpan timeOfDay)
         {
-            return IsMinuteOfDay(minuteOfDay)
-                ? new ScheduleTime(null, SunEvent.Sunrise, minuteOfDay, 0, LastMinuteOfDay)
-                : throw new ArgumentOutOfRangeException(nameof(minuteOfDay));
+            return IsTimeOfDay(timeOfDay)
+                ? new ScheduleTime(null, SunEvent.Sunrise, timeOfDay, TimeSpan.Zero, LastMinuteOfDay)
+                : throw new ArgumentOutOfRangeException(nameof(timeOfDay));
         }
 
-        /// <param name="offset">Minutes after the event, or before it when negative.</param>
-        /// <param name="notBefore">Minute of the day. An earlier time is brought back to it, never cancelled.</param>
-        /// <param name="notAfter">Minute of the day. A later time is brought back to it, never cancelled.</param>
+        /// <param name="offset">After the event, or before it when negative.</param>
+        /// <param name="notBefore">Time of the day. An earlier time is brought back to it, never cancelled.</param>
+        /// <param name="notAfter">Time of the day. A later time is brought back to it, never cancelled.</param>
         public static ScheduleTime AtSun(
             SunEvent sunEvent,
             Location location,
-            int offset = 0,
-            int notBefore = 0,
-            int notAfter = LastMinuteOfDay)
+            TimeSpan offset,
+            TimeSpan notBefore,
+            TimeSpan notAfter)
         {
-            if (offset < -MaxOffsetMinutes || offset > MaxOffsetMinutes)
+            if (offset < -MaxOffset || offset > MaxOffset)
             {
                 throw new ArgumentOutOfRangeException(nameof(offset));
             }
 
-            if (!IsMinuteOfDay(notBefore) || !IsMinuteOfDay(notAfter) || notBefore > notAfter)
+            if (!IsTimeOfDay(notBefore) || !IsTimeOfDay(notAfter) || notBefore > notAfter)
             {
                 throw new ArgumentOutOfRangeException(nameof(notBefore));
             }
@@ -60,10 +59,10 @@ namespace Shutters.Domain.Model
         }
 
         /// <summary>False when the sun does not rise or set this day, near the poles.</summary>
-        /// <param name="shift">Random shift in minutes. The limits have the last word.</param>
-        public bool TryGetLocal(DateTime day, int shift, HouseTimeZone zone, out DateTime local)
+        /// <param name="shift">Random shift. The limits have the last word.</param>
+        public bool TryGetLocal(DateTime day, TimeSpan shift, HouseTimeZone zone, out DateTime local)
         {
-            local = day.AddMinutes(_minutes + shift);
+            local = day + _time + shift;
 
             if (_location == null)
             {
@@ -75,9 +74,9 @@ namespace Shutters.Domain.Model
                 return false;
             }
 
-            local = zone.ToLocal(utc).AddMinutes(_minutes + shift);
-            DateTime earliest = day.AddMinutes(_notBefore);
-            DateTime latest = day.AddMinutes(_notAfter);
+            local = zone.ToLocal(utc) + _time + shift;
+            DateTime earliest = day + _notBefore;
+            DateTime latest = day + _notAfter;
 
             if (local < earliest)
             {
@@ -91,9 +90,9 @@ namespace Shutters.Domain.Model
             return true;
         }
 
-        private static bool IsMinuteOfDay(int minute)
+        private static bool IsTimeOfDay(TimeSpan time)
         {
-            return minute >= 0 && minute <= LastMinuteOfDay;
+            return time >= TimeSpan.Zero && time <= LastMinuteOfDay;
         }
     }
 }

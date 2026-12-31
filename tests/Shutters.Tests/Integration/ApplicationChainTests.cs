@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using nanoFramework.TestFramework;
 using Shutters.Application;
@@ -90,7 +91,7 @@ namespace Shutters.Tests.Integration
         {
             FakeZigbeeModule module = new();
 
-            using (InstalledBox box = Install(module, FrenchSettings, new MoveWatchOptions(1, 100)))
+            using (InstalledBox box = Install(module, FrenchSettings, new MoveWatchOptions(TimeSpan.FromSeconds(1), 100)))
             {
                 Assert.IsTrue(box.Scenarios.Run("Good night").IsComplete);
                 module.Send("STATE 00124B0000000002 0 S");

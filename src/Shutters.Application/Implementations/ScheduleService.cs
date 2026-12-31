@@ -12,8 +12,8 @@ namespace Shutters.Application.Implementations
     public class ScheduleService : IScheduleService
     {
         // Beyond that, opening the shutters would surprise more than it helps.
-        private const int MaxLateMinutes = 15;
-        private const int MaxClockCorrectionMinutes = 60;
+        private static readonly TimeSpan MaxDelay = new(0, 15, 0);
+        private static readonly TimeSpan MaxClockCorrection = new(1, 0, 0);
 
         // Without the time, the device starts in 1970.
         private const int FirstPossibleYear = 2026;
@@ -105,7 +105,7 @@ namespace Shutters.Application.Implementations
             }
 
             // First check, or a clock that was far ahead: start again from now.
-            if (_lastCheck == DateTime.MinValue || now < _lastCheck.AddMinutes(-MaxClockCorrectionMinutes))
+            if (_lastCheck == DateTime.MinValue || now < _lastCheck - MaxClockCorrection)
             {
                 _lastCheck = now;
                 Save();
@@ -118,7 +118,7 @@ namespace Shutters.Application.Implementations
                 return [];
             }
 
-            DateTime earliest = now.AddMinutes(-MaxLateMinutes);
+            DateTime earliest = now - MaxDelay;
             DateTime after = _lastCheck > earliest ? _lastCheck : earliest;
             _lastCheck = now;
 
