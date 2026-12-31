@@ -1,5 +1,6 @@
 using System;
 using System.Threading;
+using Shutters.Application.Dto;
 using Shutters.Domain;
 using Shutters.Domain.Model;
 
@@ -49,6 +50,7 @@ namespace Shutters.Application.Implementations
         private void Watch()
         {
             bool isWaitingForTime = false;
+            string shownSituation = "";
 
             while (!_isDisposed)
             {
@@ -60,9 +62,20 @@ namespace Shutters.Application.Implementations
                         _display.ShowMessage("Heure inconnue : aucune programmation ne partira avant de la recevoir.");
                     }
 
-                    foreach (Schedule schedule in _schedules.TakeDue())
+                    Schedule[] due = _schedules.TakeDue();
+
+                    foreach (Schedule schedule in due)
                     {
                         Run(schedule);
+                    }
+
+                    // The next departure only changes with one of these.
+                    string situation = _schedules.IsTimeKnown + " " + _schedules.IsSuspended + " " + _schedules.IsAway;
+
+                    if (_schedules.IsTimeKnown && (due.Length > 0 || situation != shownSituation))
+                    {
+                        shownSituation = situation;
+                        _display.ShowMessage(DescribeNext());
                     }
                 }
                 catch (Exception error)
@@ -73,6 +86,21 @@ namespace Shutters.Application.Implementations
 
                 _stop.WaitOne(_options.Period, false);
             }
+        }
+
+        private string DescribeNext()
+        {
+            if (_schedules.IsSuspended)
+            {
+                return "Programmations suspendues.";
+            }
+
+            NextDepartureDto? next = _schedules.FindNext();
+
+            return next == null
+                ? "Aucune programmation prévue."
+                : "Prochaine programmation : « " + next.ScheduleName + " », le "
+                    + next.LocalTime.ToString("dd/MM/yyyy") + " à " + next.LocalTime.ToString("HH:mm") + ".";
         }
 
         /// <summary>A bug in one scenario must not take away those that leave at the same time.</summary>

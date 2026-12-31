@@ -127,6 +127,20 @@ namespace Shutters.Tests.Domain
             Assert.IsTrue(differences > 10, differences.ToString());
         }
 
+        /// <summary>
+        /// The next departure is later the same day, or the same day of the next week once it is over. The 15th of
+        /// January 2027 is a Friday.
+        /// </summary>
+        [TestMethod]
+        public void NextDeparture_IsWithinTheWeek()
+        {
+            AssertNext("2027-01-15 06:30", Create(HalfPastSeven, EveryDay()), "2027-01-15 06:29");
+            AssertNext("2027-01-16 06:30", Create(HalfPastSeven, EveryDay()), "2027-01-15 06:30");
+            AssertNext("2027-01-15 06:30", Create(HalfPastSeven, Only(DayOfWeek.Friday)), "2027-01-15 06:29");
+            AssertNext("2027-01-22 06:30", Create(HalfPastSeven, Only(DayOfWeek.Friday)), "2027-01-15 06:30");
+            AssertNext("2027-03-29 05:30", Create(HalfPastSeven, Only(DayOfWeek.Monday)), "2027-03-26 12:00");
+        }
+
         /// <summary>Home, away or always, and never when it is disabled.</summary>
         [TestMethod]
         public void AppliesWhen_DependsOnThePresence()
@@ -178,6 +192,12 @@ namespace Shutters.Tests.Domain
             Assert.IsTrue(
                 schedule.TryFindDeparture(TestTime.At(after), TestTime.At(until), HouseTimeZone.Paris, out DateTime departure),
                 after);
+            Assert.AreEqual(TestTime.At(expected).Ticks, departure.Ticks, after);
+        }
+
+        private static void AssertNext(string expected, Schedule schedule, string after)
+        {
+            Assert.IsTrue(schedule.TryFindNext(TestTime.At(after), HouseTimeZone.Paris, out DateTime departure), after);
             Assert.AreEqual(TestTime.At(expected).Ticks, departure.Ticks, after);
         }
 

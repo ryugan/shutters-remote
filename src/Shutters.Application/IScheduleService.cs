@@ -1,3 +1,4 @@
+using Shutters.Application.Dto;
 using Shutters.Domain.Model;
 
 namespace Shutters.Application
@@ -23,5 +24,8 @@ namespace Shutters.Application
         /// Each departure is given once.
         /// </summary>
         Schedule[] TakeDue();
+
+        /// <summary>Null when nothing is planned, when the schedules are suspended, or when the time is unknown.</summary>
+        NextDepartureDto? FindNext();
     }
 }

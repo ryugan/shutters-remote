@@ -26,6 +26,7 @@
     <Compile Include="ShutterBlockedHandler.cs" />
     <Compile Include="MoveWatchOptions.cs" />
     <Compile Include="IScheduleService.cs" />
+    <Compile Include="Dto\NextDepartureDto.cs" />
     <Compile Include="ScheduleWatchOptions.cs" />
     <Compile Include="Implementations\ScheduleService.cs" />
     <Compile Include="Implementations\ScheduleWatch.cs" />

@@ -74,10 +74,7 @@ namespace Shutters.Domain.Model
             // The day after too: a random shift can bring its departure before midnight.
             for (int i = 1; i >= -1; i--)
             {
-                DateTime day = today.AddDays(i);
-                departure = zone.ToUtc(day.AddMinutes(_minuteOfDay + GetShift(day)));
-
-                if (_days[(int)day.DayOfWeek] && departure > after && departure <= until)
+                if (TryGetDeparture(today.AddDays(i), zone, out departure) && departure > after && departure <= until)
                 {
                     return true;
                 }
@@ -85,6 +82,30 @@ namespace Shutters.Domain.Model
 
             departure = DateTime.MinValue;
             return false;
+        }
+
+        /// <summary>Finds the first departure after an instant in UTC, within the week that follows.</summary>
+        public bool TryFindNext(DateTime after, HouseTimeZone zone, out DateTime departure)
+        {
+            DateTime today = zone.ToLocal(after).Date;
+
+            // Until the same day of the next week: today's departure may be over.
+            for (int i = 0; i <= DaysInWeek + 1; i++)
+            {
+                if (TryGetDeparture(today.AddDays(i), zone, out departure) && departure > after)
+                {
+                    return true;
+                }
+            }
+
+            departure = DateTime.MinValue;
+            return false;
+        }
+
+        private bool TryGetDeparture(DateTime day, HouseTimeZone zone, out DateTime departure)
+        {
+            departure = zone.ToUtc(day.AddMinutes(_minuteOfDay + GetShift(day)));
+            return _days[(int)day.DayOfWeek];
         }
 
         /// <summary>

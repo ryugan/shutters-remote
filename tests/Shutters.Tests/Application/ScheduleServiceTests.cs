@@ -231,6 +231,64 @@ namespace Shutters.Tests.Application
         }
 
         /// <summary>
+        /// The earliest schedule that applies is announced, in the time of the house. Nothing is announced while
+        /// suspended, without the time, or without any schedule.
+        /// </summary>
+        [TestMethod]
+        public void FindNext_GivesTheEarliestThatApplies()
+        {
+            FakeClock clock = new();
+            IScheduleService service = CreateService(
+                clock,
+                [Create("Evening", "21:00"), Create("Morning", "07:30"), Create("Away", "06:00", true, SchedulePresence.Away)]);
+            clock.Set("2027-01-15 04:00");
+            Assert.AreEqual("Morning", service.FindNext()!.ScheduleName);
+            Assert.AreEqual(TestTime.At("2027-01-15 07:30").Ticks, service.FindNext()!.LocalTime.Ticks);
+
+            service.SetAway(true);
+            Assert.AreEqual("Away", service.FindNext()!.ScheduleName);
+            service.SetSuspended(true);
+            Assert.IsNull(service.FindNext());
+
+            service.SetSuspended(false);
+            clock.Set("1970-01-01 00:00");
+            Assert.IsNull(service.FindNext());
+            clock.Set("2027-01-15 04:00");
+            Assert.IsNull(CreateService(clock, []).FindNext());
+        }
+
+        /// <summary>
+        /// The console announces the next departure at the start, after each departure and when the schedules are
+        /// suspended, not at every check.
+        /// </summary>
+        [TestMethod]
+        public void NextDeparture_IsAnnouncedWhenItChanges()
+        {
+            FakeClock clock = new();
+            RecordingStatusDisplay display = new();
+            clock.Set("2027-01-15 06:29");
+            IScheduleService service = CreateService(clock, [Create("Good", "07:30")]);
+
+            using (ScheduleWatch watch = CreateWatch(service, new RecordingScenarioService(), display, new RecordingErrorLog()))
+            {
+                watch.Start();
+                Thread.Sleep(100);
+                clock.Set("2027-01-15 06:30");
+                WaitUntil(() => display.Count == 3);
+                service.SetSuspended(true);
+                WaitUntil(() => display.Count == 4);
+                Thread.Sleep(100);
+            }
+
+            Assert.AreEqual(
+                "Prochaine programmation : « Good », le 15/01/2027 à 07:30.\n"
+                + "Programmation « Good » : « Run Good ».\n"
+                + "Prochaine programmation : « Good », le 16/01/2027 à 07:30.\n"
+                + "Programmations suspendues.\n",
+                display.AllMessages);
+        }
+
+        /// <summary>
         /// The first scenario has a bug: it is recorded, the one that leaves at the same time still runs, and so does
         /// the one of the next day.
         /// </summary>
@@ -242,7 +300,11 @@ namespace Shutters.Tests.Application
             RecordingErrorLog errors = new();
             clock.Set("2027-01-15 06:29");
 
-            using (ScheduleWatch watch = CreateWatch(clock, scenarios, new RecordingStatusDisplay(), errors))
+            using (ScheduleWatch watch = CreateWatch(
+                CreateService(clock, [Create("Broken", "07:30"), Create("Good", "07:30")]),
+                scenarios,
+                new RecordingStatusDisplay(),
+                errors))
             {
                 watch.Start();
                 Thread.Sleep(100);
@@ -265,7 +327,7 @@ namespace Shutters.Tests.Application
             RecordingStatusDisplay display = new();
             clock.Set("1970-01-01 00:00");
 
-            using (ScheduleWatch watch = CreateWatch(clock, new RecordingScenarioService(), display, new RecordingErrorLog()))
+            using (ScheduleWatch watch = CreateWatch(CreateService(clock, []), new RecordingScenarioService(), display, new RecordingErrorLog()))
             {
                 watch.Start();
                 WaitUntil(() => display.Count > 0);
@@ -347,13 +409,13 @@ namespace Shutters.Tests.Application
         }
 
         private static ScheduleWatch CreateWatch(
-            IClock clock,
+            IScheduleService schedules,
             IScenarioService scenarios,
             IStatusDisplay display,
             IErrorLog errors)
         {
             return new ScheduleWatch(
-                CreateService(clock, [Create("Broken", "07:30"), Create("Good", "07:30")]),
+                schedules,
                 scenarios,
                 new ErrorMessageService(
                     new StubSettingsRepository(Language.English),

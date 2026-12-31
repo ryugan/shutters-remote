@@ -119,8 +119,8 @@ namespace Shutters.Tests.Integration
                 Assert.AreEqual("", module.Orders);
 
                 clock.Set("2027-01-15 06:30");
-                WaitUntil(() => box.Display.LastMessage == "Programmation « Weekday morning » : « Good morning ».");
                 WaitUntil(() => module.Orders == "OPEN 1, OPEN 2, OPEN 3, ");
+                WaitUntil(() => box.Display.LastMessage == "Prochaine programmation : « Weekend morning », le 16/01/2027 à 09:00.");
                 Thread.Sleep(100);
                 Assert.AreEqual("OPEN 1, OPEN 2, OPEN 3, ", module.Orders);
             }

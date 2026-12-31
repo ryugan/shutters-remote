@@ -1,4 +1,5 @@
 using System;
+using Shutters.Application.Dto;
 using Shutters.Domain;
 using Shutters.Domain.Model;
 
@@ -67,6 +68,31 @@ namespace Shutters.Application.Implementations
             {
                 return TakeDueNow();
             }
+        }
+
+        public NextDepartureDto? FindNext()
+        {
+            DateTime now = _clock.UtcNow;
+
+            if (IsSuspended || !IsKnown(now))
+            {
+                return null;
+            }
+
+            HouseTimeZone zone = _settings.Get().TimeZone;
+            Schedule? next = null;
+            DateTime first = DateTime.MaxValue;
+
+            foreach (Schedule schedule in _schedules.GetAll())
+            {
+                if (schedule.AppliesWhen(IsAway) && schedule.TryFindNext(now, zone, out DateTime departure) && departure < first)
+                {
+                    next = schedule;
+                    first = departure;
+                }
+            }
+
+            return next == null ? null : new NextDepartureDto(next.Name, zone.ToLocal(first));
         }
 
         private Schedule[] TakeDueNow()
