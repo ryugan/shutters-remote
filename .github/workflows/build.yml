@@ -21,7 +21,7 @@ jobs:
           $directory = New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'example-config')
           Get-ChildItem config/*.example.json | Copy-Item -Destination { Join-Path $directory ($_.Name -replace '\.example', '') }
           ./scripts/deploy-config.ps1 -ValidateOnly -ConfigDirectory $directory
-      - uses: nanoframework/nanobuild@95dbeae84834b6def5c8f1581d9666b24382d57b # v1.9
+      - uses: nanoframework/nanobuild@7c31aa93121b2f6fc97b3ce74655cc48b2c2c505 # v1.20, the first one that supports Visual Studio 2026
         with:
           gitHubAuth: ${{ github.token }}
       - name: Build and test
