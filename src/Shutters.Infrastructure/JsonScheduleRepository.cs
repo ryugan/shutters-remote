@@ -8,14 +8,22 @@ namespace Shutters.Infrastructure
     /// <summary>Loads the schedules from a JSON text once, at construction.</summary>
     public class JsonScheduleRepository : IScheduleRepository
     {
+        // In the order of SunEvent.
+        private static readonly string[] SunNames = ["dawn", "sunrise", "sunset", "dusk"];
+
         // In the order of DayOfWeek.
         private static readonly string[] DayNames = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
         private readonly IScenarioRepository _scenarios;
+        private readonly Location? _location;
         private readonly IStatusDisplay _display;
         private readonly Schedule[] _schedules;
 
-        public JsonScheduleRepository(IConfigurationSource source, IScenarioRepository scenarios, IStatusDisplay display)
+        public JsonScheduleRepository(
+            IConfigurationSource source,
+            IScenarioRepository scenarios,
+            ISettingsRepository settings,
+            IStatusDisplay display)
         {
             if (source == null)
             {
@@ -23,6 +31,7 @@ namespace Shutters.Infrastructure
             }
 
             _scenarios = scenarios ?? throw new ArgumentNullException(nameof(scenarios));
+            _location = (settings ?? throw new ArgumentNullException(nameof(settings))).Get().Location;
             _display = display ?? throw new ArgumentNullException(nameof(display));
             _schedules = Load(source.ReadText());
         }
@@ -98,9 +107,11 @@ namespace Shutters.Infrastructure
                 return "scénario inconnu « " + fields["scenario"] + " »";
             }
 
-            if (!TryReadTime(fields["at"] as string, out int minuteOfDay))
+            error = TryReadScheduleTime(fields, out ScheduleTime? time);
+
+            if (time == null)
             {
-                return "heure invalide « " + fields["at"] + " », attendu de 00:00 à 23:59";
+                return error;
             }
 
             bool[] days = [true, true, true, true, true, true, true];
@@ -142,7 +153,63 @@ namespace Shutters.Infrastructure
                 isEnabled = value;
             }
 
-            schedule = new Schedule(name!, scenarioName, minuteOfDay, days, random, presence, isEnabled);
+            schedule = new Schedule(name!, scenarioName, time, days, random, presence, isEnabled);
+            return null;
+        }
+
+        /// <summary>Returns the reason of the refusal, or null when the time is read.</summary>
+        private string? TryReadScheduleTime(Hashtable fields, out ScheduleTime? time)
+        {
+            time = null;
+            int sunEvent = FindIndex(SunNames, fields["at"] as string);
+
+            if (sunEvent < 0)
+            {
+                if (!TryReadTime(fields["at"] as string, out int minuteOfDay))
+                {
+                    return "heure invalide « " + fields["at"] + " », attendu de 00:00 à 23:59, dawn, sunrise, sunset ou dusk";
+                }
+
+                if (fields.Contains("offset") || fields.Contains("notBefore") || fields.Contains("notAfter"))
+                {
+                    return "« offset », « notBefore » et « notAfter » sont réservés aux heures du soleil";
+                }
+
+                time = ScheduleTime.At(minuteOfDay);
+                return null;
+            }
+
+            if (_location == null)
+            {
+                return "« " + fields["at"] + " » demande la position « location » dans settings.json";
+            }
+
+            int offset = 0;
+
+            if (fields.Contains("offset")
+                && (!ConfigurationText.TryReadWholeNumber(fields["offset"], out offset)
+                    || offset < -ScheduleTime.MaxOffsetMinutes
+                    || offset > ScheduleTime.MaxOffsetMinutes))
+            {
+                string max = ScheduleTime.MaxOffsetMinutes.ToString();
+                return "« offset » invalide, nombre entier de -" + max + " à " + max + " attendu";
+            }
+
+            int notBefore = 0;
+            int notAfter = ScheduleTime.LastMinuteOfDay;
+
+            if ((fields.Contains("notBefore") && !TryReadTime(fields["notBefore"] as string, out notBefore))
+                || (fields.Contains("notAfter") && !TryReadTime(fields["notAfter"] as string, out notAfter)))
+            {
+                return "« notBefore » ou « notAfter » invalide, attendu de 00:00 à 23:59";
+            }
+
+            if (notBefore > notAfter)
+            {
+                return "« notBefore » est après « notAfter »";
+            }
+
+            time = ScheduleTime.AtSun((SunEvent)sunEvent, _location, offset, notBefore, notAfter);
             return null;
         }
 
@@ -183,7 +250,7 @@ namespace Shutters.Infrastructure
 
             foreach (object? name in names)
             {
-                int day = FindDay(name as string);
+                int day = FindIndex(DayNames, name as string);
 
                 if (day < 0)
                 {
@@ -220,11 +287,11 @@ namespace Shutters.Infrastructure
             }
         }
 
-        private static int FindDay(string? name)
+        private static int FindIndex(string[] names, string? name)
         {
-            for (int i = 0; i < DayNames.Length; i++)
+            for (int i = 0; i < names.Length; i++)
             {
-                if (DayNames[i] == name)
+                if (names[i] == name)
                 {
                     return i;
                 }

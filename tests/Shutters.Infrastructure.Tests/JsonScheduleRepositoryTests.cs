@@ -12,6 +12,8 @@ namespace Shutters.Tests.Infrastructure
     {
         private const string Valid = "\"name\":\"Morning\",\"scenario\":\"Open all\",\"at\":\"07:30\"";
 
+        private static readonly Location Paris = new(48.8566, 2.3522);
+
         /// <summary>
         /// A schedule with only its required fields leaves every day at its exact time, and is active.
         /// </summary>
@@ -60,7 +62,8 @@ namespace Shutters.Tests.Infrastructure
         }
 
         /// <summary>
-        /// The delivered example loads without any message, with scenarios that exist, and its evening schedule is off.
+        /// The delivered example loads without any message, with scenarios that exist. In January, the sunrise of the
+        /// weekend is brought back to 09:00, and the last schedule waits for an empty house.
         /// </summary>
         [TestMethod]
         public void ExampleFile_IsValid()
@@ -69,13 +72,15 @@ namespace Shutters.Tests.Infrastructure
             Schedule[] schedules = new JsonScheduleRepository(
                 new StubConfigurationSource(ExampleConfiguration.Schedules),
                 house.ScenarioRepository,
+                new JsonSettingsRepository(new StubConfigurationSource(ExampleConfiguration.Settings), house.Display),
                 house.Display).GetAll();
 
             Assert.AreEqual("", house.Display.AllMessages);
-            Assert.AreEqual(3, schedules.Length);
+            Assert.AreEqual(4, schedules.Length);
             Assert.AreEqual("mon tue wed thu fri ", GetDaysLeavingAt(schedules[0], "07:30"));
             Assert.AreEqual("sat sun ", GetDaysLeavingAt(schedules[1], "09:00"));
-            Assert.IsFalse(schedules[2].IsEnabled);
+            Assert.AreEqual("16:57", GetTime(schedules[2]));
+            Assert.IsTrue(schedules[3].Presence == SchedulePresence.Away);
         }
 
         /// <summary>Each mistake refuses the schedule and says which one. Nothing is guessed: a shutter would move.</summary>
@@ -96,8 +101,8 @@ namespace Shutters.Tests.Infrastructure
             AssertTimeIsRefused(Start, "-7:30");
             AssertTimeIsRefused(Start, "07:+5");
             AssertTimeIsRefused(Start, "07:30:00");
-            AssertTimeIsRefused(Start, "sunset");
-            AssertIsRefused(Start, "heure invalide «  », attendu de 00:00 à 23:59");
+            AssertTimeIsRefused(Start, "Sunset");
+            AssertIsRefused(Start, "heure invalide «  », attendu de 00:00 à 23:59, dawn, sunrise, sunset ou dusk");
             AssertIsRefused(Valid + ",\"days\":[]", "la liste « days » est absente ou vide");
             AssertIsRefused(Valid + ",\"days\":\"mon\"", "la liste « days » est absente ou vide");
             AssertIsRefused(Valid + ",\"days\":[\"mon\",\"lundi\"]", "jour inconnu « lundi », jours possibles : mon, tue, wed, thu, fri, sat, sun");
@@ -110,6 +115,45 @@ namespace Shutters.Tests.Infrastructure
             AssertIsRefused(Valid + ",\"when\":\"Away\"", "« when » invalide « Away », valeurs possibles : home, away, always");
             AssertIsRefused(Valid + ",\"when\":null", "« when » invalide «  », valeurs possibles : home, away, always");
             AssertIsRefused(Valid + ",\"enabled\":null", "« enabled » invalide, true ou false attendu");
+        }
+
+        /// <summary>
+        /// The four events of the sun in Paris on the 15th of January, then an offset on each side and both limits.
+        /// </summary>
+        [TestMethod]
+        public void SunTimes_AreRead()
+        {
+            Assert.AreEqual("07:03", GetTime(LoadSun("\"dawn\"")));
+            Assert.AreEqual("07:39", GetTime(LoadSun("\"sunrise\"")));
+            Assert.AreEqual("16:21", GetTime(LoadSun("\"sunset\"")));
+            Assert.AreEqual("16:57", GetTime(LoadSun("\"dusk\"")));
+            Assert.AreEqual("16:01", GetTime(LoadSun("\"sunset\",\"offset\":-20")));
+            Assert.AreEqual("16:41", GetTime(LoadSun("\"sunset\",\"offset\":20")));
+            Assert.AreEqual("08:30", GetTime(LoadSun("\"sunrise\",\"notBefore\":\"08:30\"")));
+            Assert.AreEqual("16:00", GetTime(LoadSun("\"dusk\",\"notBefore\":\"15:00\",\"notAfter\":\"16:00\"")));
+        }
+
+        /// <summary>
+        /// Without the position of the house, or with fields that contradict each other, the schedule is refused.
+        /// </summary>
+        [TestMethod]
+        public void InvalidSunTime_IsRefusedWithItsReason()
+        {
+            const string BadLimit = "« notBefore » ou « notAfter » invalide, attendu de 00:00 à 23:59";
+            const string BadOffset = "« offset » invalide, nombre entier de -240 à 240 attendu";
+            const string OnlyForTheSun = "« offset », « notBefore » et « notAfter » sont réservés aux heures du soleil";
+
+            AssertIsRefused(
+                "\"name\":\"Test\",\"scenario\":\"Open all\",\"at\":\"dusk\"",
+                "« dusk » demande la position « location » dans settings.json");
+            AssertIsRefused(Valid + ",\"offset\":5", OnlyForTheSun);
+            AssertIsRefused(Valid + ",\"notBefore\":\"07:00\"", OnlyForTheSun);
+            AssertSunIsRefused("\"dusk\",\"offset\":241", BadOffset);
+            AssertSunIsRefused("\"dusk\",\"offset\":-241", BadOffset);
+            AssertSunIsRefused("\"dusk\",\"offset\":\"5\"", BadOffset);
+            AssertSunIsRefused("\"dusk\",\"notBefore\":\"7:00\"", BadLimit);
+            AssertSunIsRefused("\"dusk\",\"notAfter\":null", BadLimit);
+            AssertSunIsRefused("\"dusk\",\"notBefore\":\"22:00\",\"notAfter\":\"21:59\"", "« notBefore » est après « notAfter »");
         }
 
         /// <summary>A wrong entry does not take the others away, and two schedules with the same name are both refused.</summary>
@@ -147,9 +191,30 @@ namespace Shutters.Tests.Infrastructure
             AssertNothingIsLoaded("{\"schemaVersion\":1,\"schedules\":[]}", "");
         }
 
+        private static Schedule LoadSun(string at)
+        {
+            return LoadOne("\"name\":\"Test\",\"scenario\":\"Open all\",\"at\":" + at, Paris);
+        }
+
+        private static void AssertSunIsRefused(string at, string reason)
+        {
+            RecordingStatusDisplay display = new();
+            string text = "{\"schemaVersion\":1,\"schedules\":[{\"name\":\"Test\",\"scenario\":\"Open all\",\"at\":" + at + "}]}";
+
+            Assert.AreEqual(0, Load(text, display, Paris).GetAll().Length, at);
+            Assert.AreEqual("Programmation n° 1 refusée : " + reason + ".\n", display.AllMessages);
+        }
+
+        /// <summary>Time of the first departure of the 15th of January 2027, in UTC.</summary>
+        private static string GetTime(Schedule schedule)
+        {
+            Assert.IsTrue(schedule.TryFindNext(TestTime.At("2027-01-15 00:00"), HouseTimeZone.Utc, out DateTime departure));
+            return departure.ToString("HH:mm");
+        }
+
         private static void AssertTimeIsRefused(string start, string time)
         {
-            AssertIsRefused(start + ",\"at\":\"" + time + "\"", "heure invalide « " + time + " », attendu de 00:00 à 23:59");
+            AssertIsRefused(start + ",\"at\":\"" + time + "\"", "heure invalide « " + time + " », attendu de 00:00 à 23:59, dawn, sunrise, sunset ou dusk");
         }
 
         private static void AssertIsRefused(string fields, string reason)
@@ -167,19 +232,19 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual(messages, display.AllMessages);
         }
 
-        private static Schedule LoadOne(string fields)
+        private static Schedule LoadOne(string fields, Location? location = null)
         {
             RecordingStatusDisplay display = new();
-            Schedule[] schedules = Load("{\"schemaVersion\":1,\"schedules\":[{" + fields + "}]}", display).GetAll();
+            Schedule[] schedules = Load("{\"schemaVersion\":1,\"schedules\":[{" + fields + "}]}", display, location).GetAll();
 
             Assert.AreEqual("", display.AllMessages);
             return schedules[0];
         }
 
-        private static IScheduleRepository Load(string? text, IStatusDisplay display)
+        private static IScheduleRepository Load(string? text, IStatusDisplay display, Location? location = null)
         {
             Scenario scenario = new("Open all", [new(ScenarioActionType.Open, null, null, null)]);
-            return new JsonScheduleRepository(new StubConfigurationSource(text), new StubScenarioRepository(scenario), display);
+            return new JsonScheduleRepository(new StubConfigurationSource(text), new StubScenarioRepository(scenario), new StubSettingsRepository(Language.English, location), display);
         }
 
         /// <summary>Looks at each day of a week, from Monday the 11th of January 2027.</summary>

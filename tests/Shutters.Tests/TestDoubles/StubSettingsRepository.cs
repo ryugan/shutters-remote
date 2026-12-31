@@ -7,9 +7,9 @@ namespace Shutters.Tests.TestDoubles
     {
         private readonly Settings _settings;
 
-        public StubSettingsRepository(Language language)
+        public StubSettingsRepository(Language language, Location? location = null)
         {
-            _settings = new Settings(language, HouseTimeZone.Paris);
+            _settings = new Settings(language, HouseTimeZone.Paris, location);
         }
 
         public Settings Get()

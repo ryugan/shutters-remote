@@ -30,12 +30,19 @@ $SupportedSchemaVersion = 1
 $MaxNameBytes = 32
 $FileNames = 'shutters.json', 'groups.json', 'scenarios.json', 'schedules.json', 'settings.json'
 $MaxRandomMinutes = 120
+$MaxOffsetMinutes = 240
+$TimePattern = '\A([01][0-9]|2[0-3]):[0-5][0-9]\z'
+$SunEvents = 'dawn', 'sunrise', 'sunset', 'dusk'
 $DayNames = 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'
 $Languages = 'fr', 'en'
 $TimeZones = 'Europe/Paris', 'Europe/London', 'UTC'
 
 function Test-WholeNumber([object] $Value) {
     return $Value -is [int] -or $Value -is [long]
+}
+
+function Test-Degree([object] $Value, [int] $Max) {
+    return ((Test-WholeNumber $Value) -or $Value -is [double] -or $Value -is [decimal]) -and $Value -ge -$Max -and $Value -le $Max
 }
 
 function Get-NameError([object] $Name) {
@@ -212,14 +219,14 @@ function Get-ScenarioError([object] $Scenario, [object[]] $Shutters, [object[]] 
     }
 }
 
-function Get-ScheduleError([object] $Schedule, [object[]] $Scenarios) {
+function Get-ScheduleError([object] $Schedule, [object[]] $Scenarios, [bool] $HasLocation) {
     if ($Schedule -isnot [System.Collections.IDictionary]) {
         return 'ce n''est pas un objet JSON'
     }
 
     # A misspelled "enabled" or "days" would move the shutters at the wrong time.
     foreach ($field in $Schedule.Keys) {
-        if (@('name', 'scenario', 'at', 'days', 'random', 'when', 'enabled') -cnotcontains $field) {
+        if (@('name', 'scenario', 'at', 'offset', 'notBefore', 'notAfter', 'days', 'random', 'when', 'enabled') -cnotcontains $field) {
             "champ inconnu « $field »"
         }
     }
@@ -230,8 +237,32 @@ function Get-ScheduleError([object] $Schedule, [object[]] $Scenarios) {
         "scénario inconnu « $($Schedule['scenario']) »"
     }
 
-    if ($Schedule['at'] -isnot [string] -or $Schedule['at'] -notmatch '\A([01][0-9]|2[0-3]):[0-5][0-9]\z') {
-        "heure invalide « $($Schedule['at']) », attendu de 00:00 à 23:59"
+    if ($SunEvents -ccontains $Schedule['at']) {
+        if (-not $HasLocation) {
+            "« $($Schedule['at']) » demande la position « location » dans settings.json"
+        }
+
+        $offset = $Schedule['offset']
+        if ($Schedule.Contains('offset') -and (-not (Test-WholeNumber $offset) -or [Math]::Abs($offset) -gt $MaxOffsetMinutes)) {
+            "« offset » invalide, nombre entier de -$MaxOffsetMinutes à $MaxOffsetMinutes attendu"
+        }
+
+        $limits = @('notBefore', 'notAfter' | Where-Object { $Schedule.Contains($_) } | ForEach-Object { , $Schedule[$_] })
+        if (@($limits | Where-Object { $_ -isnot [string] -or $_ -notmatch $TimePattern }).Count -gt 0) {
+            '« notBefore » ou « notAfter » invalide, attendu de 00:00 à 23:59'
+        }
+        elseif ($limits.Count -eq 2 -and $limits[0] -gt $limits[1]) {
+            '« notBefore » est après « notAfter »'
+        }
+    }
+    else {
+        if ($Schedule['at'] -isnot [string] -or $Schedule['at'] -notmatch $TimePattern) {
+            "heure invalide « $($Schedule['at']) », attendu de 00:00 à 23:59, dawn, sunrise, sunset ou dusk"
+        }
+
+        if ($Schedule.Contains('offset') -or $Schedule.Contains('notBefore') -or $Schedule.Contains('notAfter')) {
+            '« offset », « notBefore » et « notAfter » sont réservés aux heures du soleil'
+        }
     }
 
     if ($Schedule.Contains('days')) {
@@ -348,6 +379,14 @@ function Get-ConfigurationError {
         $fileErrors.Add("settings.json : fuseau inconnu « $($settings['timeZone']) », fuseaux possibles : $($TimeZones -join ', ')")
     }
 
+    # The values are private: they are not shown.
+    if ($null -ne $settings -and $settings.Contains('location')) {
+        $location = $settings['location']
+        if ($location -isnot [System.Collections.IDictionary] -or -not (Test-Degree $location['latitude'] 90) -or -not (Test-Degree $location['longitude'] 180)) {
+            $fileErrors.Add('settings.json : position « location » invalide, latitude de -90 à 90 et longitude de -180 à 180 attendues')
+        }
+    }
+
     # A name cannot be looked up in an unreadable file: its other errors would only be noise.
     if ($fileErrors.Count -gt 0) {
         return $fileErrors
@@ -377,7 +416,7 @@ function Get-ConfigurationError {
     }
 
     for ($i = 0; $i -lt $schedules.Count; $i++) {
-        foreach ($scheduleError in Get-ScheduleError $schedules[$i] $knownScenarios) {
+        foreach ($scheduleError in Get-ScheduleError $schedules[$i] $knownScenarios ($null -ne $settings -and $settings.Contains('location'))) {
             "programmation n° $($i + 1) : $scheduleError"
         }
     }

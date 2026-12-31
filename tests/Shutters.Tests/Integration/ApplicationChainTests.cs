@@ -104,7 +104,8 @@ namespace Shutters.Tests.Integration
 
         /// <summary>
         /// The delivered schedules, on a Friday in January. At 07:30 in Paris, which is 06:30 for the device, the
-        /// module receives the orders of "Good morning" once. The weekend schedule and the disabled one send nothing.
+        /// module receives the orders of "Good morning" once. The others send nothing, and the
+        /// next one follows the sun: the dusk of this day, at 17:57.
         /// </summary>
         [TestMethod]
         public void Schedule_ReachesTheModuleAtTheTimeOfTheHouse()
@@ -113,14 +114,14 @@ namespace Shutters.Tests.Integration
             FakeClock clock = new();
             clock.Set("2027-01-15 06:29");
 
-            using (InstalledBox box = Install(module, FrenchSettings, null, ExampleConfiguration.Schedules, clock))
+            using (InstalledBox box = Install(module, ExampleConfiguration.Settings, null, ExampleConfiguration.Schedules, clock))
             {
                 Thread.Sleep(100);
                 Assert.AreEqual("", module.Orders);
 
                 clock.Set("2027-01-15 06:30");
                 WaitUntil(() => module.Orders == "OPEN 1, OPEN 2, OPEN 3, ");
-                WaitUntil(() => box.Display.LastMessage == "Prochaine programmation : « Weekend morning », le 16/01/2027 à 09:00.");
+                WaitUntil(() => box.Display.LastMessage == "Prochaine programmation : « Evening », le 15/01/2027 à 17:57.");
                 Thread.Sleep(100);
                 Assert.AreEqual("OPEN 1, OPEN 2, OPEN 3, ", module.Orders);
             }
@@ -137,7 +138,7 @@ namespace Shutters.Tests.Integration
             FakeClock clock = new();
             clock.Set("2027-01-14 06:29");
 
-            using (InstalledBox box = Install(module, FrenchSettings, null, ExampleConfiguration.Schedules, clock))
+            using (InstalledBox box = Install(module, ExampleConfiguration.Settings, null, ExampleConfiguration.Schedules, clock))
             {
                 box.Schedules.SetSuspended(true);
                 box.KeepsItsState = true;
@@ -145,7 +146,7 @@ namespace Shutters.Tests.Integration
 
             module = new FakeZigbeeModule();
 
-            using (InstalledBox box = Install(module, FrenchSettings, null, ExampleConfiguration.Schedules, clock))
+            using (InstalledBox box = Install(module, ExampleConfiguration.Settings, null, ExampleConfiguration.Schedules, clock))
             {
                 clock.Set("2027-01-14 06:30");
                 Thread.Sleep(100);

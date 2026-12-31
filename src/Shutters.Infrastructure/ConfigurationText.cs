@@ -66,6 +66,26 @@ namespace Shutters.Infrastructure
             return value is int;
         }
 
+        /// <summary>Keeps every digit: the times of the sun depend on it.</summary>
+        public static bool TryReadNumber(object? value, out double number)
+        {
+            number = 0;
+
+            if (value is double real)
+            {
+                number = real;
+                return true;
+            }
+
+            if (!TryReadWholeNumber(value, out int whole))
+            {
+                return false;
+            }
+
+            number = whole;
+            return true;
+        }
+
         public static string? FindNameError(string? name)
         {
             if (name == null || name.Trim().Length == 0)

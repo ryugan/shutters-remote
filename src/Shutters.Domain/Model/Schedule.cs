@@ -8,16 +8,14 @@ namespace Shutters.Domain.Model
         public const int MaxRandomMinutes = 120;
 
         private const int DaysInWeek = 7;
-        private const int MinutesInDay = 24 * 60;
 
-        private readonly int _minuteOfDay;
+        private readonly ScheduleTime _time;
         private readonly bool[] _days;
         private readonly int _randomMinutes;
 
-        /// <param name="minuteOfDay">On the clock of the house, 0 at midnight.</param>
         /// <param name="days">One value per day, Sunday first like DayOfWeek.</param>
         /// <param name="randomMinutes">Largest shift, before or after the time.</param>
-        public Schedule(string name, string scenarioName, int minuteOfDay, bool[] days, int randomMinutes, SchedulePresence presence, bool isEnabled)
+        public Schedule(string name, string scenarioName, ScheduleTime time, bool[] days, int randomMinutes, SchedulePresence presence, bool isEnabled)
         {
             if (name == null || name.Trim().Length == 0)
             {
@@ -29,11 +27,6 @@ namespace Shutters.Domain.Model
                 throw new ArgumentException("La programmation n'a aucun jour.");
             }
 
-            if (minuteOfDay < 0 || minuteOfDay >= MinutesInDay)
-            {
-                throw new ArgumentOutOfRangeException(nameof(minuteOfDay));
-            }
-
             if (randomMinutes < 0 || randomMinutes > MaxRandomMinutes)
             {
                 throw new ArgumentOutOfRangeException(nameof(randomMinutes));
@@ -43,7 +36,7 @@ namespace Shutters.Domain.Model
             ScenarioName = scenarioName ?? throw new ArgumentNullException(nameof(scenarioName));
             Presence = presence;
             IsEnabled = isEnabled;
-            _minuteOfDay = minuteOfDay;
+            _time = time ?? throw new ArgumentNullException(nameof(time));
             _days = days;
             _randomMinutes = randomMinutes;
         }
@@ -104,8 +97,15 @@ namespace Shutters.Domain.Model
 
         private bool TryGetDeparture(DateTime day, HouseTimeZone zone, out DateTime departure)
         {
-            departure = zone.ToUtc(day.AddMinutes(_minuteOfDay + GetShift(day)));
-            return _days[(int)day.DayOfWeek];
+            departure = DateTime.MinValue;
+
+            if (!_days[(int)day.DayOfWeek] || !_time.TryGetLocal(day, GetShift(day), zone, out DateTime local))
+            {
+                return false;
+            }
+
+            departure = zone.ToUtc(local);
+            return true;
         }
 
         /// <summary>

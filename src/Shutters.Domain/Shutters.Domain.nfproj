@@ -61,6 +61,10 @@
     <Compile Include="Model\SchedulePresence.cs" />
     <Compile Include="IScheduleStateRepository.cs" />
     <Compile Include="Model\ScheduleState.cs" />
+    <Compile Include="Model\SunEvent.cs" />
+    <Compile Include="Model\Location.cs" />
+    <Compile Include="Model\SunCalculator.cs" />
+    <Compile Include="Model\ScheduleTime.cs" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="mscorlib">

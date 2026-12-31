@@ -31,7 +31,23 @@
             "type": "string"
           },
           "at": {
-            "description": "Heure de la maison, de 00:00 à 23:59.",
+            "description": "Heure de la maison de 00:00 à 23:59, ou dawn (aube), sunrise (lever), sunset (coucher), dusk (crépuscule).",
+            "type": "string",
+            "pattern": "^(([01][0-9]|2[0-3]):[0-5][0-9]|dawn|sunrise|sunset|dusk)$"
+          },
+          "offset": {
+            "description": "Soleil seulement : minutes après l'événement, ou avant si négatif.",
+            "type": "integer",
+            "minimum": -240,
+            "maximum": 240
+          },
+          "notBefore": {
+            "description": "Soleil seulement : une heure plus tôt est ramenée à celle-ci.",
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "notAfter": {
+            "description": "Soleil seulement : une heure plus tard est ramenée à celle-ci.",
             "type": "string",
             "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
           },

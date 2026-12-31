@@ -12,6 +12,8 @@ namespace Shutters.Tests.Domain
         private const int HalfPastSeven = (7 * 60) + 30;
         private const int HalfPastTwo = (2 * 60) + 30;
 
+        private static readonly Location Paris = new(48.8566, 2.3522);
+
         /// <summary>
         /// The check looks at an interval, never at "is it 07:30 now?". The start is excluded and the end included: two
         /// checks in a row never find the same departure twice, nor miss it.
@@ -141,6 +143,72 @@ namespace Shutters.Tests.Domain
             AssertNext("2027-03-29 05:30", Create(HalfPastSeven, Only(DayOfWeek.Monday)), "2027-03-26 12:00");
         }
 
+        /// <summary>
+        /// Paris, at sunrise or sunset: 08:39 and 17:21 on the clock in January, 05:47 and 21:58 in June. The day
+        /// after, the sunset is not the same: nothing is stored.
+        /// </summary>
+        [TestMethod]
+        public void SunSchedule_FollowsTheSeasons()
+        {
+            Assert.AreEqual("08:39", GetSunTime("2027-01-15", SunEvent.Sunrise));
+            Assert.AreEqual("17:21", GetSunTime("2027-01-15", SunEvent.Sunset));
+            Assert.AreEqual("05:47", GetSunTime("2027-06-21", SunEvent.Sunrise));
+            Assert.AreEqual("21:58", GetSunTime("2027-06-21", SunEvent.Sunset));
+            Assert.AreEqual("17:23", GetSunTime("2027-01-16", SunEvent.Sunset));
+        }
+
+        /// <summary>A negative offset leaves before the event, not after it: other products got this wrong.</summary>
+        [TestMethod]
+        public void NegativeOffset_LeavesBefore()
+        {
+            Assert.AreEqual("17:06", GetSunTime("2027-01-15", SunEvent.Sunset, -15));
+            Assert.AreEqual("17:36", GetSunTime("2027-01-15", SunEvent.Sunset, 15));
+        }
+
+        /// <summary>
+        /// "At sunrise, but not before 07:30; at sunset, but not after 21:00". The time is brought back to the limit,
+        /// offset included, and never cancelled.
+        /// </summary>
+        [TestMethod]
+        public void Limits_BringTheTimeBack()
+        {
+            const int NineInTheEvening = 21 * 60;
+
+            Assert.AreEqual("07:30", GetSunTime("2027-06-21", SunEvent.Sunrise, 0, HalfPastSeven));
+            Assert.AreEqual("08:39", GetSunTime("2027-01-15", SunEvent.Sunrise, 0, HalfPastSeven));
+            Assert.AreEqual("21:00", GetSunTime("2027-06-21", SunEvent.Sunset, 0, 0, NineInTheEvening));
+            Assert.AreEqual("21:00", GetSunTime("2027-06-21", SunEvent.Sunset, -30, 0, NineInTheEvening));
+            Assert.AreEqual("17:21", GetSunTime("2027-01-15", SunEvent.Sunset, 0, 0, NineInTheEvening));
+            Assert.AreEqual("23:59", GetSunTime("2027-06-21", SunEvent.Sunset, ScheduleTime.MaxOffsetMinutes));
+        }
+
+        /// <summary>The random shift does not cross the limits either.</summary>
+        [TestMethod]
+        public void RandomShift_StaysWithinTheLimits()
+        {
+            ScheduleTime time = ScheduleTime.AtSun(SunEvent.Sunrise, Paris, 0, HalfPastSeven, HalfPastSeven + 5);
+            Schedule schedule = new("Test", "Good morning", time, EveryDay(), 60, SchedulePresence.Home, true);
+
+            for (int i = 0; i < 30; i++)
+            {
+                DateTime day = TestTime.At("2027-06-01 00:00").AddDays(i);
+                Assert.IsTrue(schedule.TryFindNext(day, HouseTimeZone.Paris, out DateTime departure));
+                int minutes = (int)((HouseTimeZone.Paris.ToLocal(departure) - day).Ticks / TimeSpan.TicksPerMinute);
+                Assert.IsTrue(minutes >= HalfPastSeven && minutes <= HalfPastSeven + 5, minutes.ToString());
+            }
+        }
+
+        /// <summary>Near the pole in June there is no sunset: nothing leaves, and nothing fails.</summary>
+        [TestMethod]
+        public void NoSunset_MeansNoDeparture()
+        {
+            ScheduleTime time = ScheduleTime.AtSun(SunEvent.Sunset, new Location(80, 0));
+            Schedule schedule = new("Test", "Good night", time, EveryDay(), 0, SchedulePresence.Home, true);
+
+            AssertNoDeparture(schedule, "2027-06-20 12:00", "2027-06-21 12:00");
+            Assert.IsFalse(schedule.TryFindNext(TestTime.At("2027-06-21 00:00"), HouseTimeZone.Paris, out _));
+        }
+
         /// <summary>Home, away or always, and never when it is disabled.</summary>
         [TestMethod]
         public void AppliesWhen_DependsOnThePresence()
@@ -160,19 +228,38 @@ namespace Shutters.Tests.Domain
             Assert.ThrowsException(typeof(ArgumentException), () => Create(0, new bool[6]));
             Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => Create(-1, EveryDay()));
             Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => Create(24 * 60, EveryDay()));
+            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => ScheduleTime.AtSun(SunEvent.Dusk, Paris, -241));
+            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => ScheduleTime.AtSun(SunEvent.Dusk, Paris, 0, 61, 60));
+            Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => ScheduleTime.AtSun(SunEvent.Dusk, Paris, 0, 0, 1440));
             Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => Create(0, EveryDay(), -1));
             Assert.ThrowsException(typeof(ArgumentOutOfRangeException), () => Create(0, EveryDay(), Schedule.MaxRandomMinutes + 1));
         }
 
+        /// <summary>Time on the clock in Paris, for a day like "2027-01-15".</summary>
+        private static string GetSunTime(
+            string day,
+            SunEvent sunEvent,
+            int offset = 0,
+            int notBefore = 0,
+            int notAfter = ScheduleTime.LastMinuteOfDay)
+        {
+            ScheduleTime time = ScheduleTime.AtSun(sunEvent, Paris, offset, notBefore, notAfter);
+            Schedule schedule = new("Test", "Good night", time, EveryDay(), 0, SchedulePresence.Home, true);
+            DateTime midnight = HouseTimeZone.Paris.ToUtc(TestTime.At(day + " 00:00"));
+
+            Assert.IsTrue(schedule.TryFindNext(midnight, HouseTimeZone.Paris, out DateTime departure));
+            return HouseTimeZone.Paris.ToLocal(departure).ToString("HH:mm");
+        }
+
         private static string GetPresences(SchedulePresence presence, bool isEnabled)
         {
-            Schedule schedule = new("Test", "Good morning", 0, EveryDay(), 0, presence, isEnabled);
+            Schedule schedule = new("Test", "Good morning", ScheduleTime.At(0), EveryDay(), 0, presence, isEnabled);
             return (schedule.AppliesWhen(false) ? "home " : "") + (schedule.AppliesWhen(true) ? "away " : "");
         }
 
         private static Schedule Create(int minuteOfDay, bool[] days, int randomMinutes = 0, string name = "Test")
         {
-            return new Schedule(name, "Good morning", minuteOfDay, days, randomMinutes, SchedulePresence.Home, true);
+            return new Schedule(name, "Good morning", ScheduleTime.At(minuteOfDay), days, randomMinutes, SchedulePresence.Home, true);
         }
 
         private static bool[] EveryDay()

@@ -18,6 +18,16 @@
     "timeZone": {
       "description": "Fuseau des heures de schedules.json, heure d'été comprise. Paris par défaut.",
       "enum": ["Europe/Paris", "Europe/London", "UTC"]
+    },
+    "location": {
+      "description": "Position approximative de la maison, pour les heures du soleil. Deux décimales suffisent.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["latitude", "longitude"],
+      "properties": {
+        "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+        "longitude": { "type": "number", "minimum": -180, "maximum": 180 }
+      }
     }
   }
 }

@@ -92,6 +92,67 @@ namespace Shutters.Tests.Infrastructure
                 "Fuseau inconnu « Mars" + Suffix);
         }
 
+        /// <summary>
+        /// The position keeps every digit written in the file. A reading in float would change the last ones, and the
+        /// time of the sun with them. Whole and negative numbers are accepted.
+        /// </summary>
+        [TestMethod]
+        public void Location_KeepsEveryDigit()
+        {
+            AssertLocation(48.8566, 2.3522, "{\"latitude\":48.8566,\"longitude\":2.3522}");
+            AssertLocation(48.856614123, -0.127758321, "{\"latitude\":48.856614123,\"longitude\":-0.127758321}");
+            AssertLocation(45, -1, "{\"latitude\":45,\"longitude\":-1}");
+            AssertLocation(-90, 180, "{\"latitude\":-90.0,\"longitude\":180.0}");
+            Assert.IsNull(Load("{\"schemaVersion\":1}", "").Location);
+            Assert.IsNull(Load(null, "").Location);
+            Assert.AreEqual(48.8566, Load(ExampleConfiguration.Settings, "").Location!.Latitude);
+        }
+
+        /// <summary>
+        /// A wrong position is ignored with a sentence that does not show it: it says where the house is.
+        /// </summary>
+        [TestMethod]
+        public void InvalidLocation_IsIgnoredWithoutShowingIt()
+        {
+            string[] values =
+            [
+                "null",
+                "\"Paris\"",
+                "{}",
+                "{\"latitude\":48.8}",
+                "{\"latitude\":\"48.8\",\"longitude\":2}",
+                "{\"latitude\":91,\"longitude\":2}",
+                "{\"latitude\":48,\"longitude\":-181}",
+            ];
+
+            foreach (string value in values)
+            {
+                Assert.IsNull(
+                    Load(
+                        "{\"schemaVersion\":1,\"location\":" + value + "}",
+                        "Position « location » invalide, ignorée : latitude de -90 à 90 et longitude de -180 à 180 attendues.\n").Location,
+                    value);
+            }
+        }
+
+        private static void AssertLocation(double latitude, double longitude, string value)
+        {
+            Location location = Load("{\"schemaVersion\":1,\"location\":" + value + "}", "").Location!;
+
+            Assert.IsTrue(latitude == location.Latitude, value);
+            Assert.IsTrue(longitude == location.Longitude, value);
+        }
+
+        private static Settings Load(string? text, string messages)
+        {
+            RecordingStatusDisplay display = new();
+
+            Settings settings = new JsonSettingsRepository(new StubConfigurationSource(text), display).Get();
+
+            Assert.AreEqual(messages, display.AllMessages);
+            return settings;
+        }
+
         private static void AssertTimeZone(string expected, string? text, string messages)
         {
             RecordingStatusDisplay display = new();

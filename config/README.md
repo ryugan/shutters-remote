@@ -9,8 +9,8 @@ Each subject has its own file, with an example and a schema that guides the edit
 | [`shutters.json`](#shutters) | `shutters.example.json` | Address and name of each shutter |
 | [`groups.json`](#groups) | `groups.example.json` | Groups of shutters, such as a floor |
 | [`scenarios.json`](#scenarios) | `scenarios.example.json` | Orders sent together |
-| [`schedules.json`](#schedules) | `schedules.example.json` | Scenarios run at fixed times |
-| [`settings.json`](#settings) | `settings.example.json` | Language and time zone |
+| [`schedules.json`](#schedules) | `schedules.example.json` | Scenarios run at a fixed time or with the sun |
+| [`settings.json`](#settings) | `settings.example.json` | Language, time zone and position of the house |
 
 ## Steps
 
@@ -89,7 +89,8 @@ The example comes with `Good morning`, `Good night`, `Heat wave`, `More light` a
 ```json
 "schedules": [
   { "name": "Weekday morning", "scenario": "Good morning", "at": "07:30", "days": ["mon", "tue", "wed", "thu", "fri"] },
-  { "name": "Evening", "scenario": "Good night", "at": "21:30", "random": 15, "enabled": false }
+  { "name": "Evening", "scenario": "Good night", "at": "dusk", "notAfter": "22:00" },
+  { "name": "Away evening", "scenario": "Good night", "at": "21:00", "random": 30, "when": "away" }
 ]
 ```
 
@@ -97,14 +98,20 @@ The example comes with `Good morning`, `Good night`, `Heat wave`, `More light` a
 |---|---|
 | `name` | Name of the schedule. Unique |
 | `scenario` | Exact name of a scenario |
-| `at` | Time of the house, from `00:00` to `23:59` |
+| `at` | Time of the house, from `00:00` to `23:59`, or `dawn`, `sunrise`, `sunset`, `dusk` |
+| `offset` | Sun only, optional: minutes after the event, or before it when negative, from -240 to 240 |
+| `notBefore`, `notAfter` | Sun only, optional: an earlier or later departure is brought back to this time, never cancelled |
 | `days` | Optional: `mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun`. Every day when absent |
 | `random` | Optional: largest shift in minutes, before or after, up to 120. It changes every day and stays the same during the day |
+| `when` | Optional: `home` (default) when the house is occupied, `away` when it is empty, `always` for both |
 | `enabled` | Optional: `false` keeps the schedule without running it |
 
 - A schedule applies even if someone moved the shutter by hand before.
 - A departure up to 15 minutes late still runs. Beyond that, it is forgotten.
-- After a restart, the box starts from the present: what was due during the power cut is lost.
+- After a power cut, the same 15 minutes apply: what was due just before the restart still runs, once.
+- `dawn` and `dusk` are when it is dark, about 30 minutes before sunrise and after sunset in France. The times are computed on the box, to the minute, without Internet. They need the `location` of the [settings](#settings).
+- The offset and the random shift come first, and `notBefore` and `notAfter` have the last word.
+- The box can suspend every schedule, or be told that the house is empty, and remembers it after a power cut. Nothing lets you do it yet: that comes with the button and Alexa.
 - At the same minute, the order of the file decides, and the last order wins.
 - When the clock changes, a time skipped in spring leaves at 03:00 in Paris, and a time repeated in autumn leaves once.
 
@@ -114,5 +121,6 @@ The example comes with `Good morning`, `Good night`, `Heat wave`, `More light` a
 |---|---|
 | `language` | Language of the error messages: `en` (default) or `fr` |
 | `timeZone` | Time zone of the schedules: `Europe/Paris` (default), `Europe/London` or `UTC`. Summer time is included |
+| `location` | Optional: `{ "latitude": 48.86, "longitude": 2.35 }`, positive in the north and in the east. Needed by the schedules that follow the sun. Two decimals are enough |
 
-The device itself counts in UTC. The time zone only serves to read the schedules.
+The device itself counts in UTC. The time zone only serves to read the schedules. The position stays in your file and on the device: it is never shown.

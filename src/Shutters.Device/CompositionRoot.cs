@@ -112,6 +112,7 @@ namespace Shutters.Device
             IScheduleRepository schedules = new JsonScheduleRepository(
                 new FileConfigurationSource(SchedulesPath),
                 scenarios,
+                settings,
                 display);
 
             return new ServiceCollection()

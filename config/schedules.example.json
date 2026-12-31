@@ -11,15 +11,22 @@
     {
       "name": "Weekend morning",
       "scenario": "Quiet morning",
-      "at": "09:00",
+      "at": "sunrise",
+      "notBefore": "09:00",
       "days": ["sat", "sun"]
     },
     {
       "name": "Evening",
       "scenario": "Good night",
-      "at": "21:30",
-      "random": 15,
-      "enabled": false
+      "at": "dusk",
+      "notAfter": "22:00"
+    },
+    {
+      "name": "Away evening",
+      "scenario": "Good night",
+      "at": "21:00",
+      "random": 30,
+      "when": "away"
     }
   ]
 }

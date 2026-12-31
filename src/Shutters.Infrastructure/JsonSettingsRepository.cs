@@ -42,7 +42,7 @@ namespace Shutters.Infrastructure
                 return new Settings(Language.English, HouseTimeZone.Paris);
             }
 
-            return new Settings(ReadLanguage(root), ReadTimeZone(root));
+            return new Settings(ReadLanguage(root), ReadTimeZone(root), ReadLocation(root));
         }
 
         private Language ReadLanguage(Hashtable root)
@@ -63,6 +63,27 @@ namespace Shutters.Infrastructure
                         "Langue inconnue « " + root["language"] + " », anglais utilisé. Langues possibles : fr, en.");
                     return Language.English;
             }
+        }
+
+        private Location? ReadLocation(Hashtable root)
+        {
+            if (!root.Contains("location"))
+            {
+                return null;
+            }
+
+            if (root["location"] is Hashtable fields
+                && ConfigurationText.TryReadNumber(fields["latitude"], out double latitude)
+                && ConfigurationText.TryReadNumber(fields["longitude"], out double longitude)
+                && Location.IsValid(latitude, longitude))
+            {
+                return new Location(latitude, longitude);
+            }
+
+            // The values are private: they are not shown.
+            _display.ShowMessage(
+                "Position « location » invalide, ignorée : latitude de -90 à 90 et longitude de -180 à 180 attendues.");
+            return null;
         }
 
         private HouseTimeZone ReadTimeZone(Hashtable root)
