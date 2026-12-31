@@ -2,7 +2,7 @@
 
 Start by reading `ETAT.md` if it exists: it says where the work stands and what comes next. It is local and never committed. Update it before the end of a session.
 
-Requirements, decisions and their reasons live in `docs/`, which is local and never committed.
+Requirements, decisions and their reasons live in `docs-local/`, which is local and never committed. `docs/` is public: nothing private goes there.
 
 The index of the tests is in `tests/README.md`. Read it before looking for a test, and update it with the test files.
 
@@ -13,12 +13,14 @@ The index of the tests is in `tests/README.md`. Read it before looking for a tes
 - Every service and repository has an interface and is registered through it.
 - Shutters, groups, scenarios, schedules and settings each have their own file and repository, and their own service when there is logic. Do not merge them.
 - In `Application`, interfaces sit at the root and classes in `Implementations/`.
+- Times and durations are `DateTime` and `TimeSpan` in our classes. Raw numbers stay at the borders (files, libraries, formulas), behind a tested conversion such as `ConfigurationTime`. Dates are never computed in `float`.
 - 0 is closed and 100 is open everywhere in C#. The Zigbee inversion belongs to the real bus.
 - The motor owns the position. The repository stores configuration, never state.
 
 ## nanoFramework v1
 
 - Stable v1 packages only, with exact versions. Some versions without a preview suffix still depend on v2: read the dependencies before adding or updating one.
+- `docs/LIMITS.md` lists the limits of the runtime and of the chips. Check it before adding a thread, a file or many texts.
 - No generics, `Nullable<T>`, LINQ, `async` or `record`. The compiler may accept them; the device will not.
 - `Array.IndexOf` crashes the runtime on a `string[]` that contains null. Use a loop.
 - Dependency injection silently fills `int`, `string` and `TimeSpan` constructor parameters with defaults. Wrap them in an options class.

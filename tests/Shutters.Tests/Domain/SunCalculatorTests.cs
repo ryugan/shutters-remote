@@ -89,8 +89,8 @@ namespace Shutters.Tests.Domain
         }
 
         /// <summary>
-        /// Three cities, every month, a leap year and years far away, to the exact minute. A calculation in float
-        /// instead of double, or a rounding in the middle, moves several of these times.
+        /// Three cities, every month, a leap year and years far away, to the exact minute. A rounding in the
+        /// middle, a wrong day or a date carried by a float moves several of these times.
         /// </summary>
         [TestMethod]
         public void ReferenceTable_IsMatchedToTheMinute()

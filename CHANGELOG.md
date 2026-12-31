@@ -23,4 +23,5 @@ Versions follow [Semantic Versioning](https://semver.org/). The project stays in
 - Simulate shutters, the wall remote and an unreachable shutter.
 - Load `shutters.json`, `groups.json`, `scenarios.json` and `schedules.json`, one file per subject, and refuse invalid or duplicated entries without stopping.
 - Check the configuration on the PC and send it to the device. Sending is not tested on hardware.
+- Document the limits of nanoFramework and of the two chips.
 - Print `Hello World` at startup, in simulation.

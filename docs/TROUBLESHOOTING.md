@@ -4,7 +4,7 @@ What the box says and keeps when a shutter, the radio or the program fails. Noth
 
 ## Error messages
 
-Each failure has a cause, explained in the [language of the settings](config/README.md#settings): "Bedroom is not responding. Check its power, then try again." English replaces a missing file, an unknown language or a missing sentence. The messages of the debug console and of the script stay in French.
+Each failure has a cause, explained in the [language of the settings](../config/README.md#settings): "Bedroom is not responding. Check its power, then try again." English replaces a missing file, an unknown language or a missing sentence. The messages of the debug console and of the script stay in French.
 
 The answers of the shutters (Zigbee statuses) are translated into these causes, and each cause has a matching Alexa error type. Nothing speaks or shows them yet: that comes with Alexa. In a smart home skill, Alexa builds its own sentence from the type and does not say ours.
 

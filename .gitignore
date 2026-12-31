@@ -24,6 +24,6 @@ config/*.local.json
 # Logs
 *.log
 
-# Local working documents
-docs/
+# Local working documents. docs/ is public
+docs-local/
 /ETAT.md

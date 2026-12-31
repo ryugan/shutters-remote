@@ -61,7 +61,11 @@ This version always runs in simulation, says so at startup, and falls back to te
 
 ## When something goes wrong
 
-Error messages, blocked shutters and the error log: see [Troubleshooting](TROUBLESHOOTING.md).
+Error messages, blocked shutters and the error log: see [Troubleshooting](docs/TROUBLESHOOTING.md).
+
+## Limits of the platform
+
+Memory, threads, precision, radio, temperature, and what they mean for this project: see [Limits](docs/LIMITS.md).
 
 ## Flashing the device
 
