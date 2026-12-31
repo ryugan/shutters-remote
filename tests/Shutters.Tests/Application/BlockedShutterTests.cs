@@ -222,6 +222,27 @@ namespace Shutters.Tests.Application
             Assert.AreEqual("Bedroom 50/0, ", recorder.Alerts);
         }
 
+        /// <summary>
+        /// The device receives the time while a shutter moves: its clock jumps by 57 years. The move is still
+        /// followed, and the obstacle is reported.
+        /// </summary>
+        [TestMethod]
+        public void TimeReceivedDuringTheMove_DoesNotHideTheObstacle()
+        {
+            RecordingShutterBus bus = new();
+            FakeClock clock = new();
+            clock.Set("1970-01-01 00:01");
+            IShutterService service = CreateService(bus, clock);
+            BlockedShutterRecorder recorder = new(service);
+            Signal(bus, Bedroom, 100, ShutterMovement.Stopped);
+
+            service.Close(Bedroom);
+            clock.Set("2027-01-15 06:30");
+            Signal(bus, Bedroom, 40, ShutterMovement.Stopped);
+
+            Assert.AreEqual("Bedroom 40/0, ", recorder.Alerts);
+        }
+
         private static string BlockAt50(int start, ServiceOrder order)
         {
             RecordingShutterBus bus = new() { State = ShutterState.At(new Position(start), ShutterMovement.Stopped) };

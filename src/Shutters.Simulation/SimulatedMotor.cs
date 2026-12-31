@@ -9,7 +9,7 @@ namespace Shutters.Simulation
         private readonly long _fullTravelTicks;
         private long _startTicks;
         private long _targetTicks;
-        private DateTime _startedAt;
+        private TimeSpan _startedAt;
         private bool _endIsPending;
 
         public SimulatedMotor(ShutterId id, Position initialPosition, TimeSpan fullTravelTime)
@@ -24,7 +24,7 @@ namespace Shutters.Simulation
 
         public bool IsReachable { get; set; } = true;
 
-        public void MoveTo(Position target, DateTime now)
+        public void MoveTo(Position target, TimeSpan now)
         {
             _startTicks = GetTicks(now);
             _targetTicks = ToTicks(target);
@@ -32,7 +32,7 @@ namespace Shutters.Simulation
             _endIsPending = true;
         }
 
-        public void Stop(DateTime now)
+        public void Stop(TimeSpan now)
         {
             _startTicks = GetTicks(now);
             _targetTicks = _startTicks;
@@ -40,7 +40,7 @@ namespace Shutters.Simulation
         }
 
         /// <summary>Returns true once for each finished move.</summary>
-        public bool TryFinishMove(DateTime now)
+        public bool TryFinishMove(TimeSpan now)
         {
             if (!_endIsPending || GetTicks(now) != _targetTicks)
             {
@@ -51,7 +51,7 @@ namespace Shutters.Simulation
             return true;
         }
 
-        public ShutterState GetState(DateTime now)
+        public ShutterState GetState(TimeSpan now)
         {
             long ticks = GetTicks(now);
             int percent = (int)(((2 * ticks * Position.MaxPercent) + _fullTravelTicks) / (2 * _fullTravelTicks));
@@ -69,7 +69,7 @@ namespace Shutters.Simulation
             return ticks < _targetTicks ? ShutterMovement.Opening : ShutterMovement.Closing;
         }
 
-        private long GetTicks(DateTime now)
+        private long GetTicks(TimeSpan now)
         {
             long elapsed = now.Ticks - _startedAt.Ticks;
 

@@ -38,7 +38,7 @@ namespace Shutters.Simulation
         {
             foreach (SimulatedMotor motor in _motors)
             {
-                if (motor.TryFinishMove(_clock.UtcNow))
+                if (motor.TryFinishMove(_clock.Uptime))
                 {
                     SignalState(motor);
                 }
@@ -70,7 +70,7 @@ namespace Shutters.Simulation
         public ShutterState ReadState(ShutterId id)
         {
             Advance();
-            return FindReachableMotor(id).GetState(_clock.UtcNow);
+            return FindReachableMotor(id).GetState(_clock.Uptime);
         }
 
         /// <summary>The wall remote talks to the motor directly, even when the bus cannot reach it.</summary>
@@ -101,24 +101,24 @@ namespace Shutters.Simulation
 
         private void Move(SimulatedMotor motor, Position target)
         {
-            if (motor.GetState(_clock.UtcNow).Position.Equals(target))
+            if (motor.GetState(_clock.Uptime).Position.Equals(target))
             {
                 Stop(motor);
                 return;
             }
 
-            motor.MoveTo(target, _clock.UtcNow);
+            motor.MoveTo(target, _clock.Uptime);
             SignalState(motor);
         }
 
         private void Stop(SimulatedMotor motor)
         {
-            if (motor.GetState(_clock.UtcNow).Movement == ShutterMovement.Stopped)
+            if (motor.GetState(_clock.Uptime).Movement == ShutterMovement.Stopped)
             {
                 return;
             }
 
-            motor.Stop(_clock.UtcNow);
+            motor.Stop(_clock.Uptime);
             SignalState(motor);
         }
 
@@ -129,7 +129,7 @@ namespace Shutters.Simulation
                 return;
             }
 
-            StateChanged?.Invoke(this, new ShutterStateChangedEventArgs(motor.Id, motor.GetState(_clock.UtcNow)));
+            StateChanged?.Invoke(this, new ShutterStateChangedEventArgs(motor.Id, motor.GetState(_clock.Uptime)));
         }
 
         private SimulatedMotor FindReachableMotor(ShutterId id)

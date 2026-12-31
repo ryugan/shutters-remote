@@ -194,7 +194,7 @@ namespace Shutters.Application.Implementations
                 {
                     lock (_knownStatesLock)
                     {
-                        _moves[index] = new ShutterMove(start, target, _clock.UtcNow);
+                        _moves[index] = new ShutterMove(start, target, _clock.Uptime);
                         _isMoveRead[index] = false;
                     }
                 }
@@ -288,7 +288,7 @@ namespace Shutters.Application.Implementations
                 {
                     ShutterMove? move = _moves[i];
 
-                    if (move != null && !_isMoveRead[i] && move.HasLasted(silenceSeconds, _clock.UtcNow))
+                    if (move != null && !_isMoveRead[i] && move.HasLasted(silenceSeconds, _clock.Uptime))
                     {
                         _isMoveRead[i] = true;
                         silent[count++] = _shutters[i];
@@ -312,7 +312,7 @@ namespace Shutters.Application.Implementations
                 return null;
             }
 
-            ShutterMoveResult result = move.Check(state, _clock.UtcNow);
+            ShutterMoveResult result = move.Check(state, _clock.Uptime);
 
             if (result == ShutterMoveResult.InProgress)
             {

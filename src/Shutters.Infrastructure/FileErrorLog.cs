@@ -19,7 +19,7 @@ namespace Shutters.Infrastructure
         private readonly string _previousPath;
         private readonly IClock _clock;
         private readonly IStatusDisplay _display;
-        private readonly DateTime _startTime;
+        private readonly TimeSpan _startTime;
         private readonly object _lock = new();
 
         // Different errors since the start, and how many times each one happened.
@@ -36,7 +36,7 @@ namespace Shutters.Infrastructure
             _previousPath = previousPath ?? throw new ArgumentNullException(nameof(previousPath));
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             _display = display ?? throw new ArgumentNullException(nameof(display));
-            _startTime = clock.UtcNow;
+            _startTime = clock.Uptime;
         }
 
         public void RecordStart(string version)
@@ -248,7 +248,7 @@ namespace Shutters.Infrastructure
 
             try
             {
-                long seconds = (_clock.UtcNow - _startTime).Ticks / TimeSpan.TicksPerSecond;
+                long seconds = (_clock.Uptime - _startTime).Ticks / TimeSpan.TicksPerSecond;
                 string line = "#" + _startNumber.ToString() + " +" + seconds.ToString() + "s " + text + "\n";
 
                 if (IsLastLineCut())

@@ -7,7 +7,7 @@ namespace Shutters.Tests.Domain
     [TestClass]
     public class ShutterMoveTests
     {
-        private static readonly DateTime Start = new(2027, 1, 1);
+        private static readonly TimeSpan Start = TimeSpan.FromSeconds(10);
 
         /// <summary>The normal end of a move, exact or a few points away as a motor can stop. No alert.</summary>
         [TestMethod]
@@ -88,8 +88,7 @@ namespace Shutters.Tests.Domain
         }
 
         /// <summary>
-        /// The box lost the shutter for hours, and finds it stopped elsewhere: an old order explains nothing. A clock
-        /// set back is treated the same way.
+        /// The box lost the shutter for hours, and finds it stopped elsewhere: an old order explains nothing.
         /// </summary>
         [TestMethod]
         public void OldOrder_IsAbandoned()
@@ -97,9 +96,8 @@ namespace Shutters.Tests.Domain
             ShutterMove move = new(Position.Open, Position.Closed, Start);
             ShutterState stopped = At(40, ShutterMovement.Stopped);
 
-            Assert.IsTrue(move.Check(stopped, Start.AddSeconds(180)) == ShutterMoveResult.StoppedEarly);
-            Assert.IsTrue(move.Check(stopped, Start.AddSeconds(181)) == ShutterMoveResult.Abandoned);
-            Assert.IsTrue(move.Check(stopped, Start.AddSeconds(-1)) == ShutterMoveResult.Abandoned);
+            Assert.IsTrue(move.Check(stopped, Start + TimeSpan.FromSeconds(180)) == ShutterMoveResult.StoppedEarly);
+            Assert.IsTrue(move.Check(stopped, Start + TimeSpan.FromSeconds(181)) == ShutterMoveResult.Abandoned);
         }
 
         private static ShutterState At(int percent, ShutterMovement movement)
@@ -110,7 +108,7 @@ namespace Shutters.Tests.Domain
         private static void AssertResult(ShutterMoveResult expected, int start, int target, int current, ShutterMovement movement)
         {
             ShutterMove move = new(new Position(start), new Position(target), Start);
-            ShutterMoveResult result = move.Check(At(current, movement), Start.AddSeconds(30));
+            ShutterMoveResult result = move.Check(At(current, movement), Start + TimeSpan.FromSeconds(30));
 
             Assert.IsTrue(result == expected, start.ToString() + " -> " + target.ToString() + ", vu à " + current.ToString());
         }

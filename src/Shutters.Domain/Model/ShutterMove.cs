@@ -13,10 +13,10 @@ namespace Shutters.Domain.Model
         private const int MaxSeconds = 180;
 
         private readonly Position? _start;
-        private readonly DateTime _orderedAt;
+        private readonly TimeSpan _orderedAt;
 
         /// <param name="start">Null when the position was not known.</param>
-        public ShutterMove(Position? start, Position target, DateTime orderedAt)
+        public ShutterMove(Position? start, Position target, TimeSpan orderedAt)
         {
             _start = start;
             Target = target ?? throw new ArgumentNullException(nameof(target));
@@ -25,16 +25,14 @@ namespace Shutters.Domain.Model
 
         public Position Target { get; }
 
-        public bool HasLasted(int seconds, DateTime now)
+        public bool HasLasted(int seconds, TimeSpan now)
         {
             return (now - _orderedAt).TotalSeconds >= seconds;
         }
 
-        public ShutterMoveResult Check(ShutterState state, DateTime now)
+        public ShutterMoveResult Check(ShutterState state, TimeSpan now)
         {
-            double seconds = (now - _orderedAt).TotalSeconds;
-
-            if (seconds < 0 || seconds > MaxSeconds)
+            if ((now - _orderedAt).TotalSeconds > MaxSeconds)
             {
                 return ShutterMoveResult.Abandoned;
             }
