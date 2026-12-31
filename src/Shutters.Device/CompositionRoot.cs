@@ -54,17 +54,22 @@ namespace Shutters.Device
             IByteLink link,
             ZigbeeModuleLinkOptions options,
             IStatusDisplay display,
-            IErrorLog errors)
+            IErrorLog errors,
+            MoveWatchOptions watch)
         {
             IShutterRepository repository = ReadShutters(display);
             UartShutterBus bus = new(link, repository, display, errors, options);
             ServiceProvider services = CreateApplication(repository, display)
                 .AddSingleton(typeof(IShutterBus), bus)
+                .AddSingleton(typeof(IErrorLog), errors)
+                .AddSingleton(typeof(MoveWatchOptions), watch)
+                .AddSingleton(typeof(MoveWatch), typeof(MoveWatch))
                 .BuildServiceProvider();
 
             // Before the start, so that the first states are received.
             ShowBlockedShutters(services);
             bus.Start();
+            ((MoveWatch)services.GetRequiredService(typeof(MoveWatch))).Start();
 
             return services;
         }

@@ -17,6 +17,11 @@ namespace Shutters.Tests.TestDoubles
         /// <summary>The next order leaves at once, but its answer takes this time, in milliseconds.</summary>
         public int NextAnswerDelay { get; set; }
 
+        public int ReadCount { get; private set; }
+
+        /// <summary>When set, a reading of this shutter fails.</summary>
+        public ShutterId? SilentShutter { get; set; }
+
         public int OrderCount { get; private set; }
 
         public string LastOrder { get; private set; } = "";
@@ -48,6 +53,13 @@ namespace Shutters.Tests.TestDoubles
 
         public ShutterState ReadState(ShutterId id)
         {
+            ReadCount++;
+
+            if (id.Equals(SilentShutter))
+            {
+                throw new ShutterCommandException(ErrorCode.ShutterUnreachable, id);
+            }
+
             if (StateSignalledWhileReading != null)
             {
                 Signal(id, StateSignalledWhileReading);

@@ -42,6 +42,7 @@
     <Compile Include="TestDoubles\RecordingShutterBus.cs" />
     <Compile Include="Application\ShutterServiceTests.cs" />
     <Compile Include="Application\BlockedShutterTests.cs" />
+    <Compile Include="Application\SilentShutterTests.cs" />
     <Compile Include="TestDoubles\RecordingStatusDisplay.cs" />
     <Compile Include="Application\StatusServiceTests.cs" />
     <Compile Include="Application\ContainerTests.cs" />

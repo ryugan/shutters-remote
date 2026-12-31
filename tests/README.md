@@ -22,6 +22,7 @@ Run everything with `./scripts/build-and-test.ps1`.
 |---|---|
 | `Application/ShutterServiceTests.cs` | Orders to one or all shutters, raising and lowering, calibration, last known state, wall remote |
 | `Application/BlockedShutterTests.cs` | Which orders are followed until the shutter stops, and when no alert is given |
+| `Application/SilentShutterTests.cs` | Asking a shutter that gives no news after an order, and the thread that does it |
 | `Application/ShutterGroupServiceTests.cs` | Orders to a group |
 | `Application/ScenarioServiceTests.cs` | Running a scenario |
 | `Application/ExampleConfigurationTests.cs` | The delivered example files, up to the orders sent and the final positions |

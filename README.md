@@ -113,7 +113,9 @@ The answers of the shutters (Zigbee statuses) are translated into these causes, 
 
 The box compares where a shutter stops with the position it was asked for, and tells two cases apart: it never moved, or it stopped on the way. A stop or a new order from the box cancels the comparison, and so does a shutter that moves the other way.
 
-The motor does not say who stopped it. A stop pressed on the wall remote therefore looks like an obstacle, and the sentence says so: "If nobody stopped this shutter, look for something in its way." A gap of 5 points or less counts as arrived. For now the sentence only goes to the debug console. Not tested on hardware.
+The motor does not say who stopped it. A stop pressed on the wall remote therefore looks like an obstacle, and the sentence says so: "If nobody stopped this shutter, look for something in its way." A gap of 5 points or less counts as arrived.
+
+A shutter that loses its power on the way says nothing. When no end of the move is seen after 60 seconds, the box asks it once, and then says that it is blocked or that it does not respond. For now these sentences only go to the debug console. Not tested on hardware.
 
 ### Error log
 

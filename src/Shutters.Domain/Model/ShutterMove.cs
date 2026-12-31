@@ -25,6 +25,11 @@ namespace Shutters.Domain.Model
 
         public Position Target { get; }
 
+        public bool HasLasted(int seconds, DateTime now)
+        {
+            return (now - _orderedAt).TotalSeconds >= seconds;
+        }
+
         public ShutterMoveResult Check(ShutterState state, DateTime now)
         {
             double seconds = (now - _orderedAt).TotalSeconds;

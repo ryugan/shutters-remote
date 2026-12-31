@@ -3,6 +3,7 @@ using System.IO;
 using Microsoft.Extensions.DependencyInjection;
 using nanoFramework.TestFramework;
 using Shutters.Application;
+using Shutters.Application.Implementations;
 using Shutters.Device;
 using Shutters.Domain;
 using Shutters.Infrastructure.ZigbeeModule;
@@ -26,7 +27,7 @@ namespace Shutters.Tests.TestDoubles
         private readonly ServiceProvider _services;
 
         /// <summary>A null content means that the file does not exist.</summary>
-        public InstalledBox(FakeZigbeeModule module, string? shutters, string? groups, string? scenarios, string? settings)
+        public InstalledBox(FakeZigbeeModule module, string? shutters, string? groups, string? scenarios, string? settings, MoveWatchOptions? watch = null)
         {
             string?[] contents = [shutters, groups, scenarios, settings];
 
@@ -52,7 +53,8 @@ namespace Shutters.Tests.TestDoubles
                     module,
                     new ZigbeeModuleLinkOptions(300, 100, 20),
                     Display,
-                    new RecordingErrorLog());
+                    new RecordingErrorLog(),
+                    watch ?? new MoveWatchOptions());
             }
             finally
             {
@@ -81,6 +83,7 @@ namespace Shutters.Tests.TestDoubles
 
         public void Dispose()
         {
+            ((IDisposable)_services.GetRequiredService(typeof(MoveWatch))).Dispose();
             ((IDisposable)_services.GetRequiredService(typeof(IShutterBus))).Dispose();
             _services.Dispose();
         }

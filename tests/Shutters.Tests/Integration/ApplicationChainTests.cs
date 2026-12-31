@@ -1,5 +1,6 @@
 using System.Threading;
 using nanoFramework.TestFramework;
+using Shutters.Application;
 using Shutters.Application.Dto;
 using Shutters.Domain.Exceptions;
 using Shutters.Domain.Model;
@@ -80,6 +81,27 @@ namespace Shutters.Tests.Integration
         }
 
         /// <summary>
+        /// The bedroom loses its power just after accepting "Good night". The module has nothing to say about it, so the
+        /// box asks by itself, and explains that this shutter does not answer.
+        /// </summary>
+        [TestMethod]
+        public void ShutterSilentAfterAnOrder_IsAskedAndExplained()
+        {
+            FakeZigbeeModule module = new();
+
+            using (InstalledBox box = Install(module, FrenchSettings, new MoveWatchOptions(1, 100)))
+            {
+                Assert.IsTrue(box.Scenarios.Run("Good night").IsComplete);
+                module.Send("STATE 00124B0000000002 0 S");
+                module.Send("STATE 00124B0000000003 0 S");
+                module.Error = "UNREACH";
+
+                WaitUntil(() => box.Display.LastMessage == "Bedroom ne répond pas. Vérifiez son alimentation, puis réessayez.");
+                Assert.AreEqual(4, module.ReadCount);
+            }
+        }
+
+        /// <summary>
         /// The radio is stuck: the module answers but reaches nobody. The user hears one sentence, in the language of
         /// the settings file, that says to unplug the box.
         /// </summary>
@@ -150,14 +172,15 @@ namespace Shutters.Tests.Integration
         }
 
         /// <summary>The delivered example files, once the module has answered the first readings.</summary>
-        private static InstalledBox Install(FakeZigbeeModule module, string? settings)
+        private static InstalledBox Install(FakeZigbeeModule module, string? settings, MoveWatchOptions? watch = null)
         {
             InstalledBox box = new(
                 module,
                 ExampleConfiguration.Shutters,
                 ExampleConfiguration.Groups,
                 ExampleConfiguration.Scenarios,
-                settings);
+                settings,
+                watch);
             WaitUntil(() => module.ReadCount == 3);
             Thread.Sleep(20);
             return box;

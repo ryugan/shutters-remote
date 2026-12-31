@@ -18,6 +18,9 @@ namespace Shutters.Application.Implementations
         // What the last orders should lead to, under the lock of the known states. Null when nothing is expected.
         private readonly ShutterMove?[] _moves;
 
+        // Tells the moves whose shutter was already asked, under the same lock.
+        private readonly bool[] _isMoveRead;
+
         // Held while an order is sent, so that the move kept is the one of the last order sent. Never taken while a
         // state is received.
         private readonly object _orderLock = new();
@@ -35,6 +38,7 @@ namespace Shutters.Application.Implementations
             _knownStates = new ShutterState[_shutters.Length];
             _signalCounts = new int[_shutters.Length];
             _moves = new ShutterMove?[_shutters.Length];
+            _isMoveRead = new bool[_shutters.Length];
 
             for (int i = 0; i < _knownStates.Length; i++)
             {
@@ -123,6 +127,11 @@ namespace Shutters.Application.Implementations
             return ReadState(GetShutter(id));
         }
 
+        public GroupCommandResultDto ReadSilentShutters(int silenceSeconds)
+        {
+            return GroupCommand.Send(TakeSilentShutters(silenceSeconds), shutter => ReadState(shutter));
+        }
+
         public ShutterState GetKnownState(ShutterId id)
         {
             int index = GetIndex(id);
@@ -186,6 +195,7 @@ namespace Shutters.Application.Implementations
                     lock (_knownStatesLock)
                     {
                         _moves[index] = new ShutterMove(start, target, _clock.UtcNow);
+                        _isMoveRead[index] = false;
                     }
                 }
             }
@@ -264,6 +274,32 @@ namespace Shutters.Application.Implementations
                     ShutterBlocked?.Invoke(this, blocked);
                 }
             }
+        }
+
+        /// <summary>Each move is given once.</summary>
+        private Shutter[] TakeSilentShutters(int silenceSeconds)
+        {
+            Shutter[] silent = new Shutter[_shutters.Length];
+            int count = 0;
+
+            lock (_knownStatesLock)
+            {
+                for (int i = 0; i < _shutters.Length; i++)
+                {
+                    ShutterMove? move = _moves[i];
+
+                    if (move != null && !_isMoveRead[i] && move.HasLasted(silenceSeconds, _clock.UtcNow))
+                    {
+                        _isMoveRead[i] = true;
+                        silent[count++] = _shutters[i];
+                    }
+                }
+            }
+
+            Shutter[] taken = new Shutter[count];
+            Array.Copy(silent, taken, count);
+
+            return taken;
         }
 
         /// <summary>Returns null when there is nothing to report. Only with the lock of the known states.</summary>
