@@ -53,6 +53,29 @@ namespace Shutters.Tests.Domain
             AssertUtc("2027-10-31 03:00", "2027-10-31 02:00");
         }
 
+        /// <summary>
+        /// To the time of the house and back, every hour of a year, with an odd number of ticks: not one tick is lost.
+        /// Only the hour repeated in autumn cannot come back.
+        /// </summary>
+        [TestMethod]
+        public void RoundTrip_LosesNoTick()
+        {
+            DateTime start = TestTime.At("2027-01-01 00:00").AddTicks(12345678901);
+            int different = 0;
+
+            for (int i = 0; i < 365 * 24; i++)
+            {
+                DateTime utc = start.AddHours(i);
+
+                if (HouseTimeZone.Paris.ToUtc(HouseTimeZone.Paris.ToLocal(utc)).Ticks != utc.Ticks)
+                {
+                    different++;
+                }
+            }
+
+            Assert.AreEqual(1, different);
+        }
+
         /// <summary>London changes at the same instant as Paris, one hour behind. UTC never changes.</summary>
         [TestMethod]
         public void OtherZones_HaveTheirOwnRules()

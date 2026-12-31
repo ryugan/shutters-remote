@@ -82,8 +82,9 @@ namespace Shutters.Domain.Model
         {
             DateTime today = zone.ToLocal(after).Date;
 
-            // Until the same day of the next week: today's departure may be over.
-            for (int i = 0; i <= DaysInWeek + 1; i++)
+            // From the day before, whose random shift can bring its departure after midnight, until the same day of the
+            // next week: today's departure may be over.
+            for (int i = -1; i <= DaysInWeek + 1; i++)
             {
                 if (TryGetDeparture(today.AddDays(i), zone, out departure) && departure > after)
                 {
@@ -120,6 +121,11 @@ namespace Shutters.Domain.Model
             {
                 hash = (hash ^ letter) * 16777619;
             }
+
+            // The end of MurmurHash3. Without it, two days in a row, which differ by one digit, give close shifts.
+            hash = (hash ^ (hash >> 16)) * 0x85EBCA6B;
+            hash = (hash ^ (hash >> 13)) * 0xC2B2AE35;
+            hash ^= hash >> 16;
 
             return (int)(hash % (uint)((2 * _randomMinutes) + 1)) - _randomMinutes;
         }

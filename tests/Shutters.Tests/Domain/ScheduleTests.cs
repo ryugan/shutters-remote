@@ -209,6 +209,116 @@ namespace Shutters.Tests.Domain
             Assert.IsFalse(schedule.TryFindNext(TestTime.At("2027-06-21 00:00"), HouseTimeZone.Paris, out _));
         }
 
+        /// <summary>
+        /// A house that opens at 07:20, 07:21 then 07:22 does not look occupied. Over a year with 60 minutes at most:
+        /// the shift moves by more than 5 minutes on most days, goes both ways, and nearly reaches both ends.
+        /// </summary>
+        [TestMethod]
+        public void RandomShift_DoesNotFollowTheDayBefore()
+        {
+            Schedule schedule = Create(12 * 60, EveryDay(), 60);
+            DateTime day = TestTime.At("2027-01-01 00:00");
+            int previous = 0;
+            int close = 0;
+            int early = 0;
+            int smallest = 0;
+            int largest = 0;
+
+            for (int i = 0; i < 365; i++)
+            {
+                Assert.IsTrue(schedule.TryFindNext(day.AddDays(i), HouseTimeZone.Utc, out DateTime departure));
+                int shift = (int)((departure - day.AddDays(i)).Ticks / TimeSpan.TicksPerMinute) - (12 * 60);
+                close += shift - previous <= 5 && shift - previous >= -5 ? 1 : 0;
+                early += shift < 0 ? 1 : 0;
+                smallest = shift < smallest ? shift : smallest;
+                largest = shift > largest ? shift : largest;
+                previous = shift;
+            }
+
+            // By chance alone: 9 % of the days are close, and half of them are early.
+            Assert.IsTrue(close < 60, close.ToString());
+            Assert.IsTrue(early > 140 && early < 225, early.ToString());
+            Assert.IsTrue(smallest <= -55 && largest >= 55, smallest.ToString() + " " + largest.ToString());
+        }
+
+        /// <summary>
+        /// At 23:50 with a random shift, some departures fall after midnight, on the next day. They are announced like
+        /// the others: what is announced is always what leaves.
+        /// </summary>
+        [TestMethod]
+        public void NextDeparture_IsTheOneThatLeaves()
+        {
+            Schedule schedule = Create((23 * 60) + 50, EveryDay(), 60);
+            DateTime start = TestTime.At("2027-01-15 12:00");
+            int afterMidnight = 0;
+
+            for (int i = 0; i < 20 * 24; i++)
+            {
+                DateTime after = start.AddHours(i);
+
+                if (schedule.TryFindDeparture(after, after.AddHours(1), HouseTimeZone.Utc, out DateTime departure))
+                {
+                    Assert.IsTrue(schedule.TryFindNext(after, HouseTimeZone.Utc, out DateTime next));
+                    Assert.AreEqual(departure.Ticks, next.Ticks, after.ToString("yyyy-MM-dd HH:mm"));
+                    afterMidnight += after.Hour == 0 ? 1 : 0;
+                }
+            }
+
+            Assert.IsTrue(afterMidnight > 0);
+        }
+
+        /// <summary>Each of the 1440 minutes of the day is reached exactly, without a second or a tick around it.</summary>
+        [TestMethod]
+        public void EveryMinuteOfTheDay_IsExact()
+        {
+            DateTime midnight = TestTime.At("2027-01-15 00:00");
+            int wrong = 0;
+
+            for (int i = 0; i <= ScheduleTime.LastMinuteOfDay; i++)
+            {
+                if (!Create(i, EveryDay()).TryFindDeparture(midnight.AddTicks(-1), midnight.AddDays(1).AddTicks(-1), HouseTimeZone.Utc, out DateTime departure)
+                    || departure.Ticks != midnight.Ticks + (i * TimeSpan.TicksPerMinute))
+                {
+                    wrong++;
+                }
+            }
+
+            Assert.AreEqual(0, wrong);
+        }
+
+        /// <summary>
+        /// The box checks every 20 seconds or so, never at a round time. Over two days, the sunset leaves once a day:
+        /// a rounding between two checks would skip it or repeat it. The limits are also tried one tick apart.
+        /// </summary>
+        [TestMethod]
+        public void ChecksAtOddTimes_FindEachDepartureOnce()
+        {
+            ScheduleTime time = ScheduleTime.AtSun(SunEvent.Sunset, Paris);
+            Schedule schedule = new("Test", "Good night", time, EveryDay(), 0, SchedulePresence.Home, true);
+            DateTime last = TestTime.At("2027-01-15 00:00").AddTicks(1234567);
+            DateTime end = last.AddDays(2);
+            int count = 0;
+
+            while (last < end)
+            {
+                DateTime now = last.AddTicks((20 * TimeSpan.TicksPerSecond) + 1234567);
+
+                if (schedule.TryFindDeparture(last, now, HouseTimeZone.Paris, out _))
+                {
+                    count++;
+                }
+
+                last = now;
+            }
+
+            Assert.AreEqual(2, count);
+
+            DateTime sunset = TestTime.At("2027-01-15 16:21");
+            Assert.IsFalse(schedule.TryFindDeparture(sunset.AddHours(-1), sunset.AddTicks(-1), HouseTimeZone.Paris, out _));
+            Assert.IsTrue(schedule.TryFindDeparture(sunset.AddTicks(-1), sunset, HouseTimeZone.Paris, out _));
+            Assert.IsFalse(schedule.TryFindDeparture(sunset, sunset.AddHours(1), HouseTimeZone.Paris, out _));
+        }
+
         /// <summary>Home, away or always, and never when it is disabled.</summary>
         [TestMethod]
         public void AppliesWhen_DependsOnThePresence()
