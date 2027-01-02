@@ -34,6 +34,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The project stays in
 - Prepare at startup what each scenario and each group sends, instead of at every order.
 - Keep every message of the Zigbee module when many devices move at once: the reception buffer goes from 256 to 4,096 bytes. Not tested on hardware.
 - Lose no more answers of the Zigbee module: nanoFramework could read old bytes again instead of those received during a reading. The port is also opened again when the module is silent. Checked on the emulated chip, not tested on hardware.
+- Compile the domain and the application with standard .NET too, at each build, to prove that they do not depend on nanoFramework.
 - Load `devices.json`, `groups.json`, `scenarios.json` and `schedules.json`, one file per subject, and refuse invalid or duplicated entries without stopping.
 - Check the configuration on the PC and send it to the device. Sending is not tested on hardware.
 - Run the application on an emulated ESP32-S3, alone, with a fake Zigbee module or with a simulated Zigbee network, and explain how to install it. A load test runs it with the number of devices of your choice.

@@ -48,6 +48,10 @@ Whole chains: the wiring of the device, real files on the virtual disk, and a fa
 |---|---|
 | `Integration/ApplicationChainTests.cs` | From the files to the bytes received by the module, and to the sentence for the user |
 
+## Standard .NET, in `Shutters.Portability/`
+
+Nothing runs: it compiles the domain and the application with standard .NET, and fails if one of them starts to depend on nanoFramework. Built by the same script.
+
 ## Emulated chip, in `Shutters.VirtualChip/`
 
 Not a unit test: a program that runs the whole chain on an emulated ESP32-S3, started by hand with `./scripts/run-on-virtual-chip.ps1 -WithModule`, or `-WithRadio` for a simulated Zigbee network. See [how to install it](../docs/VIRTUAL-CHIP.md). `build-and-test.ps1` only compiles it.

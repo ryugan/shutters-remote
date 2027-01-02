@@ -76,6 +76,19 @@ function Assert-ExactDates {
     }
 }
 
+# The same files compiled with standard .NET: nothing in the domain and the application may depend on nanoFramework.
+function Assert-PortableCore {
+    $major = (& dotnet --version).Split('.')[0]
+    Invoke-Checked 'dotnet' @(
+        'build',
+        'tests\Shutters.Portability',
+        '-nologo',
+        '-v:minimal',
+        '-nodeReuse:false',
+        "-p:InstalledFramework=net$major.0",
+        '-warnaserror')
+}
+
 Push-Location $Root
 try {
     Assert-DocumentationComments
@@ -97,6 +110,8 @@ try {
         '-p:Configuration=Debug',
         "-p:CodeStyleAnalyzersPath=$(Find-CodeStyleAnalyzers)",
         '-warnaserror')
+
+    Assert-PortableCore
 
     # Two projects because the texts of one nanoFramework assembly are limited to 64 KB. Run at the same time.
     $failures = 'Shutters.Tests', 'Shutters.Infrastructure.Tests' | ForEach-Object -Parallel {

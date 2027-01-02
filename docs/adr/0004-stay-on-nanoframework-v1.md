@@ -14,5 +14,5 @@ Stable v1 packages only, with exact versions. The dependencies of a package are 
 
 - No generics, `Nullable<T>`, LINQ, `async`, tuples nor records. Arrays and small named types replace them, and the test doubles are written by hand. The traps already met are in [`CLAUDE.md`](../../CLAUDE.md).
 - **The coupling is real.** In the C# code of the application, the `nanoFramework.*` namespaces only appear in three files of `Shutters.Infrastructure`: [`ConfigurationText`](../../src/Shutters.Infrastructure/ConfigurationText.cs), [`ResourceMeter`](../../src/Shutters.Infrastructure/ResourceMeter.cs) and [`Esp32SerialPins`](../../src/Shutters.Infrastructure/ZigbeeModule/Esp32SerialPins.cs). But the project files, the tests and the scripts all depend on it.
-- To keep the way to v2 open, `Domain` and `Application` reference no hardware package. Compiling them with standard .NET too would prove it: not done yet.
+- To keep the way to v2 open, `Domain` and `Application` reference no hardware package. [A project](../../tests/Shutters.Portability/Shutters.Portability.csproj) compiles the same files with standard .NET at each build, and fails if one of them starts to depend on nanoFramework. Compiling them with v2 has not been tried.
 - **What would change this decision:** a stable v2, with the libraries used here. A new note will then replace this one.

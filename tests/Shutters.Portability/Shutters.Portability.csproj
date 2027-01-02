@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Compiles the domain and the application with standard .NET, from the same files as the box. Nothing runs and
+    nothing is delivered: it only fails when one of them starts to depend on nanoFramework. No file of its own, so the
+    nanoFramework compiler already refuses what the rules forbid, tuples and records included.
+  -->
+  <PropertyGroup>
+    <!-- Given by scripts/build-and-test.ps1: the version of the installed SDK, so that nothing has to be downloaded. -->
+    <InstalledFramework Condition="'$(InstalledFramework)' == ''">net10.0</InstalledFramework>
+    <TargetFramework>$(InstalledFramework)</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\Shutters.Domain\**\*.cs;..\..\src\Shutters.Application\**\*.cs"
+             Exclude="..\..\src\*\bin\**;..\..\src\*\obj\**;..\..\src\*\Properties\**" />
+  </ItemGroup>
+</Project>

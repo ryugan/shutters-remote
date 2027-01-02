@@ -9,10 +9,10 @@ Everything that can be done without the hardware comes first. The hardware is th
 - [x] C# side of the Zigbee module, an emulated chip, a simulated Zigbee network, load tests
 - [x] Three ways to send an order, and a first round of optimizations
 - [x] Serial buffer: lost answers reproduced in the tests, then worked around
+- [x] `Domain` and `Application` compiled with standard .NET too, to keep the way to nanoFramework v2 open
 
 **Next, without hardware**
 
-- [ ] Compile `Domain` and `Application` with standard .NET too, to keep the way to nanoFramework v2 open
 - [ ] What the button does, tested before it is wired
 - [ ] Alexa: choose the kind of skill, then write the C# side
 
