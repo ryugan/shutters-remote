@@ -4,6 +4,8 @@ Start by reading `ETAT.md` if it exists: it says where the work stands and what 
 
 Requirements and private notes live in `docs-local/`, which is local and never committed. `docs/` is public: nothing private goes there.
 
+Each fact is written in one document, the one that `docs/README.md` names for it. The others give one sentence and a link. Look for it before writing it again.
+
 The index of the tests is in `tests/README.md`. Read it before looking for a test, and update it with the test files.
 
 The performance reviewers and their missions are in `docs/REVIEWERS.md`. Read it before any performance review.

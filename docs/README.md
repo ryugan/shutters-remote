@@ -1,5 +1,7 @@
 # Documentation
 
+Each fact is written in one page, and the others link to it.
+
 | Read | To know |
 |---|---|
 | [How this project is built](PROCESS.md) | What was known at the start, who does what, and how a constraint becomes a rule |

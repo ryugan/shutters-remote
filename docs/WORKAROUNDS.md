@@ -25,6 +25,14 @@ The code that only exists because of a limit or a defect of something we depend 
 | No number beyond 64 bits | `nanoFramework.Json` | 2.2.213 | The whole file is refused, with a message | `JsonDeviceRepositoryTests` and `JsonScenarioRepositoryTests`, `NumberTooBigForTheLibrary_RefusesTheWholeFile` |
 | No list inside a list | `nanoFramework.Json` | 2.2.213 | The whole file is refused, with a message | `JsonScenarioRepositoryTests`, `ListInsideAList_RefusesTheWholeFile` |
 
+### The serial buffer
+
+Two [house tests](VIRTUAL-CHIP.md#house-test) out of twelve, with `severalAtOnce`, lost answers: the box read old bytes again instead of the new ones.
+
+- **The cause:** the driver fills the reception buffer without a lock, while a reading that empties it puts its positions back to 0. Leaving one byte avoids it, and the protocol does not change: the last digit of the checksum already completes a message.
+- **A rarer fault, seen only in the code:** the buffer loses count of its bytes, and every answer is late from then on. The port is opened again when the module is silent.
+- **Checked:** [the tests](../tests/Shutters.Infrastructure.Tests/SerialBufferTests.cs) replay both faults, and 30 house tests in a row on the emulated chip lost nothing. Not tested on hardware.
+
 ## Zigbee module, Alexa
 
 Nothing yet: no code of ours works around them.

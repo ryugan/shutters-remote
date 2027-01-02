@@ -30,9 +30,22 @@ Everyday use is an order to one or a few shutters. 10 is the real maximum, 50 on
 - With the same way to send, an order takes about as long as before. The gain comes from the mode, from two shutters on.
 - With 50 devices, the files are read 1.7 to 1.9 s after the start, instead of 3.0 s: one run each, `severalAtOnce` and `group` only. With 10, the difference is within the noise.
 
+### With 50 devices
+
+What the box uses at most, measured on 31 December 2026:
+
+| | Peak | Available | Used |
+|---|---|---|---|
+| Memory for objects | 175 KB | 7.2 MB | 2.4 % |
+| Files on `I:` | 17 KB | 2 MB, with the 8 MB layout | 0.8 % |
+| Processor | 93 % for a quarter of a second, 34 % on average | One emulated core | Relative to the PC |
+| Longest wait of an urgent thread | 150 ms | | Relative to the PC |
+
+Memory and files do not depend on the speed of the chip. The processor has to be measured again on the device.
+
 ## House test
 
-Measured before the [lost answers](adr/0005-separate-zigbee-module.md) were worked around. The trials made since show similar durations.
+Measured before the [lost answers](WORKAROUNDS.md#the-serial-buffer) were worked around. The trials made since show similar durations.
 
 A box already running, with 10 shutters. Mean of 90 orders, final program.
 
@@ -65,12 +78,4 @@ At the speed of the PC, one load test with 50 devices froze, and the next twelve
 
 ## Measure again
 
-```powershell
-./scripts/run-on-virtual-chip.ps1 -LoadTest -DeviceCount 10 -SendingMode group
-```
-
-```powershell
-./scripts/run-on-virtual-chip.ps1 -HouseTest
-```
-
-One measure at a time: two emulators slow each other down.
+Run the [load test](VIRTUAL-CHIP.md#load-test) or the [house test](VIRTUAL-CHIP.md#house-test), one at a time: two emulators slow each other down.

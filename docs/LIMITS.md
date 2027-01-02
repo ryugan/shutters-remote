@@ -30,9 +30,7 @@ Each line says where it comes from:
 
 With 5 busy threads, one waits 80 ms for its turn at worst. At 115,200 bauds the serial port then receives about 900 bytes. With 50 devices moving at once, up to 150 ms were measured. The reception buffer keeps 4,096 bytes, enough for 350 ms, instead of the 256 of nanoFramework, which lost messages in the [load test](VIRTUAL-CHIP.md#load-test).
 
-This buffer also loses bytes that arrive while it is being emptied: the box always leaves one byte in it, see [note 5](adr/0005-separate-zigbee-module.md). Read in the code of nanoFramework 1.18: to be checked again with another version.
-
-What our code works around, and the check that says if each workaround is still needed, are in [Workarounds](WORKAROUNDS.md).
+What our code works around, such as the bytes that this buffer loses, is in [Workarounds](WORKAROUNDS.md).
 
 ## Main chip: ESP32-S3, in the Atom VoiceS3R
 

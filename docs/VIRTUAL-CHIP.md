@@ -164,18 +164,7 @@ Without `-DeviceCount`, it takes as many devices as the box accepts: `maxDevices
 
 `-SendingMode severalAtOnce` or `-SendingMode group` tries [the other ways to send](../config/README.md#technical-settings). `-ShowDetails` turns the debug mode on, which slows the chip down.
 
-Measured on 31 December 2026, with 50 devices:
-
-| | Peak | Available | Used |
-|---|---|---|---|
-| Memory for objects | 175 KB | 7.2 MB | 2.4 % |
-| Files on `I:` | 17 KB | 2 MB, with the 8 MB layout | 0.8 % |
-| Processor | 93 % for a quarter of a second, 34 % on average | One emulated core | Relative to the PC |
-| Longest wait of an urgent thread | 150 ms | | Relative to the PC |
-
-**The processor has to be measured again on the device:** the emulator does not run at its speed. Memory and files do not depend on it.
-
-Its first run found a real defect: with 50 devices moving, the serial port received more than the 256 bytes it could keep, and messages were lost. It now keeps 4,096.
+The figures are in [Performance](PERFORMANCE.md#with-50-devices). Its first run found a real defect: a [serial buffer too small](LIMITS.md#net-nanoframework-v1) for 50 devices.
 
 ## House test
 
@@ -185,7 +174,7 @@ The load test looks for the limits. This one looks at everyday use: 10 shutters 
 ./scripts/run-on-virtual-chip.ps1 -HouseTest
 ```
 
-It prints the mean, the first and the longest duration of an order, with the processor, the memory and the disk used. The fake module looks at the serial port about every 15 ms: most of the time of one order is this wait, not the work of the box. Compare two versions of the program with each other, not with real shutters.
+It prints the mean, the first and the longest duration of an order, with the processor, the memory and the disk used. Most of that duration is the [wait of the fake module](PERFORMANCE.md#house-test): compare two versions of the program, not the box with real shutters.
 
 ## Other simulators
 

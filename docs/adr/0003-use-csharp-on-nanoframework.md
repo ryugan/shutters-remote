@@ -17,6 +17,6 @@ Use .NET nanoFramework for all the logic. Keep C for what only exists in C: the 
 ## Consequences
 
 - The tests run on a PC, and the same program runs on an [emulated ESP32-S3](../VIRTUAL-CHIP.md).
-- The language is reduced ([note 4](0004-stay-on-nanoframework-v1.md)), and its [limits](../LIMITS.md) had to be listed: 64 KB of texts per assembly already forced the tests into two projects.
+- The language is reduced ([note 4](0004-stay-on-nanoframework-v1.md)), and its [limits](../LIMITS.md) had to be listed. One of them already forced the tests into two projects.
 - nanoFramework offers no Matter. Alexa will need another way, not decided yet.
 - **What would change this decision:** a device too slow or too short of memory once measured. The Raspberry Pi is then the fallback.

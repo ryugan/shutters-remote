@@ -17,7 +17,7 @@ The rule holds for everything we depend on: nanoFramework, the software of the Z
 
 Rejected:
 
-- **Looking for the defect of the serial port on the emulated chip.** It showed twice in 30,000 readings, so seeing nothing proved nothing. The script compares the code of nanoFramework instead.
+- **Looking for the [defect of the serial buffer](../WORKAROUNDS.md#the-serial-buffer) on the emulated chip.** It showed twice in 30,000 readings, so seeing nothing proved nothing. The script compares the code of nanoFramework instead.
 - **Running the script at each build.** It needs the network, and a limit that goes away must not block a commit about something else.
 
 ## Consequences

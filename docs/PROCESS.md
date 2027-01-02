@@ -30,11 +30,8 @@ So the density of rules in [`CLAUDE.md`](../CLAUDE.md) is not the mark of an emb
 
 | Found along the way | What it became |
 |---|---|
-| The texts of one nanoFramework assembly stop at 64 KB: the build of the tests broke | A second test project, and a [list of the limits](LIMITS.md) instead of waiting for the next one |
-| A date carried by a `float` loses 28 seconds after 1,000 conversions. With a `double`, the loss is too small for an ordinary test to see it | A rule, and [a check that refuses it](../scripts/build-and-test.ps1) |
+| The texts of the tests no longer fit in one assembly: the build broke | A second test project, and a [list of the limits](LIMITS.md) instead of waiting for the next one |
+| Code that works around nanoFramework could stay for ever | A [check for each workaround](WORKAROUNDS.md), which says when it can go |
+| A date carried by a `float` loses seconds. With a `double`, the loss is too small for an ordinary test to see it | A rule, and [a check that refuses it](../scripts/build-and-test.ps1) |
 | On the [emulated chip](VIRTUAL-CHIP.md), nanoFramework gave pin 0 to both directions of the serial port | The application asks for its pins, and refuses one pin for both |
-| 50 devices moving at once filled the 256 bytes of the serial buffer | 4,096 bytes, and a load test that can be run again |
-
-## What is not proven
-
-Everything here ran on a PC or on an emulated chip. The next unknown is the hardware itself: it can still prove some of these choices wrong.
+| 50 devices moving at once filled the serial buffer | A larger one, and a [load test](VIRTUAL-CHIP.md#load-test) that can be run again |

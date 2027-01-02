@@ -30,9 +30,9 @@ Rejected: a shorter pause between two readings of the serial port. It would have
 
 ## Consequences
 
-- **Preparing a scenario: 0.26 → 0.02 ms for one shutter, 0.86 → 0.13 ms for ten.** The agent had called this gain invisible. The owner insisted, because of the button.
-- **A whole order is hardly faster**: it is made of waiting, about 20 ms per message with the fake module. This gain does not show in it.
-- **The processor use may be lower with 10 devices, but this is not proven:** two runs of the same program gave 14 % and 0 %. With 1 or 5, nothing changes.
+- **Preparing a scenario takes [6 to 13 times less](../PERFORMANCE.md#preparing-a-scenario-alone), but it was already under 1 ms.** The agent had called this gain invisible. The owner insisted, because of the button.
+- **A whole order is hardly faster**: it is made of waiting.
+- No gain on the processor is proven.
 - The price is memory: 36 → 59 KB with 10 devices, out of 7.2 MB.
 - Only the preparation of a scenario was measured alone. The other lines were kept without a proof of their own, because they remove useless work and the results stay the same in the tests. That is less than what [the rules of the reviews](../REVIEWERS.md) now ask.
 - The [results](../PERFORMANCE.md) have to be measured again on the device.

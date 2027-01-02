@@ -98,9 +98,7 @@ The C# code talks to an interface and knows nothing about Zigbee. The C# side of
 
 ## How this project is built
 
-I define the needs, the architecture rules and the failure cases, and I decide what ships. AI agents write the briefings and the code. I review the design and the key parts of the code, and my feedback becomes rules and automated checks. Tests and a build script then verify every change.
-
-[`CLAUDE.md`](CLAUDE.md) is the contract with the agents. See also [the process](docs/PROCESS.md), [the decision notes](docs/adr) and [the roadmap](docs/ROADMAP.md): software first, hardware last. Everything else is in [the documentation](docs/README.md).
+AI agents write the code; I set the rules, review and decide. [The process](docs/PROCESS.md) says how, and [`CLAUDE.md`](CLAUDE.md) is the contract with the agents. Everything else, [the roadmap](docs/ROADMAP.md) included, is in [the documentation](docs/README.md).
 
 ## Questions and contributions
 
