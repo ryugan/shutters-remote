@@ -32,6 +32,8 @@ With 5 busy threads, one waits 80 ms for its turn at worst. At 115,200 bauds the
 
 This buffer also loses bytes that arrive while it is being emptied: the box always leaves one byte in it, see [note 5](adr/0005-separate-zigbee-module.md). Read in the code of nanoFramework 1.18: to be checked again with another version.
 
+What our code works around, and the check that says if each workaround is still needed, are in [Workarounds](WORKAROUNDS.md).
+
 ## Main chip: ESP32-S3, in the Atom VoiceS3R
 
 | Limit | Value | Origin | For this project |

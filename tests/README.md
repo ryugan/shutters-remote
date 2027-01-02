@@ -2,7 +2,7 @@
 
 The files below are in `Shutters.Tests/`, unless said otherwise. One line per file. Each test also has a comment that says what it checks and why. Update this page when a test file is added, renamed or removed.
 
-Run everything with `./scripts/build-and-test.ps1`.
+Run everything with `./scripts/build-and-test.ps1`. After an update of nanoFramework, run `./scripts/check-framework-limits.ps1` too: it says if [what we work around](../docs/WORKAROUNDS.md) is still there.
 
 ## Domain
 
@@ -99,6 +99,7 @@ A second project, because the texts of one nanoFramework assembly are limited to
 | `DebugStatusDisplayTests.cs` | The details are hidden outside the debug mode |
 | `ResourceWatchTests.cs` | Use of the chip traced in debug mode, a measure that fails, and the real meter |
 | `TraceLineTests.cs` | Time, level and class of a trace, with and without the date |
+| `FrameworkLimitTests.cs` | Limits of nanoFramework that our code works around. A failure after an update means that the code can become simpler |
 | `FileErrorLogTests.cs` | Error log: size limit, repeated errors, missing, damaged or unreadable file, encodings, threads |
 | `SerialBufferTests.cs` | Answers that arrive while the port is read, in the three sending modes, and a link opened again. Replays the two faults of the buffer of nanoFramework |
 | `SerialByteLinkTests.cs` | Pins asked for before each opening, impossible pins, port that cannot open. The virtual device has no port |

@@ -10,6 +10,7 @@
 | [Troubleshooting](TROUBLESHOOTING.md) | What the box says and keeps when something goes wrong |
 | [Performance](PERFORMANCE.md) | The measures before and after the optimizations, on the emulated chip |
 | [Limits](LIMITS.md) | What nanoFramework and the two chips can and cannot do |
+| [Workarounds](WORKAROUNDS.md) | What our code works around in nanoFramework, and how to know if it is still needed |
 | [Performance reviewers](REVIEWERS.md) | What the agents look for in a performance review |
 
 Elsewhere: [the configuration files](../config/README.md), [the index of the tests](../tests/README.md) and [the rules given to the agents](../CLAUDE.md).

@@ -25,6 +25,7 @@ The reasons for the main technical choices are in `docs/adr/`, one numbered note
 ## nanoFramework v1
 
 - Stable v1 packages only, with exact versions. Some versions without a preview suffix still depend on v2: read the dependencies before adding or updating one.
+- Code that works around a limit or a defect of a dependency comes with a check that says if it is still needed, and a line in `docs/WORKAROUNDS.md` (`docs/adr/0010`). The comment of the check starts with "Limit of", then the name of the dependency. After an update of nanoFramework, run `scripts/check-framework-limits.ps1`.
 - `docs/LIMITS.md` lists the limits of the runtime and of the chips. Check it before adding a thread, a file or many texts.
 - No generics, `Nullable<T>`, LINQ, `async` or `record`. The compiler may accept them; the device will not.
 - `x?.Method()` needs `Nullable<T>` when the method returns a number or a `bool`, even if the result is not used. Write an `if`.

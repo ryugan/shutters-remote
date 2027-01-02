@@ -222,8 +222,9 @@ namespace Shutters.Tests.Infrastructure
         }
 
         /// <summary>
-        /// The JSON library cannot read a number beyond 64 bits, so the whole file is refused and not only the wrong
-        /// entry. No order leaves and nothing crashes. The script on the PC names the entry before sending.
+        /// Limit of nanoFramework.Json, listed in docs/WORKAROUNDS.md: it cannot read a number beyond 64 bits, so the
+        /// whole file is refused and not only the wrong entry. No order leaves and nothing crashes. The script on the PC
+        /// names the entry before sending. A failure after an update means that the limit is gone.
         /// </summary>
         [TestMethod]
         public void NumberTooBigForTheLibrary_RefusesTheWholeFile()

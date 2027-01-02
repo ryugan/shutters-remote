@@ -51,6 +51,7 @@
     <Compile Include="SerialByteLinkTests.cs" />
     <Compile Include="Esp32SerialPinsTests.cs" />
     <Compile Include="FileErrorLogTests.cs" />
+    <Compile Include="FrameworkLimitTests.cs" />
     <Compile Include="JsonScheduleStateRepositoryTests.cs" />
     <Compile Include="JsonScheduleRepositoryTests.cs" />
     <Compile Include="..\Shutters.Tests\TestDoubles\BlockedShutterRecorder.cs">
