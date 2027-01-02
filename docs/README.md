@@ -15,4 +15,4 @@ Each fact is written in one page, and the others link to it.
 | [Workarounds](WORKAROUNDS.md) | What our code works around in nanoFramework, and how to know if it is still needed |
 | [Performance reviewers](REVIEWERS.md) | What the agents look for in a performance review |
 
-Elsewhere: [the configuration files](../config/README.md), [the index of the tests](../tests/README.md) and [the rules given to the agents](../CLAUDE.md).
+Elsewhere: [the changelog](../CHANGELOG.md), [the configuration files](../config/README.md), [the index of the tests](../tests/README.md) and [the rules given to the agents](../CLAUDE.md).

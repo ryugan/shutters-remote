@@ -5,7 +5,7 @@ Starts the application on an emulated ESP32-S3, with the real nanoFramework firm
 
 .DESCRIPTION
 Without -WithModule: starts Shutters.Box and waits for "Hello World".
-With -WithModule: starts tests/Shutters.VirtualChip, connected to a fake Zigbee module with three shutters.
+With -WithModule: starts tests/Shutters.VirtualChip, connected to a fake Zigbee module, with two shutters and a light.
 With -LoadTest: starts tests/Shutters.LoadTest, with -DeviceCount devices, and shows the peaks. Beyond -MaxDevices,
 it checks that the box keeps the first ones. Raise both to find what the chip can hold.
 With -HouseTest: the everyday use of a house of 10 shutters, with orders for 1, 2, 3, 5 then 10 of them.

@@ -210,5 +210,6 @@ To move to another version, both places have to be found again. The emulator tel
 | `« Hello World » n'est pas apparu en 60 s` | The PC may be busy: try `-TimeoutSeconds 180` |
 | `Renode ne démarre pas.` | Check that `.virtual-chip/renode/renode.exe` exists, then try again: the first start is slow |
 | `Puce radio simulée : « … » attendu` | A radio chip did not answer in time. Close heavy programs and try again |
+| The load test stops without a message | Run it again: [known, cause unknown](PERFORMANCE.md#not-solved) |
 | `ESSAI EN ÉCHEC : …` | The application is at fault: the sentence says which step |
 | Step 3 answers 404 | This development version was removed from the server. Another one needs new places, see above |

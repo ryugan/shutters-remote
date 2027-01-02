@@ -63,7 +63,7 @@ Copy the examples of `config/`, replace the devices with yours, then check your 
 
 Hardware handled, groups, scenarios, schedules, time zone and sending to the device: see [Configuration](config/README.md). To put the program on the device, see [Flashing](docs/FLASHING.md): not tested on hardware.
 
-This version always runs in simulation, says so at startup, and falls back to ten simulated shutters when no shutter is loaded. Nothing starts a scenario on the device yet.
+This version always runs in simulation, says so at startup, and falls back to ten simulated shutters when no device is loaded. Nothing starts a scenario on the device yet.
 
 ## Architecture
 

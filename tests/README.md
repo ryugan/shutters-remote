@@ -123,6 +123,8 @@ A second project, because of a [limit of nanoFramework](../docs/WORKAROUNDS.md#n
 | `RecordingDeviceBus` | Notes the last order, with a state or a failure chosen by the test |
 | `RecordingGroupBus` | The same, with one group of the network |
 | `MeetingDeviceBus` | Counts the orders in progress at the same time |
+| `RecordingSerialPins` | Notes the pins asked for, or refuses them |
+| `LimitedDeviceRepository` | Some devices, and the name of one that was left out |
 | `StubDeviceNetwork` | A network whose devices are chosen by the test |
 | `FakeClock` | Moves time forward without waiting |
 | `TestTime` | Writes a date from a readable text |

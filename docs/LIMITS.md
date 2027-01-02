@@ -14,13 +14,13 @@ Each line says where it comes from:
 
 | Limit | Value | Origin | For this project |
 |---|---|---|---|
-| Texts of one assembly | 65,535 bytes, names of classes and methods included | [Documented][strings] | **Met by the tests**, now in two projects of 44 KB and 41 KB. The largest project of the application uses 9 KB |
-| Assemblies loaded | 64 | [Documented][runtime] | 17 used |
-| Room for the C# program | 2.9 MB with the 8 MB layout, 1.9 MB with the 4 MB one | [Documented][parts], read by the emulated chip | 183 KB used, libraries included (measured) |
+| Texts of one assembly | 65,535 bytes, names of classes and methods included | [Documented][strings] | **Met by the tests**, now in two projects: 54 KB for `Shutters.Infrastructure.Tests`, **82 % of the limit**, and 46 KB for `Shutters.Tests`. The largest project of the application uses 12 KB (measured on 2 January 2027) |
+| Assemblies loaded | 64 | [Documented][runtime] | 18 used |
+| Room for the C# program | 2.9 MB with the 8 MB layout, 1.9 MB with the 4 MB one | [Documented][parts], read by the emulated chip | 221 KB used, libraries included (measured on 2 January 2027) |
 | Room for the files on `I:` | 2 MB with the 8 MB layout, 256 KB with the 4 MB one | [Documented][parts], read by the emulated chip | The error log stops at 16 KB. With 50 devices, the configuration takes 12 KB |
 | Flash really used | The firmware comes with layouts for 4, 8, 16 and 32 MB. The 8 MB one starts on the emulated chip | Measured, emulated. What `nanoff` installs has to be confirmed at the first flash | Both are enough |
-| Memory for objects | 7.2 MB free out of the 8 MB of external memory | [Documented][memory], measured, emulated | The application uses at most 175 KB of it with 50 devices, and 75 KB with 10, during the [load test](VIRTUAL-CHIP.md#load-test). To be measured on the device after a day |
-| Threads | Each one runs for 20 ms at most, then the next one | [Documented][runtime] | 5 threads at most, the main one included, plus 3 with the [`severalAtOnce`](../config/README.md#technical-settings) mode |
+| Memory for objects | 7.2 MB free out of the 8 MB of external memory | [Documented][memory], measured, emulated | The application uses a small part of it, even with [50 devices](PERFORMANCE.md#with-50-devices). To be measured on the device after a day |
+| Threads | Each one runs for 20 ms at most, then the next one | [Documented][runtime] | 5 threads at most, the main one included, plus 3 with the [`severalAtOnce`](../config/README.md#technical-settings) mode, and 3 in debug mode |
 | Number of threads | No limit found. The memory of their stacks decides | Assumed | Threads are few. They are created at startup and kept |
 | Processor cores | The C# program runs on one core out of two | [Documented][appmain] | Two C# threads never run at the same instant, but one can interrupt another anywhere: locks are still needed |
 | Garbage collection | Can stop every thread for a few milliseconds | Assumed | Without effect on a shutter |
@@ -43,7 +43,7 @@ What our code works around, such as the bytes that this buffer loses, is in [Wor
 | External memory during a write to the flash | Not reachable | [Documented][psram] | A write to a file can stop the C# program for a moment. Files are only written for errors, starts, schedules that leave and changes of mode |
 | Wear of the flash | About 100,000 writes per sector | [Documented][s3] | A few writes a day: more than a lifetime, even without wear leveling |
 | Serial ports | 3 | [Documented][s3] | 1 for the Zigbee module |
-| Pins of the serial port `COM2` | nanoFramework gives pin 0 to both directions by default | [Documented][pins], seen in the firmware | The application asks for G2 and G1 before each opening, and refuses one pin for both. The emulated chip has no pins, so the numbers have to be checked on hardware |
+| Pins of the serial port `COM2` | nanoFramework gives pin 0 to both directions by default | [Documented][pins], seen in the firmware | The application asks for G2 and G1 before each opening, and refuses one pin for both. Every board needs its pins chosen, so this is not a workaround. The emulated chip has no pins, so the numbers have to be checked on hardware |
 | Wi-Fi | 2.4 GHz only | [Documented][s3] | The router must offer 2.4 GHz. It shares this band with Zigbee |
 | Zigbee | None on this chip | [Documented][s3] | Hence the second chip |
 | Clock | Lost when the power is cut. It drifts during sleep | [Documented][clock] | No battery: after a power cut, schedules wait for the network to give the time |

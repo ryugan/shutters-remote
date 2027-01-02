@@ -35,8 +35,6 @@ A box that stops because of a typo leaves the house without its shutters. So a m
 Attention : le paramétrage de language (« de ») était inconnu, passage sur la valeur par défaut « en » pour la continuité de service. Attendu : fr ou en.
 ```
 
-The warning is not only for the person who wrote the file: it can reveal a bad technical choice, or something to fix in the program.
-
 - This covers `settings.json`, `technical.json` and the saved state of the schedules. A missing optional field is not a mistake: its default applies without a warning.
 - What could move the wrong shutter is never guessed. A device, a group, a scenario or a schedule with an error is refused and reported, and the others still work.
 
@@ -71,7 +69,7 @@ The warning is not only for the person who wrote the file: it can reveal a bad t
 - Any other type is ignored, with a message, and the rest of the house works. The PC script refuses it, to catch a typing mistake.
 - `*` in a scenario means every device, lights included. Use a group or `except` to leave them alone.
 
-**At most 200 devices**, unless `maxDevices` in [the technical settings](#technical-settings) says otherwise. The next ones are ignored, with a message and a line in the error log, and the groups go on without them.
+The box accepts a [limited number of devices](#technical-settings). The next ones are ignored, with a message and a line in the error log, and the groups go on without them.
 
 ## Groups
 
@@ -164,5 +162,5 @@ Most houses do not need this file. Without it, or without a field, the default v
 |---|---|
 | `maxDevices` | How many devices the box accepts: a number, or `"*"` for no limit. 200 by default, **the most tested, and only on the [emulated chip](../docs/VIRTUAL-CHIP.md)**. The tables of the Zigbee module have to follow, see [the limits](../docs/LIMITS.md#zigbee-chip-esp32-h2-in-the-unit-gateway-h2) |
 | `debug` | `true` traces the details and what the program uses of the chip, see [Debug mode](../docs/TROUBLESHOOTING.md#debug-mode). `false` by default |
-| `sendingMode` | How an order for several devices leaves. **None of the three is tested on hardware yet**, and an unknown one is explained in the traces, then replaced by the default one.<br>`"oneByOne"` (default): each order waits for the answer to the previous one.<br>`"severalAtOnce"`: four orders wait for their answer at the same time. The Zigbee module has to accept it.<br>`"group"`: one message for all the devices, or for a group of `groups.json`. **Choosing it writes into each device** at the next start with the module: the device keeps its membership in its own memory. Nobody confirms such a message: a device that did not hear it is asked after 60 seconds of silence. For a stop, each device is also asked one by one, right after the message |
-| `virtualChipSpeed` | Only for the [emulated chip](../docs/VIRTUAL-CHIP.md): `125` or `250` million instructions per second, or `0` (default) for the speed of the PC. The real box ignores it. Its durations are not reliable yet: the emulator makes the writes to files far too long, and it froze once |
+| `sendingMode` | How an order for several devices leaves. **None of the three is tested on hardware yet**, and an unknown one is explained in the traces, then replaced by the default one.<br>`"oneByOne"` (default): each order waits for the answer to the previous one.<br>`"severalAtOnce"`: four orders wait for their answer at the same time. The Zigbee module has to accept it.<br>`"group"`: one message for all the devices, or for a group of `groups.json`, when they receive the same order. The others still leave one by one. **Choosing it writes into each device** at the next start with the module: the device keeps its membership in its own memory. Nobody confirms such a message: a device that did not hear it is asked after 60 seconds of silence. For a stop, each device is also asked one by one, right after the message |
+| `virtualChipSpeed` | Only for the [emulated chip](../docs/VIRTUAL-CHIP.md): `125` or `250` million instructions per second, or `0` (default) for the speed of the PC. The real box ignores it. Its durations are not reliable yet: the emulator makes the writes to files far too long, and it [can freeze](../docs/PERFORMANCE.md#not-solved) |
