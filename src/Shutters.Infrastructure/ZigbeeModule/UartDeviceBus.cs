@@ -50,6 +50,9 @@ namespace Shutters.Infrastructure.ZigbeeModule
         private bool _isDisposed;
         private int _lastNumber;
         private int _helloCount;
+
+        // Once per silence: when the module is not there, opening again and again would change nothing.
+        private bool _isLinkOpenedAgain;
         private string _lastReport = "";
 
         /// <param name="requestsAtOnce">Requests that wait for their answer together. Beyond 1, not tested on hardware.</param>
@@ -367,16 +370,31 @@ namespace Shutters.Infrastructure.ZigbeeModule
 
             if (_isReady)
             {
+                _isLinkOpenedAgain = false;
                 return true;
             }
 
             if (!request.HasReply)
             {
                 Report(LogLevel.Warning, "Module Zigbee : pas de réponse.");
+                OpenLinkAgain();
             }
 
             AskToReadAll();
             return false;
+        }
+
+        /// <summary>
+        /// The buffer of the serial port can lose count of its bytes, and everything is then late without end. Only a
+        /// port opened again starts from nothing.
+        /// </summary>
+        private void OpenLinkAgain()
+        {
+            if (!_isLinkOpenedAgain)
+            {
+                _isLinkOpenedAgain = true;
+                _link.Close();
+            }
         }
 
         private void AskToReadAll()

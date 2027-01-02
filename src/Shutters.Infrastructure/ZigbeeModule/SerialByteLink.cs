@@ -1,5 +1,4 @@
 using System;
-using System.IO.Ports;
 using System.Threading;
 
 namespace Shutters.Infrastructure.ZigbeeModule
@@ -12,27 +11,18 @@ namespace Shutters.Infrastructure.ZigbeeModule
     {
         private const int EmptyDelay = 10;
 
-        // The port keeps 256 bytes by default, 22 ms at 115200 baud, while a busy box can make this thread wait 150 ms.
-        // Enough here for 350 ms without reading at 115,200 bauds, whatever the number of devices.
-        private const int ReceptionBufferSize = 4096;
-
-        private readonly SerialPort _port;
+        private readonly ISerialPort _port;
         private readonly SerialLinkOptions _options;
         private readonly ISerialPins _pins;
 
         // One thread must not close the port while the other uses it.
         private readonly object _lock = new();
 
-        public SerialByteLink(SerialLinkOptions options, ISerialPins pins)
+        public SerialByteLink(ISerialPort port, SerialLinkOptions options, ISerialPins pins)
         {
-            if (options == null)
-            {
-                throw new ArgumentNullException(nameof(options));
-            }
-
-            _options = options;
+            _port = port ?? throw new ArgumentNullException(nameof(port));
+            _options = options ?? throw new ArgumentNullException(nameof(options));
             _pins = pins ?? throw new ArgumentNullException(nameof(pins));
-            _port = new SerialPort(options.PortName, options.BaudRate) { ReadBufferSize = ReceptionBufferSize };
         }
 
         public void Write(byte[] data)
@@ -42,13 +32,21 @@ namespace Shutters.Infrastructure.ZigbeeModule
                 try
                 {
                     OpenIfNeeded();
-                    _port.Write(data, 0, data.Length);
+                    _port.Write(data);
                 }
                 catch (Exception)
                 {
                     _port.Close();
                     throw;
                 }
+            }
+        }
+
+        public void Close()
+        {
+            lock (_lock)
+            {
+                _port.Close();
             }
         }
 
@@ -66,7 +64,10 @@ namespace Shutters.Infrastructure.ZigbeeModule
             return count;
         }
 
-        /// <summary>Asks only for what is there: the port waits for all the bytes asked, or throws.</summary>
+        /// <summary>
+        /// Always leaves one byte in the port. When nanoFramework 1.18 empties its buffer, it puts its positions back to
+        /// 0 without a lock: bytes received at that moment are lost, and the old ones are read again in their place.
+        /// </summary>
         private int ReadReceived(byte[] buffer)
         {
             lock (_lock)
@@ -74,10 +75,10 @@ namespace Shutters.Infrastructure.ZigbeeModule
                 try
                 {
                     OpenIfNeeded();
-                    int received = _port.BytesToRead;
-                    int count = received < buffer.Length ? received : buffer.Length;
+                    int available = _port.BytesToRead - 1;
+                    int count = available < buffer.Length ? available : buffer.Length;
 
-                    return count == 0 ? 0 : _port.Read(buffer, 0, count);
+                    return count <= 0 ? 0 : _port.Read(buffer, count);
                 }
                 catch (Exception)
                 {

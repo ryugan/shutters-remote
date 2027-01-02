@@ -79,7 +79,6 @@ namespace Shutters.Tests.Infrastructure
                 "$BOOT\n",
                 "$\n",
                 "$*FFFF\n",
-                "$BOOT*312B0\n",
                 "$BO\u0001T*312B\n",
             ];
             ZigbeeModuleFrameReader reader = new();
@@ -89,6 +88,32 @@ namespace Shutters.Tests.Infrastructure
                 Assert.AreEqual("BOOT|", Read(reader, damaged[i] + "$BOOT*312B\n"), damaged[i]);
                 Assert.AreEqual(i + 1, reader.IgnoredCount, damaged[i]);
             }
+        }
+
+        /// <summary>
+        /// The last digit of the CRC completes the frame: the end of the line stays in the serial port, and the answer
+        /// must not wait for the next one. What follows a complete frame is ignored.
+        /// </summary>
+        [TestMethod]
+        public void Reader_DoesNotWaitForTheEndOfTheLine()
+        {
+            ZigbeeModuleFrameReader reader = new();
+
+            Assert.AreEqual("BOOT|", Read(reader, "$BOOT*312B"));
+            Assert.AreEqual("BOOT|", Read(reader, "0\n$BOOT*312B"));
+            Assert.AreEqual(0, reader.IgnoredCount);
+        }
+
+        /// <summary>Half of an old answer, then half of a new one: the CRC refuses the mix.</summary>
+        [TestMethod]
+        public void Reader_RefusesAMixOfTwoFrames()
+        {
+            ZigbeeModuleFrameReader reader = new();
+            string old = Encode("STATE 00124B0000000001 40 C");
+            string next = Encode("STATE 00124B0000000001 20 C");
+
+            Assert.AreEqual("", Read(reader, old.Substring(0, 27) + next.Substring(27)));
+            Assert.AreEqual(1, reader.IgnoredCount);
         }
 
         /// <summary>

@@ -54,6 +54,9 @@ namespace Shutters.Tests.TestDoubles
 
         public int HelloCount { get; private set; }
 
+        /// <summary>How many times the box closed the link, to open it again.</summary>
+        public int CloseCount { get; private set; }
+
         public int ReadCount { get; private set; }
 
         public int OrderCount { get; private set; }
@@ -107,6 +110,11 @@ namespace Shutters.Tests.TestDoubles
                     Answer(content);
                 }
             }
+        }
+
+        public void Close()
+        {
+            CloseCount++;
         }
 
         public int Read(byte[] buffer)

@@ -96,6 +96,7 @@ A second project, because the texts of one nanoFramework assembly are limited to
 | `ResourceWatchTests.cs` | Use of the chip traced in debug mode, a measure that fails, and the real meter |
 | `TraceLineTests.cs` | Time, level and class of a trace, with and without the date |
 | `FileErrorLogTests.cs` | Error log: size limit, repeated errors, missing, damaged or unreadable file, encodings, threads |
+| `SerialBufferTests.cs` | Answers that arrive while the port is read, in the three sending modes, and a link opened again. Replays the two faults of the buffer of nanoFramework |
 | `SerialByteLinkTests.cs` | Pins asked for before each opening, impossible pins, port that cannot open. The virtual device has no port |
 | `Esp32SerialPinsTests.cs` | Function of the chip for each port and direction |
 | `ZigbeeStatusTests.cs` | Zigbee statuses turned into causes |
@@ -111,6 +112,7 @@ A second project, because the texts of one nanoFramework assembly are limited to
 |---|---|
 | `ExampleHouse` | The example files connected to simulated shutters |
 | `InstalledBox` | The whole application as the device assembles it, with a fake module |
+| `FlawedSerialPort` | A serial port with the two faults of the reception buffer of nanoFramework 1.18, which here happen every time |
 | `FakeZigbeeModule` | The Zigbee module as the protocol describes it, with its possible faults |
 | `SpyDeviceBus` | Notes the orders sent, and lets the simulator carry them out |
 | `RecordingDeviceBus` | Notes the last order, with a state or a failure chosen by the test |

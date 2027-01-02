@@ -18,7 +18,10 @@ namespace Shutters.Infrastructure.ZigbeeModule
         /// <summary>Frames dropped because they were damaged or too long.</summary>
         public int IgnoredCount { get; private set; }
 
-        /// <summary>Returns the content of a frame when this byte ends a correct one, otherwise null.</summary>
+        /// <summary>
+        /// Returns the content of a frame when this byte completes a correct one, otherwise null. The last digit of the
+        /// CRC completes it: the end of the line can stay in the serial port, see <see cref="SerialByteLink"/>.
+        /// </summary>
         public string? Add(byte received)
         {
             if (received == ZigbeeModuleFrame.Start)
@@ -36,15 +39,7 @@ namespace Shutters.Infrastructure.ZigbeeModule
 
             if (received == ZigbeeModuleFrame.End)
             {
-                _isInFrame = false;
-                string? content = _isDamaged ? null : GetContent();
-
-                if (content == null)
-                {
-                    IgnoredCount++;
-                }
-
-                return content;
+                return EndFrame();
             }
 
             if (received == CarriageReturn)
@@ -59,7 +54,22 @@ namespace Shutters.Infrastructure.ZigbeeModule
             }
 
             _line[_length++] = received;
-            return null;
+            int separator = _length - ZigbeeModuleFrame.CrcLength - 1;
+
+            return !_isDamaged && separator >= 0 && _line[separator] == ZigbeeModuleFrame.CrcSeparator ? EndFrame() : null;
+        }
+
+        private string? EndFrame()
+        {
+            _isInFrame = false;
+            string? content = _isDamaged ? null : GetContent();
+
+            if (content == null)
+            {
+                IgnoredCount++;
+            }
+
+            return content;
         }
 
         private string? GetContent()

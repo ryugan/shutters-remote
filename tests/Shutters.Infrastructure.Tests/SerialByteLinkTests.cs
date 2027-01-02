@@ -7,7 +7,7 @@ namespace Shutters.Tests.Infrastructure
 {
     /// <summary>
     /// The virtual device has no serial port: only the pins asked for and the failures can be tested here. The bytes
-    /// exchanged are checked on the emulated chip. Nothing is tested on hardware. nanoFramework refuses a second link
+    /// received are in <see cref="SerialBufferTests"/>, and the real port is checked on the emulated chip. Nothing is tested on hardware. nanoFramework refuses a second link
     /// on the same port, so each test has its own.
     /// </summary>
     [TestClass]
@@ -20,7 +20,7 @@ namespace Shutters.Tests.Infrastructure
         [TestMethod]
         public void PortThatCannotOpen_FailsAtEachCallAndIsTriedAgain()
         {
-            SerialByteLink link = new(new SerialLinkOptions("COM2", 2, 1), new RecordingSerialPins());
+            SerialByteLink link = CreateLink("COM2", new RecordingSerialPins());
 
             Assert.ThrowsException(typeof(NotImplementedException), () => link.Read(new byte[1]));
             Assert.ThrowsException(typeof(NotImplementedException), () => link.Write(new byte[1]));
@@ -35,7 +35,7 @@ namespace Shutters.Tests.Infrastructure
         public void Pins_AreAssignedAtEachOpening()
         {
             RecordingSerialPins pins = new();
-            SerialByteLink link = new(new SerialLinkOptions("COM3", 2, 1), pins);
+            SerialByteLink link = CreateLink("COM3", pins);
             Assert.AreEqual("", pins.Calls);
 
             Assert.ThrowsException(typeof(NotImplementedException), () => link.Read(new byte[1]));
@@ -50,7 +50,7 @@ namespace Shutters.Tests.Infrastructure
         public void RefusedPins_PreventTheOpening()
         {
             RecordingSerialPins pins = new() { Failure = new ArgumentException("broche refusée") };
-            SerialByteLink link = new(new SerialLinkOptions("COM1", 2, 1), pins);
+            SerialByteLink link = CreateLink("COM1", pins);
 
             Assert.ThrowsException(typeof(ArgumentException), () => link.Write(new byte[1]));
             Assert.ThrowsException(typeof(ArgumentException), () => link.Read(new byte[1]));
@@ -73,6 +73,13 @@ namespace Shutters.Tests.Infrastructure
 
             Assert.AreEqual(48, new SerialLinkOptions("COM2", 48, 0).TransmitPin);
             Assert.AreEqual(48, new SerialLinkOptions("COM2", 0, 48).ReceivePin);
+        }
+
+        private static SerialByteLink CreateLink(string portName, RecordingSerialPins pins)
+        {
+            SerialLinkOptions options = new(portName, 2, 1);
+
+            return new SerialByteLink(new NativeSerialPort(options), options, pins);
         }
     }
 }

@@ -132,8 +132,9 @@ namespace Shutters.Tests.Infrastructure
                 AssertFails(bus, ErrorCode.ModuleUnreachable);
                 Assert.AreEqual(0, module.OrderCount);
 
-                // Said once, not at every try.
+                // Said once, not at every try. The link is opened again once too.
                 Assert.AreEqual("Module Zigbee : pas de réponse.\n", display.AllMessages);
+                Assert.AreEqual(1, module.CloseCount);
 
                 module.IsMute = false;
                 WaitUntil(() => module.ReadCount == 3, "readings after the recovery");

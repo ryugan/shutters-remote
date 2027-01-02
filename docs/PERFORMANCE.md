@@ -32,6 +32,8 @@ Everyday use is an order to one or a few shutters. 10 is the real maximum, 50 on
 
 ## House test
 
+Measured before the [lost answers](adr/0005-separate-zigbee-module.md) were worked around. The trials made since show similar durations.
+
 A box already running, with 10 shutters. Mean of 90 orders, final program.
 
 | Shutters in the order | `oneByOne` | `severalAtOnce` | `group` |
@@ -59,8 +61,7 @@ What is now done once at startup instead of at every order. One run of 1,000 rep
 
 ## Not solved
 
-- `severalAtOnce` lost answers in two trials: see [note 5](adr/0005-separate-zigbee-module.md).
-- At the speed of the PC, one load test with 50 devices froze, and the next twelve passed. Another one froze with the chip slowed down. The cause is unknown.
+At the speed of the PC, one load test with 50 devices froze, and the next twelve passed. Another one froze with the chip slowed down. The cause is unknown.
 
 ## Measure again
 

@@ -47,6 +47,7 @@
     <Compile Include="ResourceWatchTests.cs" />
     <Compile Include="UartDeviceBusTests.cs" />
     <Compile Include="UartDeviceNetworkTests.cs" />
+    <Compile Include="SerialBufferTests.cs" />
     <Compile Include="SerialByteLinkTests.cs" />
     <Compile Include="Esp32SerialPinsTests.cs" />
     <Compile Include="FileErrorLogTests.cs" />
@@ -63,6 +64,9 @@
     </Compile>
     <Compile Include="..\Shutters.Tests\TestDoubles\FakeZigbeeModule.cs">
       <Link>TestDoubles\FakeZigbeeModule.cs</Link>
+    </Compile>
+    <Compile Include="..\Shutters.Tests\TestDoubles\FlawedSerialPort.cs">
+      <Link>TestDoubles\FlawedSerialPort.cs</Link>
     </Compile>
     <Compile Include="..\Shutters.Tests\TestDoubles\LimitedDeviceRepository.cs">
       <Link>TestDoubles\LimitedDeviceRepository.cs</Link>

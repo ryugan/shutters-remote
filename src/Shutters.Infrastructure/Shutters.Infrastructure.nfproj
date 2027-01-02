@@ -57,6 +57,8 @@
     <Compile Include="ZigbeeModule\SerialLinkOptions.cs" />
     <Compile Include="ZigbeeModule\SerialByteLink.cs" />
     <Compile Include="ZigbeeModule\ISerialPins.cs" />
+    <Compile Include="ZigbeeModule\ISerialPort.cs" />
+    <Compile Include="ZigbeeModule\NativeSerialPort.cs" />
     <Compile Include="ZigbeeModule\Esp32SerialPins.cs" />
     <Compile Include="FileErrorLog.cs" />
   </ItemGroup>

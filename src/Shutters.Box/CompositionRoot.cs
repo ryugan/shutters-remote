@@ -36,7 +36,9 @@ namespace Shutters.Box
         /// <summary>The wire to the Zigbee module, on the connector of the box: G2 sends, G1 receives. Not tested on hardware.</summary>
         public static IByteLink CreateSerialLink()
         {
-            return new SerialByteLink(new SerialLinkOptions("COM2", transmitPin: 2, receivePin: 1), new Esp32SerialPins());
+            SerialLinkOptions options = new("COM2", transmitPin: 2, receivePin: 1);
+
+            return new SerialByteLink(new NativeSerialPort(options), options, new Esp32SerialPins());
         }
 
         public static IStatusDisplay CreateDisplay()
