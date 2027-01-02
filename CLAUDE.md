@@ -8,6 +8,8 @@ The index of the tests is in `tests/README.md`. Read it before looking for a tes
 
 The performance reviewers and their missions are in `docs/REVIEWERS.md`. Read it before any performance review.
 
+The reasons for the main technical choices are in `docs/adr/`, one numbered note per decision. Read the one that covers what you change. A decision that changes gets a new note, and the old one only changes its status: "replaced by".
+
 ## Architecture
 
 - Dependencies point to `Shutters.Domain`. `Domain` and `Application` reference no hardware package.

@@ -27,7 +27,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The project stays in
 - Give the time, the level and the class of each line, in the console and in the error log, and trace the messages of the Zigbee module.
 - Read the number of accepted devices from `maxDevices` in `technical.json`, an optional file: 200 by default, the most tested on the emulated chip, and `"*"` for no limit. The same file can hold the emulated chip at a realistic speed.
 - Add a debug mode, `"debug": true` in `technical.json`, off by default: it traces the details, and the memory, the disk and the processor used. Not tested on hardware.
-- Spend about half as much processor time to send orders and read messages: devices are found without walking the list, addresses and checksums are not computed again, and the details are only written in debug mode.
+- Do less work to send orders and read messages: devices are found without walking the list, addresses and checksums are not computed again, and the details are only written in debug mode.
 - Add two optional ways to send an order to several devices, in `technical.json`: `"sendingMode": "severalAtOnce"` for four orders at once, or `"group"` for one message. The usual way, `"oneByOne"`, stays the default. Not tested on hardware.
 - Say which default value replaces a setting that makes no sense, always with the same sentence, and trace a message that could not be sent to the Zigbee module.
 - Confirm a stop sent to a group with each device, and trace what was ignored without a word: a group left out because its Zigbee number is taken, the `group` mode in simulation, an error log that cannot be read. Not tested on hardware.
@@ -36,5 +36,5 @@ Versions follow [Semantic Versioning](https://semver.org/). The project stays in
 - Load `devices.json`, `groups.json`, `scenarios.json` and `schedules.json`, one file per subject, and refuse invalid or duplicated entries without stopping.
 - Check the configuration on the PC and send it to the device. Sending is not tested on hardware.
 - Run the application on an emulated ESP32-S3, alone, with a fake Zigbee module or with a simulated Zigbee network, and explain how to install it. A load test runs it with the number of devices of your choice.
-- Document the limits of nanoFramework and of the two chips.
+- Document the limits of nanoFramework and of the two chips, the main technical decisions, and the performance measured on the emulated chip.
 - Print `Hello World` at startup, in simulation.
