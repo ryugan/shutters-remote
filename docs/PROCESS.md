@@ -6,9 +6,11 @@ What I knew at the start, who does what, and how the constraints were found alon
 
 | Known on the first day | Not known |
 |---|---|
-| The need: drive the shutters of a house without replacing their wall remotes | The chips, the serial link and Zigbee |
-| How the shutters behave, as someone who uses them | .NET nanoFramework and its limits |
-| C#, and the architecture I wanted: a domain that ignores the hardware | How to test without a device, and that a chip could be emulated |
+| The need: drive the shutters of a house without replacing their wall remotes | The brand of the shutters and how their network works: an agent found out from the remotes I had |
+| How the shutters behave, as someone who uses them | The chips, the serial link and Zigbee |
+| C#, and the architecture I wanted: a domain that ignores the hardware | .NET nanoFramework and its limits. I was ready to start from nothing if needed |
+
+Testing without a device was an intuition: I was not the first to need it, so a way to emulate a chip probably existed. If not, a simulation with a fake module would do until the hardware came. Both are used today.
 
 So the density of rules in [`CLAUDE.md`](../CLAUDE.md) is not the mark of an embedded expert. Several of its nanoFramework rules come from a problem met here.
 
