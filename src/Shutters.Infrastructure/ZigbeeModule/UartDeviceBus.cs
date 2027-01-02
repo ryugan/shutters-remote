@@ -279,7 +279,19 @@ namespace Shutters.Infrastructure.ZigbeeModule
 
         private void ExecuteForGroup(string type, ZigbeeGroup group, string argument = "")
         {
-            Execute(type, "OK", group.Digits + argument, null, group.Members[0]);
+            try
+            {
+                Execute(type, "OK", group.Digits + argument, null, group.Members[0]);
+            }
+            catch (DeviceCommandException error)
+            {
+                // Said here, because the caller of a stop goes on with each device.
+                _display.ShowMessage(
+                    LogLevel.Warning,
+                    nameof(UartDeviceBus),
+                    "Message " + type + " au groupe Zigbee " + group.Digits + " non confirmé par le module : " + error.Message);
+                throw;
+            }
         }
 
         /// <param name="answering">The device whose word is the answer. Null when the module answers by itself.</param>

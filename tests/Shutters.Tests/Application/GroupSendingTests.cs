@@ -20,8 +20,8 @@ namespace Shutters.Tests.Application
         private static readonly TimeSpan Silence = new(0, 1, 0);
 
         /// <summary>
-        /// "Close everything" is one message instead of three, and so are "open", "stop" and "go to 30 %". No device
-        /// is asked for its position first.
+        /// "Close everything" is one message instead of three, and so are "open" and "go to 30 %". No device is asked
+        /// for its position first.
         /// </summary>
         [TestMethod]
         public void Group_ReceivesOneMessage()
@@ -31,10 +31,9 @@ namespace Shutters.Tests.Application
 
             Assert.AreEqual(3, service.CloseAll().RequestedCount);
             service.OpenAll();
-            service.StopAll();
             Assert.IsTrue(service.GoToAll(new Position(30)).IsComplete);
 
-            Assert.AreEqual("1, 0, 2, 3 30, ", bus.GroupOrders);
+            Assert.AreEqual("1, 0, 3 30, ", bus.GroupOrders);
             Assert.AreEqual(0, bus.OrderCount);
             Assert.AreEqual(0, bus.ReadCount);
         }
@@ -195,6 +194,45 @@ namespace Shutters.Tests.Application
 
             Assert.AreEqual(1, service.ReadSilentDevices(Silence).RequestedCount);
             Assert.AreEqual(1, bus.ReadCount);
+        }
+
+        /// <summary>
+        /// A stop that a shutter did not hear would leave it moving, and nothing would tell. So the message for all
+        /// leaves first, for its speed, then each device is asked to stop and confirms it.
+        /// </summary>
+        [TestMethod]
+        public void GroupStop_IsConfirmedByEachDevice()
+        {
+            RecordingGroupBus bus = new(Bedroom, Office, Kitchen);
+
+            GroupCommandResultDto result = CreateService(bus, new FakeClock()).StopAll();
+
+            Assert.IsTrue(result.IsComplete);
+            Assert.AreEqual("2, ", bus.GroupOrders);
+            Assert.AreEqual(3, bus.OrderCount);
+            Assert.AreEqual("Stop 3", bus.LastOrder);
+        }
+
+        /// <summary>The devices do not confirm the stop: the caller knows it, for each of them.</summary>
+        [TestMethod]
+        public void GroupStopWithoutAnswer_IsAFailure()
+        {
+            RecordingGroupBus bus = new(Bedroom, Office, Kitchen) { IsFailing = true, FailureCode = ErrorCode.DeviceUnreachable };
+
+            GroupCommandResultDto result = CreateService(bus, new FakeClock()).StopAll();
+
+            Assert.AreEqual(3, result.Failures.Length);
+            Assert.IsTrue(result.Failures[0].Code == ErrorCode.DeviceUnreachable);
+        }
+
+        /// <summary>The message for all does not leave: each device is still asked to stop.</summary>
+        [TestMethod]
+        public void GroupStopThatDoesNotLeave_StillStopsEachDevice()
+        {
+            RecordingGroupBus bus = new(Bedroom, Office, Kitchen) { IsGroupFailing = true };
+
+            Assert.IsTrue(CreateService(bus, new FakeClock()).StopAll().IsComplete);
+            Assert.AreEqual(3, bus.OrderCount);
         }
 
         /// <summary>

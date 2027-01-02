@@ -29,6 +29,7 @@ namespace Shutters.Infrastructure
         private int _errorCount;
         private bool _isLimitReported;
         private bool _isFailureReported;
+        private bool _isReadFailureReported;
         private int _startNumber = 1;
 
         public FileErrorLog(string path, string previousPath, IClock clock, IStatusDisplay display)
@@ -156,15 +157,24 @@ namespace Shutters.Infrastructure
             return 0;
         }
 
-        /// <summary>Returns an empty text for a file that is absent or cannot be read.</summary>
-        private static string ReadFile(string path)
+        /// <summary>Returns an empty text for a file that is absent, or that cannot be read: this is then said once.</summary>
+        private string ReadFile(string path)
         {
             try
             {
                 return File.Exists(path) ? Decode(File.ReadAllBytes(path)) : "";
             }
-            catch (Exception)
+            catch (Exception error)
             {
+                if (!_isReadFailureReported)
+                {
+                    _isReadFailureReported = true;
+                    _display.ShowMessage(
+                        LogLevel.Error,
+                        nameof(FileErrorLog),
+                        "Journal des erreurs illisible, considéré comme vide : " + path + " : " + error.Message);
+                }
+
                 return "";
             }
         }

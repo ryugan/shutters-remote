@@ -1,8 +1,10 @@
 using System;
+using System.IO;
 using System.Threading;
 using nanoFramework.TestFramework;
 using Shutters.Application;
 using Shutters.Application.Dto;
+using Shutters.Box;
 using Shutters.Domain;
 using Shutters.Domain.Exceptions;
 using Shutters.Domain.Model;
@@ -292,6 +294,35 @@ namespace Shutters.Tests.Integration
                 order.Join();
                 Assert.AreEqual(3, result!.Failures.Length);
             }
+        }
+
+        /// <summary>
+        /// The simulation has no group of the network. A box set to "group" says that its orders leave one by one,
+        /// instead of letting someone believe that the mode was tried.
+        /// </summary>
+        [TestMethod]
+        public void GroupMode_InSimulation_IsSaid()
+        {
+            const string Path = @"I:\technical.json";
+
+            if (File.Exists(Path))
+            {
+                Assert.SkipTest("Une configuration existe déjà : ce test l'effacerait.");
+            }
+
+            RecordingStatusDisplay display = new();
+
+            try
+            {
+                File.WriteAllText(Path, "{\"schemaVersion\":1,\"sendingMode\":\"group\"}");
+                CompositionRoot.CreateSimulation(display, new RecordingErrorLog()).Dispose();
+            }
+            finally
+            {
+                File.Delete(Path);
+            }
+
+            Assert.Contains("sendingMode", display.AllMessages);
         }
 
         private static InstalledBox InstallWith(FakeZigbeeModule module, string technical)

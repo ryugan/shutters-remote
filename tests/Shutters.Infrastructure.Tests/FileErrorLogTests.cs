@@ -381,6 +381,31 @@ namespace Shutters.Tests.Infrastructure
             Assert.AreEqual(4, display.Count, display.AllMessages);
         }
 
+        /// <summary>
+        /// The file is there but cannot be read: it counts as empty and the device goes on. The console says it once,
+        /// otherwise a lost log would look like a box without errors.
+        /// </summary>
+        [TestMethod]
+        public void UnreadableLog_IsSaidOnce()
+        {
+            DeleteFiles();
+            RecordingStatusDisplay display = new();
+            FileErrorLog log = CreateLog(FakeClock.WithoutTime(), display);
+            log.RecordStart("a");
+            int count = display.Count;
+
+            using (FileStream holder = new(CurrentPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                Assert.AreEqual("", log.Read());
+                log.Read();
+            }
+
+            Assert.AreEqual(count + 1, display.Count, display.AllMessages);
+            Assert.AreEqual("4 FileErrorLog", display.LastLevelAndSource);
+            Assert.Contains(CurrentPath, display.LastMessage);
+            Assert.Contains("DÉMARRAGE a", log.Read());
+        }
+
         private static void AssertGoesOnAfterEight(string context)
         {
             FileErrorLog log = CreateLog(FakeClock.WithoutTime());

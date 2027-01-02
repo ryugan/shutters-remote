@@ -39,11 +39,24 @@ namespace Shutters.Box
             return new SerialByteLink(new SerialLinkOptions("COM2", transmitPin: 2, receivePin: 1), new Esp32SerialPins());
         }
 
-        public static ServiceProvider CreateSimulation(IErrorLog errors)
+        public static IStatusDisplay CreateDisplay()
         {
-            DebugStatusDisplay display = new(Clock);
+            return new DebugStatusDisplay(Clock);
+        }
+
+        public static ServiceProvider CreateSimulation(IStatusDisplay display, IErrorLog errors)
+        {
             display.ShowMessage(LogLevel.Warning, nameof(CompositionRoot), "MODE SIMULATION : aucun vrai appareil n'est piloté.");
             TechnicalSettings technical = ReadTechnicalSettings(display);
+
+            if (technical.SendingMode == SendingMode.Group)
+            {
+                display.ShowMessage(
+                    LogLevel.Warning,
+                    nameof(CompositionRoot),
+                    "sendingMode « group » sans effet en simulation : les ordres partent un par un.");
+            }
+
             IDeviceRepository repository = ReadDevices(technical, display, errors);
 
             if (repository.GetAll().Length == 0)
@@ -85,7 +98,7 @@ namespace Shutters.Box
                 errors,
                 options,
                 sending.OrdersAtOnce,
-                sending.UsesGroups ? new ZigbeeGroups(repository.GetAll(), groups.GetAll()) : null);
+                sending.UsesGroups ? new ZigbeeGroups(repository.GetAll(), groups.GetAll(), display) : null);
             ServiceProvider services = CreateApplication(technical, repository, groups, display, errors, clock)
                 .AddSingleton(typeof(IDeviceBus), bus)
                 .AddSingleton(typeof(IDeviceNetwork), bus)

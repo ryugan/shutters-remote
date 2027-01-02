@@ -32,7 +32,7 @@ namespace Shutters.Box
 
         private static void Run(IErrorLog errors)
         {
-            ServiceProvider services = CompositionRoot.CreateSimulation(errors);
+            ServiceProvider services = CompositionRoot.CreateSimulation(CompositionRoot.CreateDisplay(), errors);
 
             ((IStatusService)services.GetRequiredService(typeof(IStatusService))).ShowStartup();
 

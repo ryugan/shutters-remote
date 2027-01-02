@@ -95,7 +95,7 @@ A second project, because the texts of one nanoFramework assembly are limited to
 | `DebugStatusDisplayTests.cs` | The details are hidden outside the debug mode |
 | `ResourceWatchTests.cs` | Use of the chip traced in debug mode, a measure that fails, and the real meter |
 | `TraceLineTests.cs` | Time, level and class of a trace, with and without the date |
-| `FileErrorLogTests.cs` | Error log: size limit, repeated errors, missing or damaged file, encodings, threads |
+| `FileErrorLogTests.cs` | Error log: size limit, repeated errors, missing, damaged or unreadable file, encodings, threads |
 | `SerialByteLinkTests.cs` | Pins asked for before each opening, impossible pins, port that cannot open. The virtual device has no port |
 | `Esp32SerialPinsTests.cs` | Function of the chip for each port and direction |
 | `ZigbeeStatusTests.cs` | Zigbee statuses turned into causes |

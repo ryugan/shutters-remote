@@ -39,17 +39,69 @@ namespace Shutters.Tests.Infrastructure
         public void Groups_AreMergedWhenTheyHaveTheSameMembers()
         {
             Device[] devices = CreateDevices().GetAll();
+            RecordingStatusDisplay display = new();
             ZigbeeGroups groups = new(
                 devices,
                 [
                     new DeviceGroup("Upstairs", [devices[0], devices[1]]),
                     new DeviceGroup("House", [devices[2], devices[0], devices[1]]),
                     new DeviceGroup("Alone", [devices[2]]),
-                ]);
+                ],
+                display);
 
             Assert.AreEqual(2, groups.GetAll().Length);
             Assert.AreEqual(3, groups.GetAll()[0].Members.Length);
             Assert.AreEqual(2, groups.GetAll()[1].Members.Length);
+            Assert.AreEqual(0, display.Count, display.AllMessages);
+        }
+
+        /// <summary>
+        /// Two different groups get the same number, which these addresses were chosen for. The second one is left out,
+        /// or it would move the devices of the first one. The trace names it: otherwise nobody knows why its devices
+        /// obey one by one.
+        /// </summary>
+        [TestMethod]
+        public void GroupWithATakenNumber_IsLeftOutAndNamed()
+        {
+            Shutter bedroom = new(Bedroom, "Bedroom");
+            Shutter office = new(Office, "Office");
+            Shutter kitchen = new(Kitchen, "Kitchen");
+            Shutter attic = new(new DeviceId(0x00124B00000028F8), "Attic");
+            RecordingStatusDisplay display = new();
+
+            ZigbeeGroups groups = new(
+                [bedroom, office, kitchen, attic],
+                [new DeviceGroup("Upstairs", [bedroom, office]), new DeviceGroup("Downstairs", [kitchen, attic])],
+                display);
+
+            Assert.AreEqual(2, groups.GetAll().Length);
+            Assert.IsNull(groups.Find([kitchen.Id, attic.Id]));
+            Assert.AreEqual(1, display.Count);
+            Assert.AreEqual("3 ZigbeeGroups", display.LastLevelAndSource);
+            Assert.Contains("« Downstairs »", display.LastMessage);
+        }
+
+        /// <summary>
+        /// The module refuses a message for a group. The trace says it even when the caller has another way to reach
+        /// the devices, as for a stop.
+        /// </summary>
+        [TestMethod]
+        public void RefusedGroupMessage_IsTraced()
+        {
+            FakeZigbeeModule module = new();
+            RecordingStatusDisplay display = new();
+
+            using (UartDeviceBus bus = StartWithGroups(module, display))
+            {
+                DeviceId[] everyone = [Bedroom, Office, Kitchen];
+                WaitUntil(() => IsReady(bus, everyone));
+                module.Error = "REFUSED 89";
+
+                Assert.ThrowsException(
+                    typeof(DeviceCommandException),
+                    () => bus.SendToGroup(bus.FindGroup(everyone), DeviceOrderType.Stop, null));
+                Assert.Contains("GSTOP", display.AllMessages);
+            }
         }
 
         /// <summary>
@@ -296,7 +348,7 @@ namespace Shutters.Tests.Infrastructure
                 new RecordingErrorLog(),
                 new ZigbeeModuleLinkOptions(300, 100, 20),
                 1,
-                new ZigbeeGroups(devices.GetAll(), []));
+                new ZigbeeGroups(devices.GetAll(), [], display));
             bus.Start();
             return bus;
         }

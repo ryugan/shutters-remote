@@ -30,6 +30,7 @@ Versions follow [Semantic Versioning](https://semver.org/). The project stays in
 - Spend about half as much processor time to send orders and read messages: devices are found without walking the list, addresses and checksums are not computed again, and the details are only written in debug mode.
 - Add two optional ways to send an order to several devices, in `technical.json`: `"sendingMode": "severalAtOnce"` for four orders at once, or `"group"` for one message. The usual way, `"oneByOne"`, stays the default. Not tested on hardware.
 - Say which default value replaces a setting that makes no sense, always with the same sentence, and trace a message that could not be sent to the Zigbee module.
+- Confirm a stop sent to a group with each device, and trace what was ignored without a word: a group left out because its Zigbee number is taken, the `group` mode in simulation, an error log that cannot be read. Not tested on hardware.
 - Prepare at startup what each scenario and each group sends, instead of at every order.
 - Keep every message of the Zigbee module when many devices move at once: the reception buffer goes from 256 to 4,096 bytes. Not tested on hardware.
 - Load `devices.json`, `groups.json`, `scenarios.json` and `schedules.json`, one file per subject, and refuse invalid or duplicated entries without stopping.

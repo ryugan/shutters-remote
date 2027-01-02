@@ -1,4 +1,5 @@
 using System.Collections;
+using Shutters.Domain;
 using Shutters.Domain.Model;
 
 namespace Shutters.Infrastructure.ZigbeeModule
@@ -8,14 +9,20 @@ namespace Shutters.Infrastructure.ZigbeeModule
     {
         private readonly ZigbeeGroup[] _groups;
 
-        public ZigbeeGroups(Device[] devices, DeviceGroup[] groups)
+        public ZigbeeGroups(Device[] devices, DeviceGroup[] groups, IStatusDisplay display)
         {
             ArrayList kept = [];
-            AddTo(kept, devices);
+            TryAddTo(kept, devices);
 
             foreach (DeviceGroup group in groups)
             {
-                AddTo(kept, group.Devices);
+                if (!TryAddTo(kept, group.Devices))
+                {
+                    display.ShowMessage(
+                        LogLevel.Warning,
+                        nameof(ZigbeeGroups),
+                        "Groupe « " + group.Name + " » sans message commun : son numéro Zigbee est déjà pris par un autre. Ses appareils sont commandés un par un.");
+                }
             }
 
             _groups = new ZigbeeGroup[kept.Count];
@@ -55,12 +62,13 @@ namespace Shutters.Infrastructure.ZigbeeModule
         /// <summary>
         /// Two groups of the configuration can have the same members: one is enough. Two different ones with the same
         /// number would move each other's devices: the second one is left out, and its devices are asked one by one.
+        /// Returns false only in that case.
         /// </summary>
-        private static void AddTo(ArrayList groups, Device[] devices)
+        private static bool TryAddTo(ArrayList groups, Device[] devices)
         {
             if (devices.Length < 2)
             {
-                return;
+                return true;
             }
 
             DeviceId[] ids = new DeviceId[devices.Length];
@@ -76,11 +84,12 @@ namespace Shutters.Infrastructure.ZigbeeModule
             {
                 if (group.Number == added.Number)
                 {
-                    return;
+                    return group.HasSameMembers(ids);
                 }
             }
 
             groups.Add(added);
+            return true;
         }
     }
 }

@@ -182,6 +182,13 @@ namespace Shutters.Application.Implementations
                 {
                     DeviceErrorException? error = TrySendToGroup(_groups, group);
 
+                    // Nobody confirms the message, and a shutter that did not hear a stop would go on without a word.
+                    // Each one is asked too. Stopping twice should change nothing: not tested on hardware.
+                    if (group.Order.Type == DeviceOrderType.Stop)
+                    {
+                        continue;
+                    }
+
                     foreach (int place in group.Places)
                     {
                         isSent[place] = true;
@@ -370,7 +377,7 @@ namespace Shutters.Application.Implementations
         }
 
         /// <summary>
-        /// Follows every move, as for a single device. Returns the error of the message, or null when it left. It is
+        /// Follows every move, as for a single device. Returns the error of the message, or null when it left. A move is
         /// never sent again one by one: some devices may have heard it.
         /// </summary>
         private DeviceErrorException? TrySendToGroup(IDeviceGroupBus groups, PreparedGroup group)
