@@ -108,8 +108,8 @@ The warning is not only for the person who wrote the file: it can reveal a bad t
 
 - A position below 0 closes the shutter, and one above 100 opens it.
 - `raise` and `lower` start from the current position and stop at fully open or fully closed. A shutter whose position is unknown does not move and is reported.
-- `favorite` on `*` skips the shutters without a favorite position.
-- When several actions concern the same shutter, the last one wins and it receives a single order. "Close, then raise by 20" only raises by 20.
+- `favorite` on `*` skips the devices without a favorite position.
+- When several actions concern the same device, the last one wins and it receives a single order. "Close, then raise by 20" only raises by 20.
 
 The example comes with `Good morning`, `Good night`, `Heat wave`, `More light` and `Favorite positions`, which work in any house, `Nap upstairs`, which needs the `Upstairs` group, and `Quiet morning`, which needs the `Bedroom` shutter. If you rename the example shutters, update the group and this scenario too.
 

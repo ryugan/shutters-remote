@@ -66,6 +66,30 @@ namespace Shutters.Tests.Application
             Assert.AreEqual("Close 1, Close 2, ", bus.Orders);
         }
 
+        /// <summary>
+        /// "*" in a scenario means every type of device: "Good night" closes the shutter and switches the light off. Only
+        /// "except" or a group leaves one of them alone.
+        /// </summary>
+        [TestMethod]
+        public void ScenarioForEveryone_MovesEveryType()
+        {
+            SpyDeviceBus bus = new(new RecordingDeviceBus());
+            InMemoryDeviceRepository devices = new([new Shutter(First, "Bedroom"), new Light(Second, "Lamp")]);
+            JsonScenarioRepository scenarios = new(
+                new StubConfigurationSource("{\"schemaVersion\":1,\"scenarios\":[{\"name\":\"Good night\",\"actions\":[{\"target\":\"*\",\"do\":\"close\"}]}]}"),
+                devices,
+                new StubDeviceGroupRepository(new DeviceGroup("Upstairs", devices.GetAll())),
+                new RecordingStatusDisplay());
+
+            GroupCommandResultDto result = new ScenarioService(
+                scenarios,
+                devices,
+                new DeviceService(devices, bus, new FakeClock())).Run("Good night");
+
+            Assert.IsTrue(result.IsComplete);
+            Assert.AreEqual("Close 1, Close 2, ", bus.Orders);
+        }
+
         private static void AssertObeysTheCommonOrders(Device device)
         {
             SpyDeviceBus bus = new(new RecordingDeviceBus() { State = DeviceState.At(new Position(90), DeviceMovement.Stopped) });

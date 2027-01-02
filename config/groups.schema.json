@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Groupes de volets",
+  "title": "Groupes d'appareils",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "groups"],
@@ -12,7 +12,7 @@
       "const": 1
     },
     "groups": {
-      "description": "Groupes de volets, par exemple un étage.",
+      "description": "Groupes d'appareils, de tout type, par exemple un étage.",
       "type": "array",
       "items": {
         "type": "object",
@@ -20,14 +20,14 @@
         "required": ["name", "devices"],
         "properties": {
           "name": {
-            "description": "Nom du groupe. Unique, et différent de celui de tout volet.",
+            "description": "Nom du groupe. Unique, et différent de celui de tout appareil.",
             "type": "string",
             "minLength": 1,
             "maxLength": 32,
             "pattern": "\\S"
           },
           "devices": {
-            "description": "Noms exacts des volets du groupe.",
+            "description": "Noms exacts des appareils du groupe.",
             "type": "array",
             "minItems": 1,
             "uniqueItems": true,

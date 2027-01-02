@@ -27,7 +27,7 @@
             "pattern": "\\S"
           },
           "actions": {
-            "description": "Si plusieurs actions visent le même volet, la dernière l'emporte.",
+            "description": "Si plusieurs actions visent le même appareil, la dernière l'emporte.",
             "type": "array",
             "minItems": 1,
             "items": {
@@ -36,27 +36,27 @@
               "required": ["target", "do"],
               "properties": {
                 "target": {
-                  "description": "« * » pour tous les volets, le nom exact d'un volet ou d'un groupe, ou une liste de noms.",
+                  "description": "« * » pour tous les appareils, quel que soit leur type, le nom exact d'un appareil ou d'un groupe, ou une liste de noms.",
                   "type": ["string", "array"],
                   "minItems": 1,
                   "items": { "type": "string" }
                 },
                 "except": {
-                  "description": "Volets à laisser tranquilles : le nom exact d'un volet ou d'un groupe, ou une liste de noms.",
+                  "description": "Appareils à laisser tranquilles : le nom exact d'un appareil ou d'un groupe, ou une liste de noms.",
                   "type": ["string", "array"],
                   "minItems": 1,
                   "items": { "type": "string" }
                 },
                 "do": {
-                  "description": "favorite : chaque volet va à sa position favorite. raise et lower : monter ou baisser depuis la position actuelle.",
+                  "description": "favorite : chaque appareil va à sa position favorite. raise et lower : monter ou baisser depuis la position actuelle.",
                   "enum": ["open", "close", "goto", "favorite", "raise", "lower"]
                 },
                 "position": {
-                  "description": "Pour « goto » seulement : 0 = fermé, 100 = ouvert. Au-delà, le volet s'arrête à 0 ou à 100.",
+                  "description": "Pour « goto » seulement : 0 = fermé, 100 = ouvert. Au-delà, l'appareil s'arrête à 0 ou à 100.",
                   "type": "integer"
                 },
                 "by": {
-                  "description": "Pour « raise » et « lower » seulement : de combien monter ou baisser. Le volet s'arrête à 0 ou à 100.",
+                  "description": "Pour « raise » et « lower » seulement : de combien monter ou baisser. L'appareil s'arrête à 0 ou à 100.",
                   "type": "integer",
                   "minimum": 1
                 }

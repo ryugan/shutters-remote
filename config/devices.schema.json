@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Configuration des volets",
+  "title": "Configuration des appareils",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "devices"],
@@ -19,7 +19,7 @@
         "required": ["address", "name"],
         "properties": {
           "address": {
-            "description": "Adresse IEEE Zigbee du volet : 0x suivi de 16 chiffres hexadécimaux. Unique.",
+            "description": "Adresse IEEE Zigbee de l'appareil : 0x suivi de 16 chiffres hexadécimaux. Unique.",
             "type": "string",
             "pattern": "^0x[0-9A-Fa-f]{16}$"
           },
@@ -40,7 +40,7 @@
             "type": "string"
           },
           "favoritePosition": {
-            "description": "Position favorite : 0 = fermé, 100 = ouvert. Au-delà, le volet s'arrête à 0 ou à 100.",
+            "description": "Position favorite : 0 = fermé, 100 = ouvert. Au-delà, l'appareil s'arrête à 0 ou à 100.",
             "type": "integer"
           }
         }

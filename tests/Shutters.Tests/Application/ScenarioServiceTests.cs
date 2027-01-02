@@ -19,7 +19,7 @@ namespace Shutters.Tests.Application
         private static readonly DeviceId LivingRoom = new(2);
         private static readonly DeviceId Kitchen = new(3);
 
-        /// <summary>An action without a target, written "*" in the file, closes every shutter of the house.</summary>
+        /// <summary>An action without a target, written "*" in the file, closes every device of the house.</summary>
         [TestMethod]
         public void Run_WithoutTarget_ActsOnEveryDevice()
         {
