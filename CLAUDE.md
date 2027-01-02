@@ -2,7 +2,7 @@
 
 Start by reading `ETAT.md` if it exists: it says where the work stands and what comes next. It is local and never committed. Update it before the end of a session.
 
-Requirements, decisions and their reasons live in `docs-local/`, which is local and never committed. `docs/` is public: nothing private goes there.
+Requirements and private notes live in `docs-local/`, which is local and never committed. `docs/` is public: nothing private goes there.
 
 The index of the tests is in `tests/README.md`. Read it before looking for a test, and update it with the test files.
 
